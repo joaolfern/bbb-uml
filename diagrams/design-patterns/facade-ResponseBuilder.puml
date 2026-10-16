@@ -1,0 +1,48 @@
+@startuml facade-ResponseBuilder
+title Facade — ResponseBuilder (bbb-common-web over FreeMarker)
+
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+hide empty members
+
+package "Clients (bigbluebutton-web controllers)" as Clients {
+  class ApiController <<Grails controller>>
+  class RecordingController <<Grails controller>>
+}
+
+class ResponseBuilder <<Facade>> {
+  - cfg : Configuration
+  + ResponseBuilder(classLoader, basePackagePath)
+  + ResponseBuilder(templatesLoc : File)
+  + buildMeeting(...)
+  + buildError(...) / buildErrors(...)
+  + buildGetMeetingInfoResponse(...)
+  + buildJoinMeeting(...)
+  + buildGetRecordingsResponse(...)
+  + buildSendChatMessageResponse(message, returnCode)
+  - setUpConfiguration()
+  - getTemplate(name) : Template
+  - processData(template, data, out)
+}
+note right of ResponseBuilder
+  api/util/ResponseBuilder.java:26
+  ctors + setUpConfiguration hide Configuration (:31-49)
+  every build* → getTemplate (:238) → template.process (:263)
+  only file in scope importing freemarker
+end note
+
+package "FreeMarker (3rd party)" as FreeMarker {
+  class Configuration
+  class Template
+  class TemplateExceptionHandler
+  class TemplateException
+}
+
+ApiController ..> ResponseBuilder : 44 calls (e.g. :110)
+RecordingController ..> ResponseBuilder : 2 calls
+
+ResponseBuilder ..> Configuration : configure, getTemplate
+ResponseBuilder ..> TemplateExceptionHandler : RETHROW_HANDLER
+ResponseBuilder ..> Template : process(data, out)
+ResponseBuilder ..> TemplateException : catch
+@enduml

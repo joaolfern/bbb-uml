@@ -1,0 +1,65 @@
+@startuml facade-RedisStorageService
+title Facade — RedisStorageService (bbb-common-message over Lettuce)
+
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+hide empty members
+
+package "Clients" as Clients {
+  abstract class "RedisStorageProvider\n(common2, Scala)" as RedisStorageProvider
+  class "RedisRecorderActor\n(akka-bbb-apps)" as RedisRecorderActor
+  class "ExportAnnotationsActor\n(akka-bbb-apps)" as ExportAnnotationsActor
+  class "BbbWebApiGWApp\n(bbb-common-web)" as BbbWebApiGWApp
+  class "MeetingService\n(bbb-common-web)" as MeetingService
+}
+RedisStorageProvider <|-- RedisRecorderActor
+RedisStorageProvider <|-- ExportAnnotationsActor
+
+abstract class RedisAwareCommunicator {
+  # redisClient : RedisClient
+  # eventBus
+  # eventBusSubscription
+}
+class RedisStorageService <<Facade>> {
+  ~ connection : StatefulRedisConnection
+  + start()
+  + stop()
+  + record(meetingId, event)
+  + recordAndExpire(meetingId, event)
+  + recordMeetingInfo(...) / recordBreakoutInfo(...)
+  + addBreakoutRoom(parentId, breakoutId)
+  + storePresentationAnnotations(...)
+  + generateSingleUseCaptionToken(...)
+  + validateSingleUseCaptionToken(...)
+  + checkConnectionStatusBasic()
+}
+RedisAwareCommunicator <|-- RedisStorageService
+note right of RedisStorageService
+  common2/redis/RedisStorageService.java:38
+  start (:44): RedisURI.Builder → RedisClient.create
+  → setOptions → eventBus subscribe → connect (:46-54)
+  record (:108): incr → multi → hmset → rpush → exec
+end note
+
+package "Lettuce (3rd party)" as Lettuce {
+  class RedisURI
+  class RedisClient
+  class ClientOptions
+  class StatefulRedisConnection
+  class RedisCommands
+  class EventBus
+}
+
+RedisStorageProvider ..> RedisStorageService : new + start (:11)
+RedisRecorderActor ..> RedisStorageService : recordAndExpire (:49)
+ExportAnnotationsActor ..> RedisStorageService : storePresentationAnnotations (:44)
+BbbWebApiGWApp ..> RedisStorageService : caption tokens (:453, :457)
+MeetingService ..> RedisStorageService : :624, :636
+
+RedisStorageService ..> RedisURI
+RedisStorageService ..> RedisClient
+RedisStorageService ..> ClientOptions
+RedisStorageService ..> EventBus
+RedisStorageService ..> StatefulRedisConnection
+RedisStorageService ..> RedisCommands : MULTI/EXEC sequences
+@enduml

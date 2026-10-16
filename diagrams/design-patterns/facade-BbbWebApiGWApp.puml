@@ -1,0 +1,73 @@
+@startuml facade-BbbWebApiGWApp
+title Facade — BbbWebApiGWApp (bbb-common-web → akka-apps over Redis)
+
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+hide empty members
+
+package "Clients (bbb-common-web, Spring-injected)" as Clients {
+  class MeetingService
+  class KeepAliveService
+  class SlidesGenerationProgressNotifier
+  class DocumentConversionServiceImp
+  class RecMetaXmlHelper
+}
+
+interface IBbbWebApiGWApp
+class BbbWebApiGWApp <<Facade>> {
+  + createMeeting(...)
+  + registerUser(...)
+  + endMeeting(...) / destroyMeeting(...)
+  + sendKeepAlive(...)
+  + publishedRecording(msg) / deletedRecording(msg)
+  + sendDocConversionMsg(msg)
+  + generateSingleUseCaptionToken(...)
+  + validateSingleUseCaptionToken(...)
+}
+IBbbWebApiGWApp <|.. BbbWebApiGWApp
+note right of BbbWebApiGWApp
+  api2/BbbWebApiGWApp.scala:24
+  constructor wires the pipeline (:39-115)
+  createMeeting → MsgBuilder (:307) + publish (:308)
+  publishedRecording → MsgBuilder + msgSender.send (:371)
+  caption token → redisStorage (:453, :457)
+end note
+
+package "Outbound messaging subsystem (api2 + common2)" as Subsystem {
+  class MsgBuilder <<object>>
+  class MsgToAkkaAppsEventBus
+  class JsonMsgToAkkaAppsBus
+  class MsgToAkkaAppsToJsonActor <<actor>>
+  class MessageSenderActor <<actor>>
+  class MessageSender
+  class RedisPublisher
+  class RedisStorageService
+  class WebRedisSubscriberActor <<actor>>
+}
+
+MeetingService ..> IBbbWebApiGWApp
+KeepAliveService ..> IBbbWebApiGWApp
+SlidesGenerationProgressNotifier ..> IBbbWebApiGWApp
+DocumentConversionServiceImp ..> IBbbWebApiGWApp
+RecMetaXmlHelper ..> IBbbWebApiGWApp
+
+BbbWebApiGWApp ..> MsgBuilder : build*()
+BbbWebApiGWApp ..> MsgToAkkaAppsEventBus : publish()
+BbbWebApiGWApp ..> JsonMsgToAkkaAppsBus : send() (:122)
+BbbWebApiGWApp ..> MessageSender : send() recordings
+BbbWebApiGWApp ..> RedisStorageService : caption tokens
+BbbWebApiGWApp ..> WebRedisSubscriberActor : creates
+
+MsgToAkkaAppsEventBus --> MsgToAkkaAppsToJsonActor
+MsgToAkkaAppsToJsonActor --> JsonMsgToAkkaAppsBus
+JsonMsgToAkkaAppsBus --> MessageSenderActor
+MessageSenderActor --> MessageSender
+MessageSender --> RedisPublisher
+
+note bottom of Subsystem
+  All members are Scala/Java public (no private[pkg]).
+  No subsystem class references the facade.
+  Partial bypass: MeetingService.java:624,636 uses a
+  separate RedisStorageService Spring bean.
+end note
+@enduml

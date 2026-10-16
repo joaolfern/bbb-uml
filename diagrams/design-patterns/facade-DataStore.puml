@@ -1,0 +1,60 @@
+@startuml facade-DataStore
+title Facade (+ Singleton) — DataStore (bbb-common-web over Hibernate/JPA)
+
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+hide empty members
+
+package "Clients (bbb-recording-imex CLI)" as Clients {
+  class RecordingImportHandler
+  class RecordingExportHandler
+}
+
+class DataStore <<Facade>> <<Singleton>> {
+  - {static} instance : DataStore
+  - sessionFactory : SessionFactory
+  - DataStore()
+  - openConnection()
+  + {static} getInstance() : DataStore
+  + save(entity)
+  + find(class, id)
+  + findAll(class)
+  + findRecordingByRecordId(id)
+  + findRecordingsByMeetingId(id)
+  + findRecordingsByState(state)
+  + findMetadataByFilter(...)
+  + delete(entity)
+  + truncateTables()
+}
+note right of DataStore
+  api/util/DataStore.java:19
+  singleton: instance (:24), private ctor (:26), getInstance (:41)
+  openConnection hides SessionFactory build (:30-38)
+  save (:48): openSession → beginTransaction → saveOrUpdate → commit
+  find* (:67-202): Criteria API + session.createQuery
+end note
+
+package "Hibernate / JPA (3rd party)" as Hibernate {
+  class Configuration
+  class SessionFactory
+  class Session
+  class Transaction
+  class CriteriaBuilder
+  class CriteriaQuery
+}
+
+RecordingImportHandler ..> DataStore : getInstance() (:35), save (:89)
+RecordingExportHandler ..> DataStore : getInstance() (:39)
+
+DataStore ..> Configuration : configure().buildSessionFactory()
+DataStore ..> SessionFactory : openSession()
+DataStore ..> Session : saveOrUpdate / find / createQuery
+DataStore ..> Transaction : begin / commit / rollback
+DataStore ..> CriteriaBuilder
+DataStore ..> CriteriaQuery
+
+note bottom of Clients
+  RecordingServiceDbImpl (bbb-common-web) also calls
+  DataStore but is not wired in Spring (dormant).
+end note
+@enduml

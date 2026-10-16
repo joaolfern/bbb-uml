@@ -1,0 +1,55 @@
+@startuml facade-DocumentConversionServiceImp
+title Facade — DocumentConversionServiceImp (presentation conversion pipeline)
+
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+hide empty members
+
+package "Clients" as Clients {
+  class "PresentationService\n(bigbluebutton-web, Grails)" as PresentationService
+  class PresentationUrlDownloadService
+}
+
+interface DocumentConversionService {
+  + processDocument(pres, scan)
+  + sendDocConversionFailedOnMimeType(pres, mime, ext)
+}
+class DocumentConversionServiceImp <<Facade>> {
+  + processDocument(pres, scan)
+  + processDocumentStart(pres)
+  + sendDocConversionFailedOnMimeType(...)
+}
+DocumentConversionService <|.. DocumentConversionServiceImp
+note right of DocumentConversionServiceImp
+  presentation/DocumentConversionServiceImp.java:38
+  processDocument (:51): ClamAV scan (:63) → notifier (:68-80)
+  processDocumentStart (:85): isSupported (:88)
+  → convertOfficeToPdf (:92) → didConversionSucceed (:94)
+  → presentationFileProcessor.process (:107, :109)
+end note
+
+package "Conversion subsystem (org.bigbluebutton.presentation)" as Subsystem {
+  class SupportedDocumentFilter
+  class OfficeToPdfConversionService
+  class OfficeToPdfConversionSuccessFilter
+  class PresentationFileProcessor
+  class SlidesGenerationProgressNotifier
+  class "ClamavClient\n(3rd party)" as ClamavClient
+}
+
+PresentationService ..> DocumentConversionService : PresentationService.groovy:175,188
+PresentationUrlDownloadService ..> DocumentConversionService : :50
+
+DocumentConversionServiceImp ..> ClamavClient : 1. scan
+DocumentConversionServiceImp ..> SlidesGenerationProgressNotifier : 2. progress / failures
+DocumentConversionServiceImp ..> SupportedDocumentFilter : 3. isSupported
+DocumentConversionServiceImp ..> OfficeToPdfConversionService : 4. convertOfficeToPdf
+DocumentConversionServiceImp ..> OfficeToPdfConversionSuccessFilter : 5. didConversionSucceed
+DocumentConversionServiceImp ..> PresentationFileProcessor : 6. process
+
+note bottom of Subsystem
+  All classes public; none references the facade.
+  Bypass: MeetingService.java:332,337 calls
+  SlidesGenerationProgressNotifier directly.
+end note
+@enduml

@@ -1,0 +1,64 @@
+@startuml facade-LoggerFactory
+title Facade — LoggerFactory / logger (bigbluebutton-html5)
+
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+hide empty members
+
+package "Clients (112 files)" as Clients {
+  class "audio-manager/index.js" as AudioManagerMod <<module>>
+  class "api/audio/client/bridge/sip.js" as SipBridge <<module>>
+  class "components/app/component.jsx" as AppComponent <<module>>
+  class "plugins-engine/utils.ts" as PluginUtils <<module>>
+}
+
+class LoggerFactory <<Facade>> {
+  + {static} getLogger() : Logger
+  + {static} getPluginLogger(name, settings) : Logger
+  + {static} error(...) / warn(...) / info(...)
+  + {static} debug(...) / trace(...)
+  + {static} addStream(stream)
+  + {static} getStreams()
+}
+note right of LoggerFactory
+  imports/startup/client/logger/index.ts:112
+  default export alias `logger` (:150-152)
+  getLogger (:117) → BBBLogger.logger (:96-109)
+  getPluginLogger (:113) → BBBLogger.createPluginLogger (:86-94)
+end note
+
+package "Logging subsystem (imports/startup/client/logger)" as Subsystem {
+  class BBBLogger <<not exported>> {
+    - {static} default : Logger
+    - {static} fallback : Logger
+    - {static} createLoggerFrom(name, config)
+    + {static} createPluginLogger(name, settings)
+    + {static} logger : Logger
+  }
+  class "generateLoggerStreams()" as GenStreams <<function>>
+  class "createStreamForTarget()" as CreateStream <<function>>
+  class ServerLoggerStream
+  class ConsoleFormattedStream
+  class "browser-bunyan\ncreateLogger / Logger" as Bunyan <<3rd party>>
+}
+
+AudioManagerMod ..> LoggerFactory
+SipBridge ..> LoggerFactory
+AppComponent ..> LoggerFactory
+PluginUtils ..> LoggerFactory : getPluginLogger
+
+LoggerFactory ..> BBBLogger
+LoggerFactory ..> Bunyan : log-level pass-through
+BBBLogger ..> Bunyan : createLogger
+BBBLogger ..> GenStreams
+GenStreams ..> CreateStream
+CreateStream ..> ServerLoggerStream : new
+CreateStream ..> ConsoleFormattedStream : new
+
+note bottom of Subsystem
+  BBBLogger is module-private (strong signal).
+  Stream classes are imported only by index.ts.
+  One bypass: common/error-boundary/component.jsx:3,126
+  calls generateLoggerStreams directly.
+end note
+@enduml
