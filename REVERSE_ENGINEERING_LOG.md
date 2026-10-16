@@ -34,7 +34,7 @@ Per-milestone SCOPE hints: **A** — `OutMessageGateway*`, `ApiService`, `core/r
 ## Patterns Summary
 One line per pattern: status · findings · presented example · details.
 
-*   **Facade** — repo-wide search complete (M1–M8, 2026-10-16) · 8 confirmed, 8 probable, 3 hypothesis; 48 rejection rows · presented: `BbbWebApiGWApp` (SonarGraph checklist prepared; awaiting user's run) · [findings/facade.md](findings/facade.md)
+*   **Facade** — repo-wide search complete (M1–M8, 2026-10-16) · 8 confirmed, 8 probable, 3 hypothesis; 49 rejection rows · presented: `BbbWebApiGWApp` (SonarGraph checklist prepared; awaiting user's run) · [findings/facade.md](findings/facade.md) · audit 2026-10-16: 7 audited: 4 holds, 3 reason-imprecise, 0 verdict-wrong, 0 evidence-invalid; 1 grouped row ([findings/audit-facade.md](findings/audit-facade.md))
 *   **Singleton** — single pre-rework finding, no repo-wide search yet · 1 confirmed (`DataStore`) · presented: not chosen yet · [findings/singleton.md](findings/singleton.md)
 *   **Strategy** — single pre-rework finding, no repo-wide search yet · 1 hypothesis (`RedirectValidator`) · presented: not chosen yet · [findings/strategy.md](findings/strategy.md)
 *   **Chain of Responsibility** — single pre-rework finding, no repo-wide search yet · 1 hypothesis (Netty ESL pipeline, framework-imposed) · presented: not chosen yet · [findings/chain-of-responsibility.md](findings/chain-of-responsibility.md)

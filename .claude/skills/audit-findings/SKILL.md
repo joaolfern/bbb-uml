@@ -12,9 +12,9 @@ A pattern file, e.g. `findings/facade.md`, and the matching detection skill (e.g
 Run `python3 scripts/check_citations.py findings/<pattern>.md`. Record every reported problem in the audit file as `evidence-invalid`. Do not fix them.
 
 ## Step 2: Sample
-- Always include the row marked `Presented: yes`, if any.
-- Pick 3 random rows from Findings (any confidence) and 3 random rows from Rejected Candidates. If a section has fewer rows, take all of them.
-- Make the choice reproducible: number the rows of each section and select with
+- Always include the row marked `Presented: yes`, if any, and every Findings row with confidence `confirmed`.
+- Pick 3 random rows from the remaining Findings rows (any other confidence) and 3 random rows from Rejected Candidates. If a section has fewer rows, take all of them.
+- Make the choice reproducible: number the remaining Findings rows (after removing the always-included ones) and the Rejected Candidates rows, each from 1, and select with
   `python3 -c "import random; random.seed('<pattern>-<YYYY-MM-DD>'); print(sorted(random.sample(range(1, N+1), k)))"`
   Record the command and the selected row numbers in the audit file.
 - If a selected row groups several classes, audit one of them (pick it the same way) and also mark the row as `grouped`.
@@ -52,3 +52,4 @@ Add the summary line and a link to the audit file to the pattern's line in the l
 ## Rules
 - Never edit `findings/<pattern>.md`. The user decides what to correct.
 - Never audit rows in the same context that produced them.
+- Saving dispatch prompts under prompts/<input>/agents/ is required and does not violate independence.
