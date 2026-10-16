@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "additionalDirectories": [".."]
+  },
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/log_prompt.py\""
+          }
+        ]
+      }
+    ]
+  }
+}
