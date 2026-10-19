@@ -1,6 +1,21 @@
 # Reverse Engineering Log — BigBlueButton
 
 ## Current Status
+*   **State search (2026-10-19): Phases 1–2 complete; audit pending.** The user asked for two phases: (1) repo-wide structural screening, with the ranked list of 12 candidates in [findings/state.md](findings/state.md#screening-candidates-phase-1); (2) the full `detect-state` skill on the top 5 only, stopping early at 2 confirmed. Result: all 5 rejected and 0 findings. `VoiceConfActor` is an empty Pekko FSM (framework-imposed, dead code); `AudioManager.bridge` is Strategy; `SIPSession` is library enum + switch; `MeetingState2x` is an immutable data snapshot; `MeetingStatus2x` is boolean flags. Follow-up on the user's request (2026-10-19): ranks 6 (screenshare `setBridge`, Strategy chosen by the creation-time meeting prop) and 10 (`AudioFloorManager`/`FloorState`, immutable data record) were also verified and rejected. Ranks 7–9 and 11–12 remain unverified. Analyzed directly in the main session (grep screening + 5 bounded candidates; no subagents).
+
+### Milestones — State search
+| # | Milestone (scope) | Strategy | Status |
+|---|---|---|---|
+| S1 | Phase 1 screening — JVM: `akka-bbb-apps`, `bbb-common-message`, `bbb-common-web`, `bigbluebutton-web`, `bbb-recording-imex`, `akka-bbb-fsesl`, `bbb-fsesl-client` (`*State*`/`*Status*` types, sealed traits, `var state`, `FSM`, `context.become`) | main session, grep | [x] |
+| S2 | Phase 1 screening — `bigbluebutton-html5` (state/status fields, `*_STATES` constants, swappable bridge fields; vendored `public/compatibility/sip.js` excluded) | main session, grep | [x] |
+| S3 | Phase 1 screening — `bbb-graphql-middleware`, `bbb-graphql-actions`, `bbb-export-annotations`, `bbb-shared-notes-server`, `bbb-learning-dashboard`, `record-and-playback` | main session, grep | [x] |
+| S4 | Phase 1 — ranked list written to `findings/state.md` | main session | [x] |
+| S5 | Phase 2 — verify top 5 (stop early at 2 confirmed) | main session | [x] 5 rejected, 0 confirmed |
+| S5b | Follow-up — verify screening ranks 6 and 10 | main session | [x] 2 rejected |
+| S6 | `check_citations.py` + audit-findings (separate context) | main session / fresh context | [~] citations: 0 problems (2026-10-19); audit not run: must be a fresh session |
+
+Subsystems ruled out for State: same as Facade M8 (below).
+
 *   **Facade search (2026-10-16): complete for all subsystems (M1–M8).** Result: 8 confirmed (`AudioProcessor`, `BbbWebApiGWApp`, `DocumentConversionServiceImp`, `ResponseBuilder`, `DataStore`, `RedisStorageService`, `LoggerFactory`, screenshare service), 8 probable, 3 hypothesis, ~70 rejected candidates. Each subagent result was verified in the main session by opening the declaration and at least one delegating method; 4 subagent verdicts were overridden (`GraphqlMiddleware` → rejected, `ConnectionManager` → rejected, `FreeswitchApplication` → probable, `AudioService` → probable).
 *   This log was restructured on 2026-10-16 to the format required by `claude.md`. Findings from the pre-rework sessions (2026-09-17) are carried over into the per-pattern files in `findings/` as `hypothesis` until re-verified against the current evidence standard. Per-pattern findings and rejections were moved out of this log into `findings/<pattern>.md` on 2026-10-16.
 
@@ -39,7 +54,7 @@ One line per pattern: status · findings · presented example · details.
 *   **Strategy** — single pre-rework finding, no repo-wide search yet · 1 hypothesis (`RedirectValidator`) · presented: not chosen yet · [findings/strategy.md](findings/strategy.md)
 *   **Chain of Responsibility** — single pre-rework finding, no repo-wide search yet · 1 hypothesis (Netty ESL pipeline, framework-imposed) · presented: not chosen yet · [findings/chain-of-responsibility.md](findings/chain-of-responsibility.md)
 *   **State container / aggregate (not GoF)** — single pre-rework finding · 1 hypothesis (`LiveMeeting`) · presented: not chosen yet · [findings/state-container.md](findings/state-container.md)
-*   **State** — pre-rework search, no genuine occurrence found · 0 findings; 1 rejection (`VoiceConfActor`) · presented: none · [findings/state.md](findings/state.md)
+*   **State** — repo-wide screening + top-5 verification (2026-10-19) · 0 findings; 7 rejections (`VoiceConfActor` framework-imposed/dead, `AudioManager.bridge` Strategy, `SIPSession`, `MeetingState2x`, `MeetingStatus2x`, screenshare `setBridge` Strategy, `AudioFloorManager`/`FloorState`); 5 screened candidates unverified · presented: rejected example `AudioManager.bridge` (no findings; [diagram](diagrams/design-patterns/state-rejected-AudioManager.puml)) · [findings/state.md](findings/state.md) · audit: not run yet
 
 ## Architectural Findings
 *   (Pre-rework) `LiveMeeting` is not an actor; it is a per-meeting in-memory state bag injected into handler traits through Scala self-types and mixed into `MeetingActor` ("lightweight cake pattern", 196 files). Not yet re-verified.
@@ -56,6 +71,7 @@ One line per pattern: status · findings · presented example · details.
 *   [diagrams/design-patterns/facade-LoggerFactory.puml](diagrams/design-patterns/facade-LoggerFactory.puml) — HTML5 client `logger` over the module-private `BBBLogger`, stream classes and browser-bunyan.
 *   [diagrams/design-patterns/facade-ScreenshareService.puml](diagrams/design-patterns/facade-ScreenshareService.puml) — HTML5 screenshare service over the Kurento/LiveKit bridges, including the back-dependency cycle.
 *   [diagrams/design-patterns/facade-rejected-RunningMeeting.puml](diagrams/design-patterns/facade-rejected-RunningMeeting.puml) — rejected Facade candidate `RunningMeeting`: public vals and private state, what it creates (models, `LiveMeeting`, `OutMsgRouter`, spawned `MeetingActor`), and how its two clients use the internal handles (`actorRef`, `outMsgRouter`) directly.
+*   [diagrams/design-patterns/state-rejected-AudioManager.puml](diagrams/design-patterns/state-rejected-AudioManager.puml) — rejected State candidate `AudioManager.bridge`: `BaseAudioBridge` and its 3 subclasses, `AudioManager`'s two bridge slots and `bridge` getter, `loadBridges` creating the class from the configured name, the container passing `meeting.audioBridge`, and the Strategy-not-State verdict.
 *   The earlier Mermaid diagram of `LiveMeeting` was removed from this log per the "no diagram code in the log" rule; it is preserved in git history at commit `e3f22a79ac`.
 
 ## Technical Debt / God Objects
@@ -65,7 +81,7 @@ One line per pattern: status · findings · presented example · details.
 *   **God Classes (by size and mixed responsibilities):** `ParamsProcessorUtil` 2052 lines (`bbb-common-web/src/main/java/org/bigbluebutton/api/ParamsProcessorUtil.java:51`); `MeetingService` 1720 lines (`bbb-common-web/src/main/java/org/bigbluebutton/api/MeetingService.java:75`); `AudioManager` 1633 lines (`bigbluebutton-html5/imports/ui/services/audio-manager/index.js:71`); `BigBlueButton::Events` 1403 lines (`record-and-playback/core/lib/recordandplayback/generators/events.rb:30`); `MeetingActor` 1311 lines (`akka-bbb-apps/src/main/scala/org/bigbluebutton/core/running/MeetingActor.scala:73`); `VoiceApp` 1044 lines (`akka-bbb-apps/src/main/scala/org/bigbluebutton/core/apps/voice/VoiceApp.scala:22`).
 *   **Duplicated orchestration bypassing an existing facade:** `record-and-playback/video/scripts/process/video.rb:174-239` and `screenshare/scripts/process/screenshare.rb:87-158` re-implement `AudioProcessor.process` / `process_*_videos`.
 *   **Latent call errors (Groovy/Ruby dynamic dispatch, as reported by subagents B and G; not executed):** `bigbluebutton-web/grails-app/services/org/bigbluebutton/web/services/PresentationService.groovy:251` calls `processDocument` with 1 arg (interface takes 2, `bbb-common-web/src/main/java/org/bigbluebutton/presentation/DocumentConversionService.java:23`); `bigbluebutton-web/grails-app/controllers/org/bigbluebutton/web/controllers/PresentationController.groovy:371` calls a non-existent `processDelegatedPresentation`; `record-and-playback/core/features/step_definitions/process_audio_step.rb:38` calls `AudioProcessor.process` with 1 arg.
-*   **Dead code:** `bbb-common-message` `common2/redis/pubsub/*.java` (unreferenced); `akka-bbb-fsesl/src/main/java/org/bigbluebutton/freeswitch/voice/commands/*` (unreferenced); `BroadcastConferenceCommand` branch never instantiated (`akka-bbb-fsesl/.../FreeswitchApplication.java:219-220`); `api2/meeting/MeetingsManagerActor` instantiation commented out (`bbb-common-web/src/main/scala/org/bigbluebutton/api2/BbbWebApiGWApp.scala:71-73`).
+*   **Dead code:** `bbb-common-message` `common2/redis/pubsub/*.java` (unreferenced); `akka-bbb-fsesl/src/main/java/org/bigbluebutton/freeswitch/voice/commands/*` (unreferenced); `BroadcastConferenceCommand` branch never instantiated (`akka-bbb-fsesl/.../FreeswitchApplication.java:219-220`); `api2/meeting/MeetingsManagerActor` instantiation commented out (`bbb-common-web/src/main/scala/org/bigbluebutton/api2/BbbWebApiGWApp.scala:71-73`); `VoiceConfActor`, an empty Pekko `FSM` referenced nowhere (`akka-bbb-apps/src/main/scala/org/bigbluebutton/core2/voiceconf/VoiceConfActor.scala:17-19`).
 
 ## Open Threads
 *   (M6) Redis channel contract between Node services and akka-apps/bbb-web: export-annotations pops jobs at `bbb-export-annotations/master.js:30-34` and publishes `NewPresFileAvailableMsg` (`lib/utils/message-builder.js:57`); shared-notes-server publishes `BNSharedNotes*EvtMsg` (`bbb-shared-notes-server/src/redis/sender.ts:38-41`). Counterparts are in M1/M2.
@@ -93,3 +109,4 @@ One line per pattern: status · findings · presented example · details.
 3.  Prepare the system-level SonarGraph checklist for the user; record the metrics the user provides under Architectural Findings.
 4.  Convert the old `LiveMeeting` Mermaid diagram (commit `e3f22a79ac`) to `diagrams/architecture/view-livemeeting.puml`.
 5.  Analyze `RunningMeeting.scala` and `MeetingActor.scala` (meeting lifecycle and message routing).
+6.  **State:** run the audit-findings skill on [findings/state.md](findings/state.md) in a fresh session (it cannot run in the context that produced the rows). Optional: verify the remaining screened ranks 7–9 and 11–12. A future Strategy search should consider `AudioManager` bridges and screenshare `setBridge`, both rejected as State because configuration picks the bridge ([findings/state.md](findings/state.md#rejected-candidates)).

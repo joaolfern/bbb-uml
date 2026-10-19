@@ -95,3 +95,7 @@ For any repository-wide task (e.g. a pattern search):
 4. Verify subagent results before accepting them: open at least the cited declaration and one delegating method for each reported finding.
 5. Tick off each milestone in the log as it completes. Accepted and rejected candidates go to `findings/<pattern>.md`; findings crossing subsystem boundaries go to the log's Open Threads.
 6. After completing a pattern search (exhaustive or targeted), run `python3 scripts/check_citations.py findings/<pattern>.md diagrams/design-patterns/<pattern>-*.puml` and fix any reported problem. Then run the audit-findings skill on that pattern file. Never audit findings in the same context that produced them.
+
+## Git
+- Commit messages are a single line (`type[scope]: summary`, e.g. `feat[docs]: detect state`), with no body.
+- Do not add a Claude `Co-Authored-By` trailer or any other AI attribution to commits.
