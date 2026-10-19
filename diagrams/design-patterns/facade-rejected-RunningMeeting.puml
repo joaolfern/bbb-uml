@@ -1,0 +1,109 @@
+@startuml facade-rejected-RunningMeeting
+' Rejected Facade candidate: RunningMeeting (akka-bbb-apps, core.running)
+' Every element and relationship is cited from source. Paths are relative to the repo root:
+'   RM  = akka-bbb-apps/src/main/scala/org/bigbluebutton/core/running/RunningMeeting.scala
+'   LM  = akka-bbb-apps/src/main/scala/org/bigbluebutton/core/running/LiveMeeting.scala
+'   OMR = akka-bbb-apps/src/main/scala/org/bigbluebutton/core/running/OutMsgRouter.scala
+'   MA  = akka-bbb-apps/src/main/scala/org/bigbluebutton/core/running/MeetingActor.scala
+'   BBA = akka-bbb-apps/src/main/scala/org/bigbluebutton/core/BigBlueButtonActor.scala
+'   RMS = akka-bbb-apps/src/main/scala/org/bigbluebutton/core2/RunningMeetings.scala
+title Rejected Facade candidate — RunningMeeting (akka-bbb-apps, core.running)
+
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+hide <<group>> circle
+hide <<group>> methods
+
+' --- Clients (the only two files that reference RunningMeeting) ---
+package "Clients" {
+  ' BBA:36 class declaration; BBA:47 private val meetings = new RunningMeetings
+  class BigBlueButtonActor <<actor>> {
+    - meetings : RunningMeetings
+  }
+  ' RMS:34 class declaration; RMS:35 private HashMap[String, RunningMeeting]
+  class RunningMeetings {
+    - meetings : HashMap[String, RunningMeeting]
+  }
+}
+
+' --- Candidate ---
+' RM:19-20 class declaration; class body RM:19-83 contains no `def`.
+' Only method in the file: companion object factory `apply` (RM:13-16), which calls `new`.
+' Other private vals not drawn: clientSettingsBeforePluginValidation (RM:37),
+' (plugins, pluginSettings) (RM:38), recordEvents (RM:78).
+class RunningMeeting {
+  + props : DefaultProps
+  + context : ActorContext <<implicit>>
+  + clientSettings : Map[String, Object]
+  + outMsgRouter : OutMsgRouter
+  + actorRef : ActorRef
+  - 16 private models
+  - liveMeeting : LiveMeeting
+}
+' props RM:19 (constructor val); context RM:20 (implicit constructor val);
+' clientSettings RM:39-54; outMsgRouter RM:79; actorRef RM:81;
+' 16 private models RM:21-36; liveMeeting RM:60-62.
+
+' --- What it creates ---
+' RM:21-36: sixteen `private val ... = new ...`
+class "16 private models" as Models <<group>> {
+  ExternalVideoModel, ChatModel, Layouts, Pads,
+  WhiteboardModel, PresentationModel, RegisteredUsers,
+  MeetingStatus2x, Webcams, VoiceUsers, Users2x, Polls,
+  GuestsWaiting, ScreenshareModel, AudioCaptions, TimerModel
+}
+
+' LM:11 class declaration; LM:12-30 public constructor vals (19 fields); LM:32-33 two more public vals; no methods.
+class LiveMeeting {
+  + 19 public model vals, LM:12-30
+  + audioFloorManager
+  + voiceUserReconciler
+}
+
+' OMR:6 class declaration; OMR:7 def send(msg)
+class OutMsgRouter {
+  + send(msg : BbbCommonEnvCoreMsg)
+}
+
+' MA:73 class declaration; MA:63-64 companion `props(...)` used to spawn it
+class MeetingActor <<actor>>
+
+hide LiveMeeting methods
+hide MeetingActor members
+
+' RM:21-36 creates and owns the models (private)
+RunningMeeting *-- Models : creates (RM:21-36)
+' RM:60-62 new LiveMeeting(props, ...models..., clientSettings, plugins)
+RunningMeeting *-- LiveMeeting : creates (RM:60-62)
+' RM:60-62 passes the models into the LiveMeeting constructor (LM:12-30)
+LiveMeeting --> Models : exposes as public vals (LM:12-30)
+' RM:79 val outMsgRouter = new OutMsgRouter(recordEvents, outGW)
+RunningMeeting *-- OutMsgRouter : creates (RM:79)
+' RM:81 val actorRef = context.actorOf(MeetingActor.props(props, eventBus, outMsgRouter, liveMeeting), ...)
+RunningMeeting ..> MeetingActor : spawns via context.actorOf\n(actorRef, RM:81)
+' RM:81 MeetingActor.props receives outMsgRouter and liveMeeting
+MeetingActor --> LiveMeeting : receives (RM:81)
+MeetingActor --> OutMsgRouter : receives (RM:81)
+
+' BBA:204 val m = RunningMeeting(msg.body.props, outGW, eventBus)  (companion apply, RM:14-16)
+BigBlueButtonActor ..> RunningMeeting : creates (BBA:204)
+' BBA:47 private val meetings; RunningMeetings.add BBA:213, findWithId BBA:108,164,178,200, remove BBA:238
+BigBlueButtonActor --> RunningMeetings : add / findWithId / remove\n(BBA:47, 213, 238)
+' RMS:35 stores RunningMeeting instances; RMS:8, 29, 40 read only m.props
+RunningMeetings o-- "*" RunningMeeting : stores; reads props only\n(RMS:35, 8, 29, 40)
+
+' BBA uses the internal handles directly:
+' m.actorRef forward(msg) BBA:111, 171, 193; eventBus/bbbMsgBus subscribe BBA:207-211;
+' unsubscribe BBA:241-245; context.stop(m.actorRef) BBA:260
+BigBlueButtonActor ..> MeetingActor : m.actorRef forward (BBA:111, 171, 193)\nsubscribe / unsubscribe (BBA:207-211, 241-245)\ncontext.stop(m.actorRef) (BBA:260)
+' m2.outMsgRouter.send(...) BBA:253, 257
+BigBlueButtonActor ..> OutMsgRouter : m2.outMsgRouter.send\n(BBA:253, 257)
+
+note as Reason
+  <b>Rejected as Facade</b>
+  no operations to delegate; clients take internal handles
+  (actorRef, outMsgRouter) and use them directly —
+  composition root, not a Facade
+end note
+Reason .. RunningMeeting
+@enduml

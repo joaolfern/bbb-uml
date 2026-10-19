@@ -1,11 +1,18 @@
 @startuml facade-BbbWebApiGWApp
+' Paths below are relative to the repo root. Abbreviations used in evidence comments:
+'   GW  = bbb-common-web/src/main/scala/org/bigbluebutton/api2/BbbWebApiGWApp.scala
+'   CMR = bbb-common-message/src/main/scala/org/bigbluebutton/common2/redis
 title Facade — BbbWebApiGWApp (bbb-common-web → akka-apps over Redis)
 
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
 hide empty members
+allowmixing
 
-package "Clients (bbb-common-web, Spring-injected)" as Clients {
+' evidence: 7 clients in findings/facade.md presented-example checklist (B1, B2); 5 drawn.
+' evidence: not drawn: SupportedDocumentFilter (bbb-common-web/src/main/java/org/bigbluebutton/presentation/SupportedDocumentFilter.java:24,32),
+' evidence: not drawn: OfficeToPdfConversionSuccessFilter (bbb-common-web/src/main/java/org/bigbluebutton/presentation/OfficeToPdfConversionSuccessFilter.java:25,34)
+package "Clients (5 of 7 shown)" as Clients {
   class MeetingService
   class KeepAliveService
   class SlidesGenerationProgressNotifier
@@ -42,27 +49,46 @@ package "Outbound messaging subsystem (api2 + common2)" as Subsystem {
   class MessageSender
   class RedisPublisher
   class RedisStorageService
-  class WebRedisSubscriberActor <<actor>>
 }
+
+' evidence: GW:90-101 system.actorOf(WebRedisSubscriberActor.props(...)); subscribes fromAkkaAppsRedisChannel (GW:89)
+' evidence: inbound only: forwards received JSON to receivedJsonMsgBus (bbb-common-web/src/main/scala/org/bigbluebutton/api2/endpoint/redis/WebRedisSubscriberActor.scala:62)
+' evidence: no IBbbWebApiGWApp operation exposes it (bbb-common-web/src/main/java/org/bigbluebutton/api2/IBbbWebApiGWApp.java:17)
+class WebRedisSubscriberActor <<actor>>
+
+' evidence: CMR/RedisPublisher.scala:25-27 publish(channel, data) → async.publish
+' evidence: channel toAkkaAppsRedisChannel set in bbb-common-web/src/main/scala/org/bigbluebutton/api2/bus/MsgToAkkaAppsToJsonActor.scala:23
+' evidence: default "to-akka-apps-redis-channel" (bbb-common-web/src/main/scala/org/bigbluebutton/api2/SystemConfiguration.scala:10)
+node "Redis → akka-apps" as Redis
 
 MeetingService ..> IBbbWebApiGWApp
 KeepAliveService ..> IBbbWebApiGWApp
 SlidesGenerationProgressNotifier ..> IBbbWebApiGWApp
 DocumentConversionServiceImp ..> IBbbWebApiGWApp
-RecMetaXmlHelper ..> IBbbWebApiGWApp
+' evidence: concrete class, not the interface (B2): bbb-common-web/src/main/scala/org/bigbluebutton/api2/util/RecMetaXmlHelper.scala:10 (import), :24 (ctor param gw: BbbWebApiGWApp)
+' evidence: calls gw.validateSingleUseCaptionToken (RecMetaXmlHelper.scala:202), gw.generateSingleUseCaptionToken (RecMetaXmlHelper.scala:220)
+RecMetaXmlHelper ..> BbbWebApiGWApp
 
 BbbWebApiGWApp ..> MsgBuilder : build*()
 BbbWebApiGWApp ..> MsgToAkkaAppsEventBus : publish()
-BbbWebApiGWApp ..> JsonMsgToAkkaAppsBus : send() (:122)
+' evidence: GW:120-123 facade method send(channel, json) calls jsonMsgToAkkaAppsBus.publish(...) at GW:122
+BbbWebApiGWApp ..> JsonMsgToAkkaAppsBus : publish() in send (:122)
 BbbWebApiGWApp ..> MessageSender : send() recordings
 BbbWebApiGWApp ..> RedisStorageService : caption tokens
-BbbWebApiGWApp ..> WebRedisSubscriberActor : creates
+' evidence: GW:90-101 (created); inbound, not part of the fronted outbound API
+BbbWebApiGWApp ..> WebRedisSubscriberActor : inbound — created, not fronted
 
 MsgToAkkaAppsEventBus --> MsgToAkkaAppsToJsonActor
 MsgToAkkaAppsToJsonActor --> JsonMsgToAkkaAppsBus
 JsonMsgToAkkaAppsBus --> MessageSenderActor
 MessageSenderActor --> MessageSender
 MessageSender --> RedisPublisher
+' evidence: CMR/RedisPublisher.scala:25-27 async.publish(channel, data)
+RedisPublisher --> Redis : publish(channel, data)
+
+' evidence: bypass of the facade's redisStorage: bbb-common-web/src/main/java/org/bigbluebutton/api/MeetingService.java:57 (import), :96 (field), :624, :636 (calls)
+' evidence: separate Spring bean: bigbluebutton-web/grails-app/conf/spring/bbb-redis-messaging.xml:30-31, injected at bigbluebutton-web/grails-app/conf/spring/resources.xml:54
+MeetingService -[#red,dashed]-> RedisStorageService : bypass
 
 note bottom of Subsystem
   All members are Scala/Java public (no private[pkg]).

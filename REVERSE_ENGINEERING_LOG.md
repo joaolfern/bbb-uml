@@ -55,6 +55,7 @@ One line per pattern: status · findings · presented example · details.
 *   [diagrams/design-patterns/facade-RedisStorageService.puml](diagrams/design-patterns/facade-RedisStorageService.puml) — `RedisStorageService` over Lettuce, with clients in akka-bbb-apps and bbb-common-web.
 *   [diagrams/design-patterns/facade-LoggerFactory.puml](diagrams/design-patterns/facade-LoggerFactory.puml) — HTML5 client `logger` over the module-private `BBBLogger`, stream classes and browser-bunyan.
 *   [diagrams/design-patterns/facade-ScreenshareService.puml](diagrams/design-patterns/facade-ScreenshareService.puml) — HTML5 screenshare service over the Kurento/LiveKit bridges, including the back-dependency cycle.
+*   [diagrams/design-patterns/facade-rejected-RunningMeeting.puml](diagrams/design-patterns/facade-rejected-RunningMeeting.puml) — rejected Facade candidate `RunningMeeting`: public vals and private state, what it creates (models, `LiveMeeting`, `OutMsgRouter`, spawned `MeetingActor`), and how its two clients use the internal handles (`actorRef`, `outMsgRouter`) directly.
 *   The earlier Mermaid diagram of `LiveMeeting` was removed from this log per the "no diagram code in the log" rule; it is preserved in git history at commit `e3f22a79ac`.
 
 ## Technical Debt / God Objects

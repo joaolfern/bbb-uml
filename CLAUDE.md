@@ -13,6 +13,10 @@ File names use lowercase kebab-case:
 
 Before creating a diagram, check whether one already exists for the same subject and update it instead of creating a duplicate.
 
+Diagrams must be auditable:
+- Every element and relationship in a `.puml` must have a `' evidence: path:line` comment directly above it. Paths are repo-relative; a header comment may declare abbreviations (`'   GW = path/to/File.scala`, or a directory `'   CMR = path/to/dir` used as `CMR/File.scala:12`).
+- When a finding row changes, update its diagram in the same step.
+
 ## Logging System and Prompt History
 Prompts are logged automatically to `prompts/` by a hook (`.claude/hooks/log_prompt.py`). Layout:
 ```
@@ -90,4 +94,4 @@ For any repository-wide task (e.g. a pattern search):
 3. When delegating, instruct the subagent to read the relevant skill file (e.g. `.claude/skills/detect-facade/SKILL.md`) and return findings in the skill's evidence and confidence format. Save the full dispatched prompt under `prompts/<input>/agents/` (see Logging System) and record in the log a short summary of the instructions plus a link to those files.
 4. Verify subagent results before accepting them: open at least the cited declaration and one delegating method for each reported finding.
 5. Tick off each milestone in the log as it completes. Accepted and rejected candidates go to `findings/<pattern>.md`; findings crossing subsystem boundaries go to the log's Open Threads.
-6. After completing a pattern search (exhaustive or targeted), run `python3 scripts/check_citations.py findings/<pattern>.md` and fix any reported problem. Then run the audit-findings skill on that pattern file. Never audit findings in the same context that produced them.
+6. After completing a pattern search (exhaustive or targeted), run `python3 scripts/check_citations.py findings/<pattern>.md diagrams/design-patterns/<pattern>-*.puml` and fix any reported problem. Then run the audit-findings skill on that pattern file. Never audit findings in the same context that produced them.
