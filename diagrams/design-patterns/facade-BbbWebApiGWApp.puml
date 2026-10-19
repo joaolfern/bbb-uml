@@ -2,36 +2,56 @@
 ' Paths below are relative to the repo root. Abbreviations used in evidence comments:
 '   GW  = bbb-common-web/src/main/scala/org/bigbluebutton/api2/BbbWebApiGWApp.scala
 '   CMR = bbb-common-message/src/main/scala/org/bigbluebutton/common2/redis
-title Facade — BbbWebApiGWApp (bbb-common-web → akka-apps over Redis)
+'   API = bbb-common-web/src/main/scala/org/bigbluebutton/api2
+'   JW  = bbb-common-web/src/main/java/org/bigbluebutton
+title Facade — BbbWebApiGWApp (bbb-common-web → Redis pub/sub)
 
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
 hide empty members
+skinparam nodesep 35
+skinparam ranksep 45
+skinparam linetype polyline
 allowmixing
 
 ' evidence: 7 clients in findings/facade.md presented-example checklist (B1, B2); 5 drawn.
 ' evidence: not drawn: SupportedDocumentFilter (bbb-common-web/src/main/java/org/bigbluebutton/presentation/SupportedDocumentFilter.java:24,32),
 ' evidence: not drawn: OfficeToPdfConversionSuccessFilter (bbb-common-web/src/main/java/org/bigbluebutton/presentation/OfficeToPdfConversionSuccessFilter.java:25,34)
 package "Clients (5 of 7 shown)" as Clients {
+  ' evidence: JW/api/MeetingService.java:55 (import IBbbWebApiGWApp)
   class MeetingService
+  ' evidence: JW/web/services/KeepAliveService.java:31 (import), :38 (field gw)
   class KeepAliveService
+  ' evidence: JW/presentation/imp/SlidesGenerationProgressNotifier.java:22 (import), :33 (field)
   class SlidesGenerationProgressNotifier
+  ' evidence: JW/presentation/DocumentConversionServiceImp.java:26 (import), :44 (field gw)
   class DocumentConversionServiceImp
+  ' evidence: bbb-common-web/src/main/scala/org/bigbluebutton/api2/util/RecMetaXmlHelper.scala:10 (import), :24 (ctor param gw)
   class RecMetaXmlHelper
 }
 
+' evidence: bbb-common-web/src/main/java/org/bigbluebutton/api2/IBbbWebApiGWApp.java:17
 interface IBbbWebApiGWApp
+' evidence: GW:24 class declaration
+' evidence: operations: send GW:120; createMeeting GW:125; registerUser GW:312; destroyMeeting GW:353; endMeeting GW:358
+' evidence: operations: sendKeepAlive GW:363; publishedRecording GW:368; deletedRecording GW:380; sendDocConversionMsg GW:386
+' evidence: operations: generateSingleUseCaptionToken GW:452; validateSingleUseCaptionToken GW:456
 class BbbWebApiGWApp <<Facade>> {
+  + send(channel, json)
   + createMeeting(...)
   + registerUser(...)
-  + endMeeting(...) / destroyMeeting(...)
+  + endMeeting(msg)
+  + destroyMeeting(msg)
   + sendKeepAlive(...)
-  + publishedRecording(msg) / deletedRecording(msg)
+  + publishedRecording(msg)
+  + deletedRecording(msg)
   + sendDocConversionMsg(msg)
   + generateSingleUseCaptionToken(...)
   + validateSingleUseCaptionToken(...)
 }
+' evidence: GW:31 extends IBbbWebApiGWApp
 IBbbWebApiGWApp <|.. BbbWebApiGWApp
+' evidence: GW:24; GW:39-115 constructor; GW:307-308; GW:371; GW:453, :457
 note right of BbbWebApiGWApp
   api2/BbbWebApiGWApp.scala:24
   constructor wires the pipeline (:39-115)
@@ -40,14 +60,22 @@ note right of BbbWebApiGWApp
   caption token → redisStorage (:453, :457)
 end note
 
-package "Outbound messaging subsystem (api2 + common2)" as Subsystem {
+package "Subsystem hidden by the facade" as Subsystem {
+  ' evidence: API/MsgBuilder.scala:24 (object MsgBuilder)
   class MsgBuilder <<object>>
+  ' evidence: API/bus/MsgToAkkaAppsEventBus.scala:9; created GW:66
   class MsgToAkkaAppsEventBus
+  ' evidence: API/bus/JsonMsgToAkkaAppsBus.scala:9; created GW:39
   class JsonMsgToAkkaAppsBus
+  ' evidence: API/bus/MsgToAkkaAppsToJsonActor.scala:14; created with system.actorOf GW:80-82
   class MsgToAkkaAppsToJsonActor <<actor>>
+  ' evidence: API/bus/MessageSenderActor.scala:14; created with system.actorOf GW:59
   class MessageSenderActor <<actor>>
+  ' evidence: CMR/MessageSender.scala:3; created GW:58
   class MessageSender
+  ' evidence: CMR/RedisPublisher.scala:6; created GW:56
   class RedisPublisher
+  ' evidence: bbb-common-message/src/main/java/org/bigbluebutton/common2/redis/RedisStorageService.java:38; created GW:44, started GW:54
   class RedisStorageService
 }
 
@@ -59,41 +87,71 @@ class WebRedisSubscriberActor <<actor>>
 ' evidence: CMR/RedisPublisher.scala:25-27 publish(channel, data) → async.publish
 ' evidence: channel toAkkaAppsRedisChannel set in bbb-common-web/src/main/scala/org/bigbluebutton/api2/bus/MsgToAkkaAppsToJsonActor.scala:23
 ' evidence: default "to-akka-apps-redis-channel" (bbb-common-web/src/main/scala/org/bigbluebutton/api2/SystemConfiguration.scala:10)
-node "Redis → akka-apps" as Redis
+' evidence: recordings go to fromBbbWebRedisChannel (GW:371, :383), default "from-bbb-web-redis-channel" (API/SystemConfiguration.scala:13)
+class "Redis (pub/sub)" as Redis <<external system>> {
+  to-akka-apps-redis-channel
+  from-bbb-web-redis-channel
+}
 
-MeetingService ..> IBbbWebApiGWApp
-KeepAliveService ..> IBbbWebApiGWApp
-SlidesGenerationProgressNotifier ..> IBbbWebApiGWApp
-DocumentConversionServiceImp ..> IBbbWebApiGWApp
+' --- Clients → facade ---
+' evidence: JW/api/MeetingService.java:55, :116 (field), :683 (gw.createMeeting)
+MeetingService .down.> IBbbWebApiGWApp
+' evidence: JW/web/services/KeepAliveService.java:38, :72 (setGw)
+KeepAliveService .down.> IBbbWebApiGWApp
+' evidence: JW/presentation/imp/SlidesGenerationProgressNotifier.java:33, :164 (setMessagingService)
+SlidesGenerationProgressNotifier .down.> IBbbWebApiGWApp
+' evidence: JW/presentation/DocumentConversionServiceImp.java:44, :202 (setBbbWebApiGWApp)
+DocumentConversionServiceImp .down.> IBbbWebApiGWApp
 ' evidence: concrete class, not the interface (B2): bbb-common-web/src/main/scala/org/bigbluebutton/api2/util/RecMetaXmlHelper.scala:10 (import), :24 (ctor param gw: BbbWebApiGWApp)
 ' evidence: calls gw.validateSingleUseCaptionToken (RecMetaXmlHelper.scala:202), gw.generateSingleUseCaptionToken (RecMetaXmlHelper.scala:220)
-RecMetaXmlHelper ..> BbbWebApiGWApp
+RecMetaXmlHelper .down.> BbbWebApiGWApp
 
-BbbWebApiGWApp ..> MsgBuilder : build*()
-BbbWebApiGWApp ..> MsgToAkkaAppsEventBus : publish()
+' --- Facade → subsystem ---
+' evidence: GW:307, :354, :359, :364, :369, :381 MsgBuilder.build*(...)
+BbbWebApiGWApp .down.> MsgBuilder : build*()
+' evidence: GW:308, :355, :360, :365 msgToAkkaAppsEventBus.publish(MsgToAkkaApps(toAkkaAppsChannel, event))
+BbbWebApiGWApp .down.> MsgToAkkaAppsEventBus : publishes to
 ' evidence: GW:120-123 facade method send(channel, json) calls jsonMsgToAkkaAppsBus.publish(...) at GW:122
-BbbWebApiGWApp ..> JsonMsgToAkkaAppsBus : publish() in send (:122)
-BbbWebApiGWApp ..> MessageSender : send() recordings
-BbbWebApiGWApp ..> RedisStorageService : caption tokens
+BbbWebApiGWApp .down.> JsonMsgToAkkaAppsBus : publishes to (send)
+' evidence: GW:371, :383 msgSender.send(fromBbbWebRedisChannel, ...)
+BbbWebApiGWApp .down.> MessageSender : send() (recordings)
+' evidence: GW:453 redisStorage.generateSingleUseCaptionToken; GW:457 redisStorage.validateSingleUseCaptionToken
+BbbWebApiGWApp .down.> RedisStorageService : caption tokens
 ' evidence: GW:90-101 (created); inbound, not part of the fronted outbound API
-BbbWebApiGWApp ..> WebRedisSubscriberActor : inbound — created, not fronted
+BbbWebApiGWApp .right.> WebRedisSubscriberActor : inbound — created, not fronted
 
-MsgToAkkaAppsEventBus --> MsgToAkkaAppsToJsonActor
-MsgToAkkaAppsToJsonActor --> JsonMsgToAkkaAppsBus
-JsonMsgToAkkaAppsBus --> MessageSenderActor
-MessageSenderActor --> MessageSender
-MessageSender --> RedisPublisher
+' --- Outbound pipeline inside the subsystem ---
+' evidence: GW:84 msgToAkkaAppsEventBus.subscribe(msgToAkkaAppsToJsonActor, toAkkaAppsChannel); API/bus/MsgToAkkaAppsToJsonActor.scala:17-18 receive
+MsgToAkkaAppsToJsonActor .up.> MsgToAkkaAppsEventBus : subscribes
+' evidence: API/bus/MsgToAkkaAppsToJsonActor.scala:24 jsonMsgToAkkaAppsBus.publish(JsonMsgToAkkaAppsBusMsg(toAkkaAppsJsonChannel, jsonMsg))
+MsgToAkkaAppsToJsonActor .down.> JsonMsgToAkkaAppsBus : publishes to
+' evidence: GW:61 jsonMsgToAkkaAppsBus.subscribe(messageSenderActorRef, toAkkaAppsJsonChannel); API/bus/MessageSenderActor.scala:26-27 receive
+MessageSenderActor .up.> JsonMsgToAkkaAppsBus : subscribes
+' evidence: API/bus/MessageSenderActor.scala:27 msgSender.send(msg.channel, msg.json)
+MessageSenderActor .down.> MessageSender : send()
+' evidence: CMR/MessageSender.scala:5-6 publisher.publish(channel, data)
+MessageSender .down.> RedisPublisher : publish()
 ' evidence: CMR/RedisPublisher.scala:25-27 async.publish(channel, data)
-RedisPublisher --> Redis : publish(channel, data)
+RedisPublisher .down.> Redis : publishes to
 
 ' evidence: bypass of the facade's redisStorage: bbb-common-web/src/main/java/org/bigbluebutton/api/MeetingService.java:57 (import), :96 (field), :624, :636 (calls)
 ' evidence: separate Spring bean: bigbluebutton-web/grails-app/conf/spring/bbb-redis-messaging.xml:30-31, injected at bigbluebutton-web/grails-app/conf/spring/resources.xml:54
 MeetingService -[#red,dashed]-> RedisStorageService : bypass
 
+' evidence: members are public (no private[pkg]) in the files cited above; no back-reference: findings/facade.md checklist C1
+' evidence: bypass: bbb-common-web/src/main/java/org/bigbluebutton/api/MeetingService.java:624,636
 note bottom of Subsystem
   All members are Scala/Java public (no private[pkg]).
   No subsystem class references the facade.
   Partial bypass: MeetingService.java:624,636 uses a
   separate RedisStorageService Spring bean.
 end note
+
+' notation only (no model element): legend
+legend right
+  «actor» = Pekko actor
+  «object» = Scala singleton object
+  <color:red>red dashed arrow</color> = bypass of the facade
+  (...) = parameters omitted
+endlegend
 @enduml
