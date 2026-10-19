@@ -23,6 +23,11 @@ Evidence required (cite file path and line number, e.g. `path/to/File.scala:42`)
 - the subsystem classes it coordinates, with their file paths and visibility.
 - the client classes outside the subsystem that invoke the facade.
 
+Snippet:
+- the client call to the facade (one line).
+- the facade method that delegates (only the delegation lines).
+- what the facade hides: the subsystem classes it creates or calls (constructor or fields), with gaps marked.
+
 Confidence:
 - confirmed: delegation verified and multiple clients outside the subsystem use it.
 - probable: delegation verified, but only one client found.

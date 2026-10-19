@@ -23,6 +23,12 @@ Evidence required (cite file path and line number, e.g. `path/to/File.scala:42`)
 - every place where the state field is reassigned, and who does it (the context or a concrete state). At least one transition must exist.
 - at least one client call site that invokes the context without knowing the current state.
 
+Snippet:
+- the context field holding the state and the line that delegates to it.
+- the state interface method.
+- the same method in two concrete states, showing different behavior.
+- one transition (where the state field is replaced).
+
 Confidence:
 - confirmed: all evidence above verified, with at least two states and at least one transition.
 - probable: structure verified, but transitions only partially traced, or only one operation varies by state.

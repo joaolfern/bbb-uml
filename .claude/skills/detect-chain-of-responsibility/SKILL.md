@@ -27,6 +27,13 @@ Evidence required (cite file path and line number, e.g. `path/to/File.scala:42`)
 - where the chain stops: the handler that escapes, or the end of the chain.
 - at least one client call site that sends the request to the first handler.
 
+Snippet:
+- the handler method in the handler type.
+- the call that passes the request to the next handler.
+- where the chain is assembled (list, config, or next field).
+- one stop point (a handler that escapes, or the end of the chain).
+- the client call to the first handler.
+
 Confidence:
 - confirmed: all evidence above verified, with at least two handlers and the pass-along call.
 - probable: structure verified, but the chain assembly or the stop point is only partially traced.

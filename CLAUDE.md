@@ -17,6 +17,15 @@ Diagrams must be auditable:
 - Every element and relationship in a `.puml` must have a `' evidence: path:line` comment directly above it. Paths are repo-relative; a header comment may declare abbreviations (`'   GW = path/to/File.scala`, or a directory `'   CMR = path/to/dir` used as `CMR/File.scala:12`).
 - When a finding row changes, update its diagram in the same step.
 
+## Code Snippets
+Produce snippets only for presented examples (including presented rejected candidates), in `findings/snippets/<pattern>-<ClassName>.md`.
+- Extract code verbatim from the repository with a command (e.g. `sed -n`); never retype or simplify code.
+- Organize the snippet in parts, one per participant of the pattern, in the order the request flows. Each part has a heading with `path:line-line` and one line describing its role in the pattern.
+- Breadth over depth: show every participant briefly rather than one in detail. Omit logic bodies that do not show the pattern's structure.
+- When cutting lines inside a part, mark the gap with a comment like `// ... (lines X-Y omitted)`.
+- Keep each part short (about 3-10 lines) and the whole snippet readable on one slide (about 25-30 lines).
+- For a rejected candidate, show the code that proves the rejection reason.
+
 ## Logging System and Prompt History
 Prompts are logged automatically to `prompts/` by a hook (`.claude/hooks/log_prompt.py`). Layout:
 ```
