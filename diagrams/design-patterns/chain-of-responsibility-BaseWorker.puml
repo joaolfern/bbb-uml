@@ -1,0 +1,136 @@
+@startuml chain-of-responsibility-BaseWorker
+' Chain of Responsibility (deliberate, project-owned): record-and-playback Resque step workers.
+' Row: findings/chain-of-responsibility.md, Findings, `BaseWorker`.
+' Every element and relationship is cited from source. Paths are relative to the repo root:
+'   WK  = record-and-playback/core/lib/recordandplayback/workers
+'   BW  = record-and-playback/core/lib/recordandplayback/workers/base_worker.rb
+'   YML = record-and-playback/core/scripts/bigbluebutton.yml
+'   RS  = record-and-playback/core/scripts/rap-starter.rb
+'   RE  = record-and-playback/core/scripts/rap-enqueue.rb
+title Chain of Responsibility — record-and-playback step workers (BaseWorker)
+
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+
+' --- Clients ---
+' evidence: RS:84 Resque.enqueue(BigBlueButton::Resque::ArchiveWorker, attrs)
+class "rap-starter.rb" as RapStarter <<script>> {
+  archive_recorded_meetings(recording_dir, done_file)
+}
+' evidence: RE:77 ::Resque.enqueue(klass, opts) for a step named on the command line
+class "rap-enqueue.rb" as RapEnqueue <<script>>
+
+' --- Chain assembly (configuration) ---
+' evidence: YML:52-58 comment "Sequence of recording steps"; YML:59-63 steps map
+class "steps (bigbluebutton.yml)" as Steps <<config>> {
+  archive: sanity
+  sanity: captions
+  captions: process:presentation
+  process:presentation: publish:presentation
+}
+
+' --- Framework queue (links handlers asynchronously) ---
+' evidence: BW:24 require 'resque'; BW:172 ::Resque.enqueue(klass, opts)
+class Resque <<framework>> {
+  enqueue(klass, opts)
+}
+
+' --- Handler type ---
+' evidence: BW:39 class declaration; BW:42-49 self.perform; BW:51-68 perform; BW:140-175 schedule_next_step
+' evidence: BW:186 @single_step; BW:187 @step_name; BW:188 @format_name
+abstract class BaseWorker {
+  - step_name : String
+  - format_name : String
+  - single_step : Boolean
+  + {static} perform(*args)
+  + perform() { yield step }
+  - schedule_next_step()
+}
+
+' --- Escape signals ---
+' evidence: BW:29 WorkerError; BW:33 WorkerHalt < WorkerError
+class WorkerHalt <<exception>>
+' evidence: BW:37 WorkerNoRecordHalt < WorkerHalt
+class WorkerNoRecordHalt <<exception>>
+' evidence: BW:37
+WorkerHalt <|-- WorkerNoRecordHalt
+
+' --- Concrete handlers ---
+' evidence: WK/archive_worker.rb:22 class; :25-61 perform runs archive.rb; :58 raises WorkerNoRecordHalt; :72 step_name 'archive'
+class ArchiveWorker {
+  + perform()
+}
+' evidence: WK/sanity_worker.rb:22 class; :25 perform; :32 sanity.rb; :38 step_succeeded; :61 step_name 'sanity'
+class SanityWorker {
+  + perform()
+}
+' evidence: WK/captions_worker.rb:22 class; :25-41 perform runs captions.rb; :45 step_name 'captions'
+class CaptionsWorker {
+  + perform()
+}
+' evidence: WK/process_worker.rb:22 class; :25-72 perform runs process/<format>.rb; :81-82 step_name 'process', format_name
+class ProcessWorker {
+  + perform()
+}
+' evidence: WK/publish_worker.rb:24 class; :27 perform; :31-32 publish/<format>.rb; :120-121 step_name 'publish', format_name
+class PublishWorker {
+  + perform()
+}
+' evidence: WK/events_worker.rb:22 class; :58 perform; :96 single_step = true; :97 step_name 'events'
+class EventsWorker {
+  + perform()
+}
+
+' --- Inheritance ---
+' evidence: WK/archive_worker.rb:22 (< BaseWorker)
+BaseWorker <|-- ArchiveWorker
+' evidence: WK/sanity_worker.rb:22 (< BaseWorker)
+BaseWorker <|-- SanityWorker
+' evidence: WK/captions_worker.rb:22 (< BaseWorker)
+BaseWorker <|-- CaptionsWorker
+' evidence: WK/process_worker.rb:22 (< BaseWorker)
+BaseWorker <|-- ProcessWorker
+' evidence: WK/publish_worker.rb:24 (< BaseWorker)
+BaseWorker <|-- PublishWorker
+' evidence: WK/events_worker.rb:22 (< BaseWorker)
+BaseWorker <|-- EventsWorker
+
+' --- Client sends to the first handler only ---
+' evidence: RS:84
+RapStarter ..> ArchiveWorker : enqueue (first handler)
+' evidence: RE:77 (manual re-entry at any step)
+RapEnqueue ..> BaseWorker : enqueue(step worker)
+
+' --- Link: successor looked up in config and enqueued ---
+' evidence: BW:149 props = read_props; BW:151-152 next_step = props['steps'][step]
+BaseWorker ..> Steps : reads successor
+' evidence: BW:171 Object.const_get("...#{step_name.capitalize}Worker"); BW:172 ::Resque.enqueue(klass, opts)
+BaseWorker ..> Resque : enqueue(next worker)
+' evidence: BW:42-44 Resque calls self.perform, which builds the worker and calls perform
+Resque ..> BaseWorker : perform(*args)
+
+' --- Escape ---
+' evidence: WK/archive_worker.rb:58 raise WorkerNoRecordHalt
+ArchiveWorker ..> WorkerNoRecordHalt : <<raise>>
+' evidence: BW:59-61 rescue WorkerHalt: "Following steps will not be run."
+BaseWorker ..> WorkerHalt : <<rescue>> stops chain
+
+' --- Behaviour of perform ---
+' evidence: BW:53 success = yield; BW:56 raise unless success (stop on failure); BW:58 schedule_next_step unless @single_step
+' evidence: BW:157-158 no next step -> end of chain; BW:163-165 disabled format skipped
+note right of BaseWorker
+  perform:
+  1. run the subclass step (yield)
+  2. failure -> raise: chain stops
+  3. WorkerHalt -> rescued: chain stops
+  4. single_step -> chain stops
+  5. else schedule_next_step:
+     no successor -> end of chain
+end note
+' evidence: YML:59-63 order of the configured chain
+note bottom of Steps
+  Default chain order:
+  Archive -> Sanity -> Captions
+  -> Process(presentation) -> Publish(presentation)
+end note
+@enduml
