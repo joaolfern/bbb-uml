@@ -1,0 +1,96 @@
+@startuml adapter-OutMessageGatewayImp
+!include ../style.iuml
+' Paths below are relative to the repo root. Abbreviations used in evidence comments:
+'   AB  = akka-bbb-apps/src/main/scala/org/bigbluebutton
+'   GW  = akka-bbb-apps/src/main/scala/org/bigbluebutton/core/OutMessageGatewayImp.scala
+'   BUS = akka-bbb-apps/src/main/scala/org/bigbluebutton/core/bus/OutEventBus2.scala
+' Relationship kinds are decided from the code: a field or constructor parameter of the other type
+' used by the class's methods is an association (solid, open arrow); instantiation is a «create» dependency.
+title Adapter — OutMessageGatewayImp (akka-bbb-apps)
+
+hide empty members
+skinparam nodesep 110
+skinparam ranksep 70
+
+' evidence: all 4 main-code classes that hold the Target and call it are drawn (grep 2026-10-20: AB/core/BigBlueButtonActor.scala:39, AB/endpoint/redis/GraphqlConnectionsActor.scala:49, AB/endpoint/redis/LearningDashboardActor.scala:140, AB/core/running/OutMsgRouter.scala:6)
+' evidence: RunningMeeting only forwards the Target to OutMsgRouter (AB/core/running/RunningMeeting.scala:19, :79); not drawn: it never calls the Target
+package "Clients" as Clients {
+  ' evidence: AB/core/running/OutMsgRouter.scala:6
+  class OutMsgRouter
+  ' evidence: AB/core/BigBlueButtonActor.scala:36
+  class BigBlueButtonActor
+  ' evidence: AB/endpoint/redis/GraphqlConnectionsActor.scala:47
+  class GraphqlConnectionsActor
+  ' evidence: AB/endpoint/redis/LearningDashboardActor.scala:138
+  class LearningDashboardActor
+}
+
+' evidence: AB/core/OutMessageGateway.scala:5 (trait with abstract methods only)
+' evidence: operations: send AB/core/OutMessageGateway.scala:7; record AB/core/OutMessageGateway.scala:9
+interface OutMessageGateway <<interface>> <<Target>> {
+  + send(msg: BbbCommonEnvCoreMsg)
+  + record(msg: BbbCommonEnvCoreMsg)
+}
+
+' evidence: GW:14 class declaration; operations send GW:19, record GW:23
+class OutMessageGatewayImp <<Adapter>> {
+  + send(msg: BbbCommonEnvCoreMsg)
+  + record(msg: BbbCommonEnvCoreMsg)
+}
+
+' evidence: BUS:9 class declaration; Event = BbbOutMessage BUS:10, Classifier = String BUS:11, Subscriber = ActorRef BUS:12
+' evidence: publish used at GW:20; subscribe used at AB/Boot.scala:48, :80-82, :84, :87
+class OutEventBus2 <<Adaptee>> {
+  + publish(event: BbbOutMessage)
+  + subscribe(subscriber: ActorRef, to: String)
+}
+
+' evidence: BUS:4 import org.apache.pekko.event.{ EventBus, LookupClassification }; BUS:9 extends EventBus
+package "org.apache.pekko.event" as Pekko {
+  ' evidence: BUS:4, BUS:9
+  interface EventBus <<interface>>
+}
+
+' evidence: BUS:7 case class BbbOutMessage(topic, payload)
+class BbbOutMessage {
+  + topic: String
+  + payload: BbbCommonEnvCoreMsg
+}
+
+' --- Clients → Target ---
+' evidence: AB/core/running/OutMsgRouter.scala:8 outGW.send(msg); :9 outGW.record(msg)
+' kind: association, constructor val `outGW: OutMessageGateway` (AB/core/running/OutMsgRouter.scala:6)
+OutMsgRouter -down-> OutMessageGateway
+' evidence: AB/core/BigBlueButtonActor.scala:225 outGW.send(event)
+' kind: association, constructor val `outGW: OutMessageGateway` (AB/core/BigBlueButtonActor.scala:39)
+BigBlueButtonActor -down-> OutMessageGateway
+' evidence: AB/endpoint/redis/GraphqlConnectionsActor.scala:100 outGW.send(...)
+' kind: association, constructor val `outGW: OutMessageGateway` (AB/endpoint/redis/GraphqlConnectionsActor.scala:49)
+GraphqlConnectionsActor -down-> OutMessageGateway
+' evidence: AB/endpoint/redis/LearningDashboardActor.scala:1178 outGW.send(event)
+' kind: association, constructor val `outGW: OutMessageGateway` (AB/endpoint/redis/LearningDashboardActor.scala:140)
+LearningDashboardActor -down-> OutMessageGateway
+
+' --- Adapter ---
+' evidence: GW:16 extends OutMessageGateway
+OutMessageGateway <|.. OutMessageGatewayImp
+' evidence: GW:20 outBus2.publish(...) in send; GW:24 outBus2.publish(...) in record
+' kind: association, constructor parameter `outBus2: OutEventBus2` used by its methods (GW:15)
+OutMessageGatewayImp -right-> "adaptee" OutEventBus2
+' evidence: GW:20 BbbOutMessage(outBbbMsgMsgChannel, msg); GW:24 BbbOutMessage(recordServiceMessageChannel, msg)
+' kind: dependency, instantiation inside send/record (GW:20, :24)
+OutMessageGatewayImp .down.> BbbOutMessage : <<create>>
+
+' --- Adaptee ---
+' evidence: BUS:9 extends EventBus with LookupClassification
+EventBus <|.. OutEventBus2
+' evidence: BUS:10 type Event = BbbOutMessage; BUS:15 classify(event) = event.topic
+' kind: dependency, BbbOutMessage is the bus's event type (BUS:10)
+OutEventBus2 .down.> BbbOutMessage
+
+' evidence: creation with the adaptee: AB/Boot.scala:27 new OutEventBus2; AB/Boot.scala:30 new OutMessageGatewayImp(outBus2)
+' not drawn (2026-10-20): Boot only wires the objects; recorded in findings/adapter.md
+' evidence: test double implementing the Target: akka-bbb-apps/src/test/scala/org/bigbluebutton/core/OutMsgGWSeq.scala:4
+' not drawn (2026-10-20): test code; recorded in findings/adapter.md
+
+@enduml
