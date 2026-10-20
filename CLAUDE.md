@@ -13,6 +13,17 @@ File names use lowercase kebab-case:
 
 Before creating a diagram, check whether one already exists for the same subject and update it instead of creating a duplicate.
 
+Every `.puml` under `diagrams/` includes the shared style right after `@startuml` with `!include ../style.iuml` (classic GoF/UML look: no class circles, `strictuml`, white backgrounds, black lines, no shadows, sans-serif font). Declare interfaces with the `<<interface>>` stereotype so it shows above the name.
+
+Diagrams contain only UML: nothing that explains UML or argues the finding. The reader is expected to know UML, so diagrams have no legend; the notation rules below (association vs dependency, «create», stereotypes) are instructions for you, never text on the diagram. Source paths and line numbers go only in evidence comments, never in rendered text (labels, titles, names). No code or pseudocode in diagrams; behaviour is shown in the snippets. Partial views say what is shown: 'N of M shown'. One operation per line.
+
+- Draw only what supports the pattern claim. A relationship that does not help prove or reject the pattern (e.g. an object the class merely creates) stays in the findings file, not in the diagram.
+- No role names on arrows, unless the role names a pattern participant (e.g. target, adaptee, successor).
+- Arrow labels only when they explain the kind of interaction (subscribes, publishes to, build*()). Use «create» for instantiation. No commentary, counts or verdicts on arrows.
+- No notes by default. Evidence for the pattern verdict (visibility, back-dependencies, counts) belongs in `findings/<pattern>.md`, not on the diagram. A note is allowed only if the diagram would be misread without it, and it must have a comment directly above it: `' note-justification: <why>`.
+- After rendering, open the image and check that no text overlaps other text or arrows.
+- `python3 scripts/lint_puml.py` checks these rules (it also runs from the Stop hook) and only reports; fix what it finds by hand.
+
 Diagrams must be auditable:
 - Every element and relationship in a `.puml` must have a `' evidence: path:line` comment directly above it. Paths are repo-relative; a header comment may declare abbreviations (`'   GW = path/to/File.scala`, or a directory `'   CMR = path/to/dir` used as `CMR/File.scala:12`).
 - When a finding row changes, update its diagram in the same step.

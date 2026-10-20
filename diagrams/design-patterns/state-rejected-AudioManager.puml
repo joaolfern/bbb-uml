@@ -1,4 +1,5 @@
 @startuml state-rejected-AudioManager
+!include ../style.iuml
 ' Rejected State candidate: AudioManager.bridge (bigbluebutton-html5). Verdict: Strategy, not State.
 ' Row: findings/state.md, Rejected Candidates, `AudioManager.bridge`.
 ' Every element and relationship is cited from source. Paths are relative to the repo root:
@@ -6,23 +7,22 @@
 '   BR  = bigbluebutton-html5/imports/api/audio/client/bridge
 '   AC  = bigbluebutton-html5/imports/ui/components/audio/container.jsx
 '   AS  = bigbluebutton-html5/imports/ui/components/audio/service.js
+' Relationship kinds are decided from the code: a field or constructor parameter of the other type
+' is an association (solid, open arrow, role = field name); a static call, local variable,
+' parameter use or subscription is a dependency (dashed). Each "kind:" comment cites the deciding line.
 title Rejected State candidate — AudioManager.bridge (bigbluebutton-html5)
 
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
+skinparam nodesep 110
 
 ' --- Configuration source ---
 ' evidence: AC:112 component declaration; AC:171-174 bridges object built from meeting.audioBridge
-class AudioContainer <<React component>> {
-  bridges.fullAudioBridge = meeting.audioBridge
-  bridges.listenOnlyBridge = meeting.audioBridge
-}
+class AudioContainer <<React component>>
 
 ' --- Context candidate ---
 ' evidence: AM:71 class declaration; AM:1632 single module instance
 class AudioManager {
-  - fullAudioBridge : BaseAudioBridge
-  - listenOnlyBridge : BaseAudioBridge
   - isListenOnly : boolean
   + init(userData, audioEventHandler, bridges)
   + loadBridges(bridges, userData)
@@ -68,32 +68,36 @@ BaseAudioBridge <|-- LiveKitAudioBridge
 ' evidence: BR/sip.js:1139 (extends BaseAudioBridge)
 BaseAudioBridge <|-- SIPBridge
 
+' layout only (no relationship): subclass order SFU, LiveKit, SIP keeps the create arrows clear of the role labels
+SFUAudioBridge -[hidden]right- LiveKitAudioBridge
+LiveKitAudioBridge -[hidden]right- SIPBridge
+
 ' --- Configuration flows in once ---
 ' evidence: AC:183, :190 Service.init(..., bridges); AS:102 AudioManager.init(..., bridges); AM:369 init calls loadBridges
-AudioContainer ..> AudioManager : init(..., bridges)\nvia audio/service.js
+' kind: dependency, parameter flow through audio/service.js; the container holds no AudioManager field (AS:102)
+AudioContainer ..> AudioManager : init(bridges)
 
 ' --- loadBridges: switch on the configured name picks the class ---
 ' evidence: AM:396 switch (fullAudioBridge), AM:397-399 case 'bbb-webrtc-sfu'; AM:416 switch (listenOnlyBridge); AM:436, :441 new
-AudioManager ..> SFUAudioBridge : <<create>>\ncase 'bbb-webrtc-sfu'
+' kind: dependency, class picked into the local variable FullAudioBridge (AM:393, :399) and instantiated (AM:436)
+AudioManager ..> SFUAudioBridge : <<create>>
 ' evidence: AM:401-403 case 'livekit'; AM:436 new FullAudioBridge(userData)
-AudioManager ..> LiveKitAudioBridge : <<create>>\ncase 'livekit'
+' kind: dependency, local variable FullAudioBridge (AM:402)
+AudioManager ..> LiveKitAudioBridge : <<create>>
 ' evidence: AM:404-406 case 'sip'; AM:436 new FullAudioBridge(userData)
-AudioManager ..> SIPBridge : <<create>>\ncase 'sip'
+' kind: dependency, local variable FullAudioBridge (AM:405)
+AudioManager ..> SIPBridge : <<create>>
 
 ' --- Slots and delegation ---
 ' evidence: AM:436 fullAudioBridge slot; AM:438-439 same instance in listenOnlyBridge when both names are equal
-AudioManager o--> "2 slots" BaseAudioBridge
+' kind: association, field `this.fullAudioBridge` (AM:436)
+' drawn as one association with multiplicity 2 for the two fields above (fullAudioBridge, listenOnlyBridge)
+AudioManager --> "2" BaseAudioBridge
+' kind: association, field `this.listenOnlyBridge` (AM:439, :441)
 ' evidence: AM:624 this.bridge.joinAudio(callOptions, callStateCallback); AM:720 this.bridge.exitAudio()
-AudioManager --> BaseAudioBridge : this.bridge.joinAudio()\nthis.bridge.exitAudio()
 
 ' --- Verdict ---
 ' evidence: chosen once AM:389; both slots = meeting.audioBridge AC:172-173 -> same instance AM:438-439;
 ' evidence: meeting.audioBridge always set by bbb-web: bigbluebutton-web/grails-app/conf/bigbluebutton.properties:351, bbb-common-web/src/main/java/org/bigbluebutton/api/ParamsProcessorUtil.java:883-885
-note as Verdict
-  Looks like State (abstract type, subclasses, delegation),
-  but the bridge is chosen once by configuration and never
-  swapped by events during the session: **Strategy, not State.**
-end note
 ' evidence: AM:71 (note attached to the context candidate; verdict evidence above)
-Verdict .. AudioManager
 @enduml

@@ -1,4 +1,5 @@
 @startuml chain-of-responsibility-BaseWorker
+!include ../style.iuml
 ' Chain of Responsibility (deliberate, project-owned): record-and-playback Resque step workers.
 ' Row: findings/chain-of-responsibility.md, Findings, `BaseWorker`.
 ' Every element and relationship is cited from source. Paths are relative to the repo root:
@@ -7,24 +8,29 @@
 '   YML = record-and-playback/core/scripts/bigbluebutton.yml
 '   RS  = record-and-playback/core/scripts/rap-starter.rb
 '   RE  = record-and-playback/core/scripts/rap-enqueue.rb
+' Relationship kinds are decided from the code: a field or constructor parameter of the other type
+' is an association (solid, open arrow, role = field name); a static call, local variable,
+' parameter use or subscription is a dependency (dashed). Each "kind:" comment cites the deciding line.
+' No class here holds a field of another drawn class, so every arrow except inheritance is a dependency.
 ' Layout: the step workers are drawn left to right in chain order; Resque (the queue that
 ' carries each request to the next worker) is drawn aside, above-left, not in the worker row.
 title Chain of Responsibility — record-and-playback step workers (BaseWorker)
 
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
-skinparam nodesep 40
+skinparam linetype polyline
+skinparam nodesep 110
 skinparam ranksep 70
 
 ' --- Clients ---
 ' evidence: RS:73 archive_recorded_meetings; RS:84 Resque.enqueue(BigBlueButton::Resque::ArchiveWorker, attrs)
 ' evidence: RS:47 keep_meeting_events; RS:61, 69 Resque.enqueue(BigBlueButton::Resque::EventsWorker, attrs)
-class "rap-starter.rb" as RapStarter <<script>> {
+class "rap-starter" as RapStarter <<script>> {
   archive_recorded_meetings(recording_dir, done_file)
   keep_meeting_events(recording_dir, file, from_archive)
 }
 ' evidence: RE:77 ::Resque.enqueue(klass, opts) for a step named on the command line
-class "rap-enqueue.rb" as RapEnqueue <<script>>
+class "rap-enqueue" as RapEnqueue <<script>>
 
 ' --- Framework queue (carries each request to the next worker; not a link of the chain) ---
 ' evidence: BW:24 require 'resque'; BW:172 ::Resque.enqueue(klass, opts)
@@ -40,18 +46,13 @@ abstract class BaseWorker {
   - format_name : String
   - single_step : Boolean
   + {static} perform(*args)
-  + perform() { yield step }
+  + perform()
   - schedule_next_step()
 }
 
 ' --- Chain assembly (configuration) ---
 ' evidence: YML:52-58 comment "Sequence of recording steps"; YML:59-63 steps map
-class "steps (bigbluebutton.yml)" as Steps <<config>> {
-  archive: sanity
-  sanity: captions
-  captions: process:presentation
-  process:presentation: publish:presentation
-}
+class "steps map" as Steps <<config>>
 
 ' --- Escape signals ---
 ' evidence: BW:29 WorkerError; BW:33 WorkerHalt < WorkerError
@@ -82,22 +83,22 @@ class PublishWorker {
 }
 ' --- Independent job (not a chain handler) ---
 ' evidence: WK/events_worker.rb:22 class; :58 perform; :96 single_step = true; :97 step_name 'events'
-class EventsWorker <<independent job>> {
-  + perform()
-}
+' not drawn (2026-10-20): EventsWorker is not a chain participant; recorded in findings/chain-of-responsibility.md (row BaseWorker)
 
 ' --- The chain: successor of each step, as configured ---
 ' evidence: YML:60 archive: "sanity"
-ArchiveWorker -[#1F5FA8,dashed,thickness=2]right-> SanityWorker : <color:#1F5FA8>next (config)</color>
+' kind: dependency, successor resolved from the steps map at runtime; no field links the workers (BW:151-152, :171)
+ArchiveWorker .right.> "successor" SanityWorker
 ' evidence: YML:61 sanity: "captions"
-SanityWorker -[#1F5FA8,dashed,thickness=2]right-> CaptionsWorker : <color:#1F5FA8>next (config)</color>
+' kind: dependency, resolved from the steps map (BW:151-152, :171)
+SanityWorker .right.> "successor" CaptionsWorker
 ' evidence: YML:62 captions: "process:presentation"
-CaptionsWorker -[#1F5FA8,dashed,thickness=2]right-> ProcessWorker : <color:#1F5FA8>next (config)</color>
+' kind: dependency, resolved from the steps map (BW:151-152, :171)
+CaptionsWorker .right.> "successor" ProcessWorker
 ' evidence: YML:63 "process:presentation": "publish:presentation"
-ProcessWorker -[#1F5FA8,dashed,thickness=2]right-> PublishWorker : <color:#1F5FA8>next (config)</color>
+' kind: dependency, resolved from the steps map (BW:151-152, :171)
+ProcessWorker .right.> "successor" PublishWorker
 
-' layout only (no relationship): keep the independent job apart, right of the chain
-PublishWorker -[hidden]right- EventsWorker
 
 ' --- Inheritance ---
 ' evidence: WK/archive_worker.rb:22 (< BaseWorker)
@@ -111,49 +112,40 @@ BaseWorker <|-- ProcessWorker
 ' evidence: WK/publish_worker.rb:24 (< BaseWorker)
 BaseWorker <|-- PublishWorker
 ' evidence: WK/events_worker.rb:22 (< BaseWorker)
-BaseWorker <|-- EventsWorker
 ' evidence: BW:37
 WorkerHalt <|-- WorkerNoRecordHalt
 
 ' --- Client sends to the first handler only ---
 ' evidence: RS:84
-RapStarter ..> ArchiveWorker : enqueue (first handler)
+' kind: dependency, the class is passed as an argument to Resque.enqueue (RS:84)
+RapStarter ..> ArchiveWorker : enqueue
 ' evidence: RS:61, 69 (keep-events path, called at RS:111, 123, 134 for ended/archived status files)
-RapStarter ..> EventsWorker : enqueue (separate job, not the chain)
+' kind: dependency, the class is passed as an argument to Resque.enqueue (RS:61, 69)
 ' evidence: RE:77 (manual re-entry at any step)
+' kind: dependency, worker class resolved by name into the local `klass` (RE:60-62)
 RapEnqueue ..> BaseWorker : enqueue(step worker)
 
 ' --- Link: successor looked up in config and enqueued ---
 ' evidence: BW:149 props = read_props; BW:151-152 next_step = props['steps'][step]
+' kind: dependency, local variable `props` (BW:149)
 BaseWorker .right.> Steps : reads successor
 ' evidence: BW:171 Object.const_get("...#{step_name.capitalize}Worker"); BW:172 ::Resque.enqueue(klass, opts)
+' kind: dependency, static call ::Resque.enqueue (BW:172)
 BaseWorker .up.> Resque : enqueue(next worker)
 ' evidence: BW:42-44 Resque calls self.perform, which builds the worker and calls perform
+' kind: dependency, Resque calls the static self.perform (BW:42)
 Resque ..> BaseWorker : perform(*args)
 
 ' --- Escape ---
 ' evidence: WK/archive_worker.rb:58 raise WorkerNoRecordHalt
-ArchiveWorker ..> WorkerNoRecordHalt : <<raise>>
+' kind: dependency, raised (WK/archive_worker.rb:58)
+ArchiveWorker ..> WorkerNoRecordHalt : raises
 ' evidence: BW:59-61 rescue WorkerHalt: "Following steps will not be run."
-BaseWorker .left.> WorkerHalt : <<rescue>>\nstops chain
+' kind: dependency, rescued (BW:59)
+BaseWorker .left.> WorkerHalt : rescues
 
 ' --- Behaviour of perform ---
 ' evidence: BW:53 success = yield; BW:56 raise unless success (stop on failure); BW:58 schedule_next_step unless @single_step
 ' evidence: BW:157-158 no next step -> end of chain; BW:163-165 disabled format skipped
-note right of Steps
-  BaseWorker.perform:
-  1. run the subclass step (yield)
-  2. failure -> raise: chain stops
-  3. WorkerHalt -> rescued: chain stops
-  4. single_step -> chain stops
-  5. else schedule_next_step:
-     no successor -> end of chain
-end note
 ' evidence: WK/events_worker.rb:96 single_step = true; :97 step_name 'events'; YML:59-63 has no 'events' key
-note bottom of EventsWorker
-  Not part of the chain:
-  single_step, never passes on,
-  and 'events' is not in the steps map,
-  so it is never a successor.
-end note
 @enduml

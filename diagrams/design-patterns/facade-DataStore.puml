@@ -1,15 +1,26 @@
 @startuml facade-DataStore
+!include ../style.iuml
+' Paths are relative to the repo root. Abbreviations used in evidence comments:
+'   DS  = bbb-common-web/src/main/java/org/bigbluebutton/api/util/DataStore.java
+'   IMX = bbb-recording-imex/src/main/java/org/bigbluebutton
 title Facade (+ Singleton) — DataStore (bbb-common-web over Hibernate/JPA)
 
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
+skinparam ranksep 110
 hide empty members
 
-package "Clients (bbb-recording-imex CLI)" as Clients {
+' evidence: users of DataStore (grep 2026-10-20): IMX/RecordingImportHandler.java, IMX/RecordingExportHandler.java,
+' evidence: bbb-common-web/src/main/java/org/bigbluebutton/api/service/impl/RecordingServiceDbImpl.java:8, :38, :42 (not drawn; dormant)
+package "Clients (2 of 3 shown)" as Clients {
+  ' evidence: IMX/RecordingImportHandler.java:35, :89
   class RecordingImportHandler
+  ' evidence: IMX/RecordingExportHandler.java:39
   class RecordingExportHandler
 }
 
+' evidence: (former note) DS:19 class; singleton: instance DS:24, private ctor DS:26, getInstance DS:41
+' evidence: (former note) openConnection hides SessionFactory build DS:30-38; save DS:48 (openSession, beginTransaction, saveOrUpdate, commit); find* DS:67-202 (Criteria API + session.createQuery)
 class DataStore <<Facade>> <<Singleton>> {
   - {static} instance : DataStore
   - sessionFactory : SessionFactory
@@ -26,35 +37,32 @@ class DataStore <<Facade>> <<Singleton>> {
   + delete(entity)
   + truncateTables()
 }
-note right of DataStore
-  api/util/DataStore.java:19
-  singleton: instance (:24), private ctor (:26), getInstance (:41)
-  openConnection hides SessionFactory build (:30-38)
-  save (:48): openSession → beginTransaction → saveOrUpdate → commit
-  find* (:67-202): Criteria API + session.createQuery
-end note
 
-package "Hibernate / JPA (3rd party)" as Hibernate {
-  class Configuration
-  class SessionFactory
-  class Session
-  class Transaction
-  class CriteriaBuilder
-  class CriteriaQuery
-}
+' layout only: no package box, so no title for the arrows to cross; each class is marked «3rd party» (Hibernate / JPA)
+class Configuration <<3rd party>>
+class SessionFactory <<3rd party>>
+class Session <<3rd party>>
+class Transaction <<3rd party>>
+class CriteriaBuilder <<3rd party>>
+class CriteriaQuery <<3rd party>>
 
-RecordingImportHandler ..> DataStore : getInstance() (:35), save (:89)
-RecordingExportHandler ..> DataStore : getInstance() (:39)
+' evidence: IMX/RecordingImportHandler.java:35 getInstance(), :89 save
+RecordingImportHandler ..> DataStore : getInstance(), save
+' evidence: IMX/RecordingExportHandler.java:39 getInstance()
+RecordingExportHandler ..> DataStore : getInstance()
 
-DataStore ..> Configuration : configure().buildSessionFactory()
-DataStore ..> SessionFactory : openSession()
-DataStore ..> Session : saveOrUpdate / find / createQuery
-DataStore ..> Transaction : begin / commit / rollback
+' evidence: DS:30-38
+' calls: configure, buildSessionFactory (DS:30-38)
+DataStore ..> Configuration
+' calls: openSession (DS:48)
+DataStore ..> SessionFactory
+' calls: saveOrUpdate, find, createQuery (DS:48, DS:67-202)
+DataStore ..> Session
+' calls: beginTransaction, commit, rollback (DS:48)
+DataStore ..> Transaction
 DataStore ..> CriteriaBuilder
 DataStore ..> CriteriaQuery
 
-note bottom of Clients
-  RecordingServiceDbImpl (bbb-common-web) also calls
-  DataStore but is not wired in Spring (dormant).
-end note
+' evidence: bbb-common-web/src/main/java/org/bigbluebutton/api/service/impl/RecordingServiceDbImpl.java:42 DataStore.getInstance()
+
 @enduml

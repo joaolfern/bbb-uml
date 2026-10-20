@@ -1,62 +1,83 @@
 @startuml facade-ScreenshareService
+!include ../style.iuml
+' Paths are relative to the repo root. Abbreviations used in evidence comments:
+'   SS  = bigbluebutton-html5/imports/ui/components/screenshare/service.js
+'   UI  = bigbluebutton-html5/imports/ui/components
+'   BR  = bigbluebutton-html5/imports/api/screenshare/client/bridge
 title Facade — screenshare service module (bigbluebutton-html5)
 
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
+skinparam linetype polyline
 hide empty members
 
-package "Clients (8 outside files)" as Clients {
-  class "actions-bar/screenshare/component.jsx" as ActionsBar <<module>>
-  class "video-preview/container.jsx" as VideoPreview <<module>>
-  class "plugins-engine/ui-commands/screenshare/handler.tsx" as PluginHandler <<module>>
-  class "connection-status/service.js" as ConnStatus <<module>>
+' evidence: outside importers of the service (2026-10-20), run from bigbluebutton-html5/:
+' evidence:   grep -rlE "components/screenshare/service['\"]" imports --include=*.js --include=*.jsx --include=*.ts --include=*.tsx | grep -v "^imports/ui/components/screenshare/"
+' evidence:   → 10 files: 8 outside clients + the two bridges (BR/kurento.js, BR/livekit.ts, drawn as back-dependencies)
+' evidence:   not drawn: UI/actions-bar/screenshare/container.jsx, UI/actions-bar/actions-dropdown/component.jsx, UI/notes/component.tsx, UI/breakout-room/breakout-room/service.ts
+package "Clients (4 of 8 outside files shown)" as Clients {
+  ' evidence: UI/actions-bar/screenshare/component.jsx:256
+  class "actions-bar screenshare button" as ActionsBar <<module>>
+  ' evidence: UI/video-preview/container.jsx:75
+  class "video-preview container" as VideoPreview <<module>>
+  ' evidence: UI/plugins-engine/ui-commands/screenshare/handler.tsx
+  class "plugin screenshare handler" as PluginHandler <<module>>
+  ' evidence: UI/connection-status/service.js
+  class "connection-status service" as ConnStatus <<module>>
 }
 
-class "components/screenshare/service.js" as ScreenshareService <<Facade>> <<module>> {
+' evidence: (former note) default export SS:439; shareScreen SS:321: getScreenStream SS:340, _trackStreamTermination SS:345, stopMediaStreamTracks SS:348, bridge.share SS:352
+' evidence: (former note) bridge selection SS:16-47 = Strategy context
+class "screenshare service" as ScreenshareService <<Facade>> <<module>> {
   - screenShareBridge
   + shareScreen(isCamera, stopWatching, isPresenter, onFail, options)
   + screenshareHasEnded()
-  + viewScreenshare() / screenshareHasStarted()
-  + setVolume() / getVolume() / setStreamEnabled()
+  + viewScreenshare()
+  + screenshareHasStarted()
+  + setVolume()
+  + getVolume()
+  + setStreamEnabled()
   + attachLocalPreviewStream()
   + getStats()
-  + setIsSharing() / screenShareEndAlert() / setOutputDeviceId()
+  + setIsSharing()
+  + screenShareEndAlert()
+  + setOutputDeviceId()
 }
-note right of ScreenshareService
-  default export at :439
-  shareScreen (:321): getScreenStream (:340)
-  → _trackStreamTermination (:345)
-  → stopMediaStreamTracks (:348) → bridge.share (:352)
-  bridge selection (:16-47) = Strategy context
-end note
 
-package "Screenshare bridge subsystem (imports/api/screenshare/client/bridge)" as Subsystem {
-  class "bridge/index.js" as BridgeIndex <<module>>
+' evidence: subsystem directory BR
+package "Screenshare bridge subsystem" as Subsystem {
+  ' evidence: BR/index.js
+  class "bridge index" as BridgeIndex <<module>>
   class KurentoScreenshareBridge
   class LiveKitScreenshareBridge
-  class "bridge/service.js" as BridgeService <<module>>
+  ' evidence: BR/service.js
+  class "bridge service" as BridgeService <<module>>
 }
-class "MediaStreamUtils\n(imports/utils)" as MediaStreamUtils
+' evidence: bigbluebutton-html5/imports/utils (module MediaStreamUtils)
+class MediaStreamUtils
 
-ActionsBar ..> ScreenshareService : shareScreen (:256)
-VideoPreview ..> ScreenshareService : shareScreen (:75)
+' evidence: UI/actions-bar/screenshare/component.jsx:256
+ActionsBar ..> ScreenshareService : shareScreen
+' evidence: UI/video-preview/container.jsx:75
+VideoPreview ..> ScreenshareService : shareScreen
 PluginHandler ..> ScreenshareService
 ConnStatus ..> ScreenshareService : getStats
 
-ScreenshareService ..> BridgeIndex : imports bridge instances
-BridgeIndex --> KurentoScreenshareBridge : new
-BridgeIndex --> LiveKitScreenshareBridge : new
-ScreenshareService ..> KurentoScreenshareBridge : share / view / stop
-ScreenshareService ..> LiveKitScreenshareBridge : share / view / stop
+ScreenshareService ..> BridgeIndex
+BridgeIndex --> KurentoScreenshareBridge : <<create>>
+BridgeIndex --> LiveKitScreenshareBridge : <<create>>
+' calls: share / view / stop
+ScreenshareService ..> KurentoScreenshareBridge
+' calls: share / view / stop
+ScreenshareService ..> LiveKitScreenshareBridge
 ScreenshareService ..> BridgeService : getScreenStream, loadAndPlay
 ScreenshareService ..> MediaStreamUtils : stopMediaStreamTracks
 
-KurentoScreenshareBridge ..> ScreenshareService #red : back-dependency\n(kurento.js:5)
-LiveKitScreenshareBridge ..> ScreenshareService #red : back-dependency\n(livekit.ts:4-7)
+' evidence: BR/kurento.js:5
+KurentoScreenshareBridge ..> ScreenshareService
+' evidence: BR/livekit.ts:4-7
+LiveKitScreenshareBridge ..> ScreenshareService
 
-note bottom of Subsystem
-  bridge/index.js is imported from outside only by the service:
-  the bridges are reachable only through it.
-  Weakness: both bridges import setters from the service (cycle).
-end note
+' evidence: BR/index.js imported from outside only by SS (see grep above)
+
 @enduml

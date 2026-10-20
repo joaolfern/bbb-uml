@@ -1,55 +1,64 @@
 @startuml facade-DocumentConversionServiceImp
+!include ../style.iuml
+' Paths are relative to the repo root. Abbreviations used in evidence comments:
+'   DC  = bbb-common-web/src/main/java/org/bigbluebutton/presentation/DocumentConversionServiceImp.java
 title Facade — DocumentConversionServiceImp (presentation conversion pipeline)
 
 skinparam classAttributeIconSize 0
-skinparam packageStyle rectangle
+skinparam packageStyle frame
+skinparam ranksep 110
 hide empty members
 
+' evidence: users of DocumentConversionService (grep 2026-10-20): PresentationService.groovy, PresentationUrlDownloadService.java,
+' evidence: plus Spring wiring in bigbluebutton-web/grails-app/conf/spring/doc-conversion.xml and resources.xml; the box is complete
 package "Clients" as Clients {
+  ' evidence: bigbluebutton-web/grails-app/services/org/bigbluebutton/web/services/PresentationService.groovy:175, :188
   class "PresentationService\n(bigbluebutton-web, Grails)" as PresentationService
+  ' evidence: bbb-common-web/src/main/java/org/bigbluebutton/presentation/PresentationUrlDownloadService.java:50
   class PresentationUrlDownloadService
 }
 
-interface DocumentConversionService {
+interface DocumentConversionService <<interface>> {
   + processDocument(pres, scan)
   + sendDocConversionFailedOnMimeType(pres, mime, ext)
 }
+' evidence: (former note) DC:38 class; processDocument DC:51: ClamAV scan DC:63, notifier DC:68-80
+' evidence: (former note) processDocumentStart DC:85: isSupported DC:88, convertOfficeToPdf DC:92, didConversionSucceed DC:94, presentationFileProcessor.process DC:107, DC:109
 class DocumentConversionServiceImp <<Facade>> {
   + processDocument(pres, scan)
   + processDocumentStart(pres)
   + sendDocConversionFailedOnMimeType(...)
 }
 DocumentConversionService <|.. DocumentConversionServiceImp
-note right of DocumentConversionServiceImp
-  presentation/DocumentConversionServiceImp.java:38
-  processDocument (:51): ClamAV scan (:63) → notifier (:68-80)
-  processDocumentStart (:85): isSupported (:88)
-  → convertOfficeToPdf (:92) → didConversionSucceed (:94)
-  → presentationFileProcessor.process (:107, :109)
-end note
 
-package "Conversion subsystem (org.bigbluebutton.presentation)" as Subsystem {
+package "<size:10><i>subsystem classes</i></size>" as Subsystem {
   class SupportedDocumentFilter
   class OfficeToPdfConversionService
   class OfficeToPdfConversionSuccessFilter
   class PresentationFileProcessor
   class SlidesGenerationProgressNotifier
-  class "ClamavClient\n(3rd party)" as ClamavClient
+  class ClamavClient <<3rd party>>
 }
 
-PresentationService ..> DocumentConversionService : PresentationService.groovy:175,188
-PresentationUrlDownloadService ..> DocumentConversionService : :50
+' evidence: bigbluebutton-web/grails-app/services/org/bigbluebutton/web/services/PresentationService.groovy:175,188
+PresentationService ..> DocumentConversionService
+' evidence: bbb-common-web/src/main/java/org/bigbluebutton/presentation/PresentationUrlDownloadService.java:50
+PresentationUrlDownloadService ..> DocumentConversionService
 
-DocumentConversionServiceImp ..> ClamavClient : 1. scan
-DocumentConversionServiceImp ..> SlidesGenerationProgressNotifier : 2. progress / failures
-DocumentConversionServiceImp ..> SupportedDocumentFilter : 3. isSupported
-DocumentConversionServiceImp ..> OfficeToPdfConversionService : 4. convertOfficeToPdf
-DocumentConversionServiceImp ..> OfficeToPdfConversionSuccessFilter : 5. didConversionSucceed
-DocumentConversionServiceImp ..> PresentationFileProcessor : 6. process
+' evidence: DC:63 (call order 1)
+DocumentConversionServiceImp ..> ClamavClient : scan
+' evidence: DC:68-80 (call order 2)
+DocumentConversionServiceImp ..> SlidesGenerationProgressNotifier
+' evidence: DC:88 (call order 3)
+DocumentConversionServiceImp ..> SupportedDocumentFilter : isSupported
+' evidence: DC:92 (call order 4)
+DocumentConversionServiceImp ..> OfficeToPdfConversionService : convertOfficeToPdf
+' evidence: DC:94 (call order 5)
+DocumentConversionServiceImp ..> OfficeToPdfConversionSuccessFilter : didConversionSucceed
+' evidence: DC:107, DC:109 (call order 6)
+DocumentConversionServiceImp ..> PresentationFileProcessor : process
 
-note bottom of Subsystem
-  All classes public; none references the facade.
-  Bypass: MeetingService.java:332,337 calls
-  SlidesGenerationProgressNotifier directly.
-end note
+' evidence: bypass: bbb-common-web/src/main/java/org/bigbluebutton/api/MeetingService.java:332,337 (second call at :338)
+' re-checked 2026-10-20: not a bypass; MeetingService calls sendUploadFileTooLargeMessage, which the facade does not expose (only sendDocConversionFailedOnMimeType, DC:162)
+
 @enduml

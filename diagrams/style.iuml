@@ -1,0 +1,26 @@
+' Shared diagram style: classic GoF/UML look. Included by every .puml under diagrams/
+' with `!include ../style.iuml` right after @startuml (see CLAUDE.md, Diagram Output Standard).
+' Interfaces are declared with the <<interface>> stereotype in each diagram.
+hide circle
+skinparam style strictuml
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam ArrowColor black
+skinparam class {
+  BackgroundColor white
+  BorderColor black
+}
+skinparam package {
+  BackgroundColor white
+  BorderColor black
+}
+skinparam note {
+  BackgroundColor white
+  BorderColor black
+}
+skinparam legend {
+  BackgroundColor white
+  BorderColor black
+}

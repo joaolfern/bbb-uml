@@ -1,27 +1,33 @@
 @startuml facade-AudioProcessor
+!include ../style.iuml
+' Paths are relative to the repo root. Abbreviations used in evidence comments:
+'   AP  = record-and-playback/core/lib/recordandplayback/generators/audio_processor.rb
+'   RAP = record-and-playback
 title Facade — BigBlueButton::AudioProcessor (record-and-playback)
 
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
 hide empty members
 
+' evidence: callers of AudioProcessor (grep 2026-10-20): RAP/presentation/scripts/process/presentation.rb, RAP/podcast/scripts/process/podcast.rb;
+' evidence: the only other caller is a test step (RAP/core/features/step_definitions/process_audio_step.rb:38), so the box is complete
 package "Clients (format process scripts)" as Clients {
-  class "presentation/scripts/process/presentation.rb" as PresentationScript <<script>>
-  class "podcast/scripts/process/podcast.rb" as PodcastScript <<script>>
+  ' evidence: RAP/presentation/scripts/process/presentation.rb:84
+  class "presentation process script" as PresentationScript <<script>>
+  ' evidence: RAP/podcast/scripts/process/podcast.rb:74
+  class "podcast process script" as PodcastScript <<script>>
 }
 
+' evidence: AP:28 (class declaration); process AP:36
 class "AudioProcessor" as AudioProcessor <<Facade>> {
   - {static} @audio_file
   + {static} process(archive_dir, file_basename)
   + {static} get_processed_audio_file(archive_dir, file_basename)
 }
-note right of AudioProcessor
-  core/lib/recordandplayback/generators/audio_processor.rb:28
-  process (:36) only sequences subsystem calls;
-  own logic: one if (:47) + two encode-format hashes (:67-77)
-end note
+' evidence: (former note) AP:28; process AP:36 only sequences subsystem calls; own logic: one if AP:47 + two encode-format hashes AP:67-77
 
-package "Audio-EDL subsystem (core/lib/recordandplayback)" as Subsystem {
+' evidence: subsystem directory RAP/core/lib/recordandplayback
+package "Audio-EDL subsystem" as Subsystem {
   class "AudioEvents" as AudioEvents <<module>> {
     + {static} create_audio_edl(events, archive_dir)
     + {static} create_deskshare_audio_edl(events, deskshare_dir)
@@ -42,19 +48,21 @@ package "Audio-EDL subsystem (core/lib/recordandplayback)" as Subsystem {
   }
 }
 
-PresentationScript ..> AudioProcessor : process() (presentation.rb:84)
-PodcastScript ..> AudioProcessor : process() (podcast.rb:74)
+' evidence: RAP/presentation/scripts/process/presentation.rb:84
+PresentationScript ..> AudioProcessor : process()
+' evidence: RAP/podcast/scripts/process/podcast.rb:74
+PodcastScript ..> AudioProcessor : process()
 
-AudioProcessor ..> AudioEvents : 1. create_audio_edl (:42)\n4. create_deskshare_audio_edl (:49)
-AudioProcessor ..> EDLAudio : 2. dump (:43)\n5. merge (:50)\n7. render (:65)
-AudioProcessor ..> Events : 3. screenshare_has_audio? (:47)\n6. edl_match_recording_marks_audio (:58)
-AudioProcessor ..> EDL : 8. encode ogg/webm (:71, :78)
+' evidence: create_audio_edl AP:42; create_deskshare_audio_edl AP:49 (call order 1 and 4)
+AudioProcessor ..> AudioEvents : create_audio_edl\ncreate_deskshare_audio_edl
+' evidence: dump AP:43; merge AP:50; render AP:65 (call order 2, 5, 7)
+AudioProcessor ..> EDLAudio : dump\nmerge\nrender
+' evidence: screenshare_has_audio? AP:47; edl_match_recording_marks_audio AP:58 (call order 3, 6)
+AudioProcessor ..> Events : screenshare_has_audio?\nedl_match_recording_marks_audio
+' evidence: encode ogg/webm AP:71, AP:78 (call order 8)
+AudioProcessor ..> EDL : encode
 
-note bottom of Subsystem
-  All members are publicly reachable (Ruby, no private_constant);
-  "private" only by comment (edl/audio.rb:321).
-  Bypass: video/scripts/process/video.rb:202-224 and
-  screenshare/scripts/process/screenshare.rb:112-138
-  call the subsystem directly with the same sequence.
-end note
+' evidence: "private" only by comment: RAP/core/lib/recordandplayback/edl/audio.rb:321
+' evidence: bypass: RAP/video/scripts/process/video.rb:202-224; RAP/screenshare/scripts/process/screenshare.rb:112-138
+
 @enduml

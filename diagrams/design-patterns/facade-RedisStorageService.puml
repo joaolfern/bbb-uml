@@ -1,15 +1,28 @@
 @startuml facade-RedisStorageService
+!include ../style.iuml
+' Paths are relative to the repo root. Abbreviations used in evidence comments:
+'   RS  = bbb-common-message/src/main/java/org/bigbluebutton/common2/redis/RedisStorageService.java
+'   EPR = akka-bbb-apps/src/main/scala/org/bigbluebutton/endpoint/redis
 title Facade — RedisStorageService (bbb-common-message over Lettuce)
 
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
+skinparam ranksep 110
+skinparam linetype polyline
 hide empty members
 
+' evidence: users of RedisStorageService (grep 2026-10-20): RedisStorageProvider.scala, BbbWebApiGWApp.scala, MeetingService.java,
+' evidence: plus Spring wiring in bigbluebutton-web/grails-app/conf/spring/bbb-redis-messaging.xml; RedisRecorderActor and ExportAnnotationsActor use it through RedisStorageProvider; the box is complete
 package "Clients" as Clients {
+  ' evidence: bbb-common-message/src/main/scala/org/bigbluebutton/common2/redis/RedisStorageProvider.scala:11
   abstract class "RedisStorageProvider\n(common2, Scala)" as RedisStorageProvider
+  ' evidence: EPR/RedisRecorderActor.scala:49
   class "RedisRecorderActor\n(akka-bbb-apps)" as RedisRecorderActor
+  ' evidence: EPR/ExportAnnotationsActor.scala:44
   class "ExportAnnotationsActor\n(akka-bbb-apps)" as ExportAnnotationsActor
+  ' evidence: bbb-common-web/src/main/scala/org/bigbluebutton/api2/BbbWebApiGWApp.scala:453, :457
   class "BbbWebApiGWApp\n(bbb-common-web)" as BbbWebApiGWApp
+  ' evidence: bbb-common-web/src/main/java/org/bigbluebutton/api/MeetingService.java:624, :636
   class "MeetingService\n(bbb-common-web)" as MeetingService
 }
 RedisStorageProvider <|-- RedisRecorderActor
@@ -20,13 +33,16 @@ abstract class RedisAwareCommunicator {
   # eventBus
   # eventBusSubscription
 }
+' evidence: (former note) RS:38 class; start RS:44: RedisURI.Builder, RedisClient.create, setOptions, eventBus subscribe, connect RS:46-54
+' evidence: (former note) record RS:108: incr, multi, hmset, rpush, exec
 class RedisStorageService <<Facade>> {
   ~ connection : StatefulRedisConnection
   + start()
   + stop()
   + record(meetingId, event)
   + recordAndExpire(meetingId, event)
-  + recordMeetingInfo(...) / recordBreakoutInfo(...)
+  + recordMeetingInfo(...)
+  + recordBreakoutInfo(...)
   + addBreakoutRoom(parentId, breakoutId)
   + storePresentationAnnotations(...)
   + generateSingleUseCaptionToken(...)
@@ -34,32 +50,31 @@ class RedisStorageService <<Facade>> {
   + checkConnectionStatusBasic()
 }
 RedisAwareCommunicator <|-- RedisStorageService
-note right of RedisStorageService
-  common2/redis/RedisStorageService.java:38
-  start (:44): RedisURI.Builder → RedisClient.create
-  → setOptions → eventBus subscribe → connect (:46-54)
-  record (:108): incr → multi → hmset → rpush → exec
-end note
 
-package "Lettuce (3rd party)" as Lettuce {
-  class RedisURI
-  class RedisClient
-  class ClientOptions
-  class StatefulRedisConnection
-  class RedisCommands
-  class EventBus
-}
+' layout only: no package box, so no title for the arrows to cross; each class is marked «3rd party» (Lettuce)
+class RedisURI <<3rd party>>
+class RedisClient <<3rd party>>
+class ClientOptions <<3rd party>>
+class StatefulRedisConnection <<3rd party>>
+class RedisCommands <<3rd party>>
+class EventBus <<3rd party>>
 
-RedisStorageProvider ..> RedisStorageService : new + start (:11)
-RedisRecorderActor ..> RedisStorageService : recordAndExpire (:49)
-ExportAnnotationsActor ..> RedisStorageService : storePresentationAnnotations (:44)
-BbbWebApiGWApp ..> RedisStorageService : caption tokens (:453, :457)
-MeetingService ..> RedisStorageService : :624, :636
+' evidence: bbb-common-message/src/main/scala/org/bigbluebutton/common2/redis/RedisStorageProvider.scala:11 (new + start)
+RedisStorageProvider ..> RedisStorageService : <<create>>, start()
+' evidence: EPR/RedisRecorderActor.scala:49
+RedisRecorderActor ..> RedisStorageService : recordAndExpire
+' evidence: EPR/ExportAnnotationsActor.scala:44
+ExportAnnotationsActor ..> RedisStorageService : storePresentationAnnotations
+' evidence: bbb-common-web/src/main/scala/org/bigbluebutton/api2/BbbWebApiGWApp.scala:453, :457
+BbbWebApiGWApp ..> RedisStorageService
+' evidence: bbb-common-web/src/main/java/org/bigbluebutton/api/MeetingService.java:624 addBreakoutRoom, :636 recordMeetingInfo
+MeetingService ..> RedisStorageService : addBreakoutRoom, recordMeetingInfo
 
 RedisStorageService ..> RedisURI
 RedisStorageService ..> RedisClient
 RedisStorageService ..> ClientOptions
 RedisStorageService ..> EventBus
 RedisStorageService ..> StatefulRedisConnection
-RedisStorageService ..> RedisCommands : MULTI/EXEC sequences
+RedisStorageService ..> RedisCommands
+
 @enduml

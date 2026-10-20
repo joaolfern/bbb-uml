@@ -10,6 +10,7 @@ Signals:
 - its methods consist mostly of calls to subsystem classes, with little conditional logic or computation of their own.
 - the subsystem classes do not depend back on the facade.
 - most clients outside the subsystem use the facade instead of the inner classes. Direct access by some clients is allowed and does not invalidate the facade.
+- Bypass: a client calls a subsystem class for functionality the facade offers. A client using a shared subsystem class for something the facade does not expose is not a bypass.
 - strong signal: the subsystem classes have package visibility (or are not exported), so the facade is the only entry point.
 
 Reject if:

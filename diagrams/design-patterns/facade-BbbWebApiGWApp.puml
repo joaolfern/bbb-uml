@@ -1,23 +1,30 @@
 @startuml facade-BbbWebApiGWApp
+!include ../style.iuml
 ' Paths below are relative to the repo root. Abbreviations used in evidence comments:
 '   GW  = bbb-common-web/src/main/scala/org/bigbluebutton/api2/BbbWebApiGWApp.scala
 '   CMR = bbb-common-message/src/main/scala/org/bigbluebutton/common2/redis
 '   API = bbb-common-web/src/main/scala/org/bigbluebutton/api2
 '   JW  = bbb-common-web/src/main/java/org/bigbluebutton
+' Relationship kinds are decided from the code: a field or constructor parameter of the other type
+' is an association (solid, open arrow, role = field name); a static call, local variable,
+' parameter use or subscription is a dependency (dashed). Each "kind:" comment cites the deciding line.
 title Facade — BbbWebApiGWApp (bbb-common-web → Redis pub/sub)
 
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
 hide empty members
-skinparam nodesep 35
-skinparam ranksep 45
-skinparam linetype polyline
+skinparam nodesep 90
+skinparam ranksep 80
+skinparam linetype ortho
 allowmixing
 
-' evidence: 7 clients in findings/facade.md presented-example checklist (B1, B2); 5 drawn.
-' evidence: not drawn: SupportedDocumentFilter (bbb-common-web/src/main/java/org/bigbluebutton/presentation/SupportedDocumentFilter.java:24,32),
-' evidence: not drawn: OfficeToPdfConversionSuccessFilter (bbb-common-web/src/main/java/org/bigbluebutton/presentation/OfficeToPdfConversionSuccessFilter.java:25,34)
-package "Clients (5 of 7 shown)" as Clients {
+' evidence: 7 clients in findings/facade.md presented-example checklist (B1, B2); all 7 drawn (repo-wide grep 2026-10-19: no other main-code or Spring XML reference).
+' evidence: SupportedDocumentFilter (bbb-common-web/src/main/java/org/bigbluebutton/presentation/SupportedDocumentFilter.java:24,32),
+' evidence: OfficeToPdfConversionSuccessFilter (bbb-common-web/src/main/java/org/bigbluebutton/presentation/OfficeToPdfConversionSuccessFilter.java:25,34)
+' evidence: Spring injection of the facade bean (resources.xml:92): KeepAliveService resources.xml:43, MeetingService :63, RecMetaXmlHelper :138 (constructor-arg);
+' evidence: DocumentConversionServiceImp bigbluebutton-web/grails-app/conf/spring/doc-conversion.xml:38, SlidesGenerationProgressNotifier doc-conversion.xml:165;
+' evidence: the two filters are not Spring beans: created with `new` by DocumentConversionServiceImp (JW/presentation/DocumentConversionServiceImp.java:87, :93), passing its gw
+package "Clients" as Clients {
   ' evidence: JW/api/MeetingService.java:55 (import IBbbWebApiGWApp)
   class MeetingService
   ' evidence: JW/web/services/KeepAliveService.java:31 (import), :38 (field gw)
@@ -28,10 +35,14 @@ package "Clients (5 of 7 shown)" as Clients {
   class DocumentConversionServiceImp
   ' evidence: bbb-common-web/src/main/scala/org/bigbluebutton/api2/util/RecMetaXmlHelper.scala:10 (import), :24 (ctor param gw)
   class RecMetaXmlHelper
+  ' evidence: JW/presentation/SupportedDocumentFilter.java:24 (import), :32 (field gw), :34 (ctor param)
+  class SupportedDocumentFilter
+  ' evidence: JW/presentation/OfficeToPdfConversionSuccessFilter.java:25 (import), :34 (field gw), :38 (ctor param)
+  class OfficeToPdfConversionSuccessFilter
 }
 
 ' evidence: bbb-common-web/src/main/java/org/bigbluebutton/api2/IBbbWebApiGWApp.java:17
-interface IBbbWebApiGWApp
+interface IBbbWebApiGWApp <<interface>>
 ' evidence: GW:24 class declaration
 ' evidence: operations: send GW:120; createMeeting GW:125; registerUser GW:312; destroyMeeting GW:353; endMeeting GW:358
 ' evidence: operations: sendKeepAlive GW:363; publishedRecording GW:368; deletedRecording GW:380; sendDocConversionMsg GW:386
@@ -52,15 +63,11 @@ class BbbWebApiGWApp <<Facade>> {
 ' evidence: GW:31 extends IBbbWebApiGWApp
 IBbbWebApiGWApp <|.. BbbWebApiGWApp
 ' evidence: GW:24; GW:39-115 constructor; GW:307-308; GW:371; GW:453, :457
-note right of BbbWebApiGWApp
-  api2/BbbWebApiGWApp.scala:24
-  constructor wires the pipeline (:39-115)
-  createMeeting → MsgBuilder (:307) + publish (:308)
-  publishedRecording → MsgBuilder + msgSender.send (:371)
-  caption token → redisStorage (:453, :457)
-end note
+' evidence: orchestration of createMeeting: GW:307 val event = MsgBuilder.buildCreateMeetingRequestToAkkaApps(defaultProps); GW:308 msgToAkkaAppsEventBus.publish(MsgToAkkaApps(toAkkaAppsChannel, event))
 
-package "Subsystem hidden by the facade" as Subsystem {
+package "<size:10><i>subsystem classes</i></size>" as Subsystem #white;line:888888 {
+  ' evidence: bbb-common-message/src/main/java/org/bigbluebutton/common2/redis/RedisStorageService.java:38; created GW:44, started GW:54
+  class RedisStorageService
   ' evidence: API/MsgBuilder.scala:24 (object MsgBuilder)
   class MsgBuilder <<object>>
   ' evidence: API/bus/MsgToAkkaAppsEventBus.scala:9; created GW:66
@@ -75,14 +82,12 @@ package "Subsystem hidden by the facade" as Subsystem {
   class MessageSender
   ' evidence: CMR/RedisPublisher.scala:6; created GW:56
   class RedisPublisher
-  ' evidence: bbb-common-message/src/main/java/org/bigbluebutton/common2/redis/RedisStorageService.java:38; created GW:44, started GW:54
-  class RedisStorageService
 }
 
 ' evidence: GW:90-101 system.actorOf(WebRedisSubscriberActor.props(...)); subscribes fromAkkaAppsRedisChannel (GW:89)
 ' evidence: inbound only: forwards received JSON to receivedJsonMsgBus (bbb-common-web/src/main/scala/org/bigbluebutton/api2/endpoint/redis/WebRedisSubscriberActor.scala:62)
 ' evidence: no IBbbWebApiGWApp operation exposes it (bbb-common-web/src/main/java/org/bigbluebutton/api2/IBbbWebApiGWApp.java:17)
-class WebRedisSubscriberActor <<actor>>
+' not drawn (2026-10-20): created by the facade but inbound only, so it does not support the Facade claim; recorded in findings/facade.md (checklist B5)
 
 ' evidence: CMR/RedisPublisher.scala:25-27 publish(channel, data) → async.publish
 ' evidence: channel toAkkaAppsRedisChannel set in bbb-common-web/src/main/scala/org/bigbluebutton/api2/bus/MsgToAkkaAppsToJsonActor.scala:23
@@ -95,63 +100,83 @@ class "Redis (pub/sub)" as Redis <<external system>> {
 
 ' --- Clients → facade ---
 ' evidence: JW/api/MeetingService.java:55, :116 (field), :683 (gw.createMeeting)
-MeetingService .down.> IBbbWebApiGWApp
+' kind: association, field `private IBbbWebApiGWApp gw` (JW/api/MeetingService.java:116)
+MeetingService -down-> IBbbWebApiGWApp
 ' evidence: JW/web/services/KeepAliveService.java:38, :72 (setGw)
-KeepAliveService .down.> IBbbWebApiGWApp
+' kind: association, field `private IBbbWebApiGWApp gw` (JW/web/services/KeepAliveService.java:38)
+KeepAliveService -down-> IBbbWebApiGWApp
 ' evidence: JW/presentation/imp/SlidesGenerationProgressNotifier.java:33, :164 (setMessagingService)
-SlidesGenerationProgressNotifier .down.> IBbbWebApiGWApp
+' kind: association, field `private IBbbWebApiGWApp messagingService` (JW/presentation/imp/SlidesGenerationProgressNotifier.java:33)
+SlidesGenerationProgressNotifier -down-> IBbbWebApiGWApp
 ' evidence: JW/presentation/DocumentConversionServiceImp.java:44, :202 (setBbbWebApiGWApp)
-DocumentConversionServiceImp .down.> IBbbWebApiGWApp
+' kind: association, field `private IBbbWebApiGWApp gw` (JW/presentation/DocumentConversionServiceImp.java:44)
+DocumentConversionServiceImp -down-> IBbbWebApiGWApp
 ' evidence: concrete class, not the interface (B2): bbb-common-web/src/main/scala/org/bigbluebutton/api2/util/RecMetaXmlHelper.scala:10 (import), :24 (ctor param gw: BbbWebApiGWApp)
 ' evidence: calls gw.validateSingleUseCaptionToken (RecMetaXmlHelper.scala:202), gw.generateSingleUseCaptionToken (RecMetaXmlHelper.scala:220)
-RecMetaXmlHelper .down.> BbbWebApiGWApp
+' kind: association, constructor parameter `gw: BbbWebApiGWApp` used by its methods (RecMetaXmlHelper.scala:24, :202)
+RecMetaXmlHelper -down-> BbbWebApiGWApp
+' evidence: calls gw.sendDocConversionMsg (JW/presentation/SupportedDocumentFilter.java:67)
+' kind: association, field `private final IBbbWebApiGWApp gw` set by the constructor (JW/presentation/SupportedDocumentFilter.java:32, :34)
+SupportedDocumentFilter -down-> IBbbWebApiGWApp
+' evidence: calls gw.sendDocConversionMsg (JW/presentation/OfficeToPdfConversionSuccessFilter.java:63, :78)
+' kind: association, field `private final IBbbWebApiGWApp gw` set by the constructor (JW/presentation/OfficeToPdfConversionSuccessFilter.java:34, :38)
+OfficeToPdfConversionSuccessFilter -down-> IBbbWebApiGWApp
+' evidence: new SupportedDocumentFilter(gw) (JW/presentation/DocumentConversionServiceImp.java:87)
+' kind: dependency, local variable `sdf` (JW/presentation/DocumentConversionServiceImp.java:87)
+' not drawn (2026-10-20): DocumentConversionServiceImp merely creates the filter; this does not support the Facade claim
+' evidence: new OfficeToPdfConversionSuccessFilter(gw) (JW/presentation/DocumentConversionServiceImp.java:93)
+' kind: dependency, local variable `ocsf` (JW/presentation/DocumentConversionServiceImp.java:93)
+' not drawn (2026-10-20): DocumentConversionServiceImp merely creates the filter; this does not support the Facade claim
 
 ' --- Facade → subsystem ---
 ' evidence: GW:307, :354, :359, :364, :369, :381 MsgBuilder.build*(...)
+' kind: dependency, static calls on the singleton object MsgBuilder (GW:307)
 BbbWebApiGWApp .down.> MsgBuilder : build*()
 ' evidence: GW:308, :355, :360, :365 msgToAkkaAppsEventBus.publish(MsgToAkkaApps(toAkkaAppsChannel, event))
-BbbWebApiGWApp .down.> MsgToAkkaAppsEventBus : publishes to
+' kind: association, field `private val msgToAkkaAppsEventBus` (GW:66)
+BbbWebApiGWApp -down-> MsgToAkkaAppsEventBus : publishes to
 ' evidence: GW:120-123 facade method send(channel, json) calls jsonMsgToAkkaAppsBus.publish(...) at GW:122
-BbbWebApiGWApp .down.> JsonMsgToAkkaAppsBus : publishes to (send)
+' kind: association, field `private val jsonMsgToAkkaAppsBus` (GW:39)
+BbbWebApiGWApp -down-> JsonMsgToAkkaAppsBus : publishes to
 ' evidence: GW:371, :383 msgSender.send(fromBbbWebRedisChannel, ...)
-BbbWebApiGWApp .down.> MessageSender : send() (recordings)
+' kind: association, field `private val msgSender: MessageSender` (GW:58)
+BbbWebApiGWApp -down-> MessageSender
 ' evidence: GW:453 redisStorage.generateSingleUseCaptionToken; GW:457 redisStorage.validateSingleUseCaptionToken
-BbbWebApiGWApp .down.> RedisStorageService : caption tokens
+' kind: association, field `var redisStorage` (GW:44)
+BbbWebApiGWApp -down-> RedisStorageService
 ' evidence: GW:90-101 (created); inbound, not part of the fronted outbound API
-BbbWebApiGWApp .right.> WebRedisSubscriberActor : inbound — created, not fronted
+' kind: dependency, created through the static WebRedisSubscriberActor.props(...); the field holds an ActorRef, not the class (GW:90-91)
+
+' layout only (no relationship): MsgBuilder right of the event bus, so its arrow does not cross the subsystem title
+RedisStorageService -[hidden]right- MsgToAkkaAppsEventBus
+MsgToAkkaAppsEventBus -[hidden]right- MsgBuilder
 
 ' --- Outbound pipeline inside the subsystem ---
 ' evidence: GW:84 msgToAkkaAppsEventBus.subscribe(msgToAkkaAppsToJsonActor, toAkkaAppsChannel); API/bus/MsgToAkkaAppsToJsonActor.scala:17-18 receive
+' kind: dependency, subscription (GW:84)
 MsgToAkkaAppsToJsonActor .up.> MsgToAkkaAppsEventBus : subscribes
 ' evidence: API/bus/MsgToAkkaAppsToJsonActor.scala:24 jsonMsgToAkkaAppsBus.publish(JsonMsgToAkkaAppsBusMsg(toAkkaAppsJsonChannel, jsonMsg))
-MsgToAkkaAppsToJsonActor .down.> JsonMsgToAkkaAppsBus : publishes to
+' kind: association, constructor parameter `jsonMsgToAkkaAppsBus: JsonMsgToAkkaAppsBus` (API/bus/MsgToAkkaAppsToJsonActor.scala:14)
+MsgToAkkaAppsToJsonActor -down-> JsonMsgToAkkaAppsBus : publishes to
 ' evidence: GW:61 jsonMsgToAkkaAppsBus.subscribe(messageSenderActorRef, toAkkaAppsJsonChannel); API/bus/MessageSenderActor.scala:26-27 receive
+' kind: dependency, subscription (GW:61)
 MessageSenderActor .up.> JsonMsgToAkkaAppsBus : subscribes
 ' evidence: API/bus/MessageSenderActor.scala:27 msgSender.send(msg.channel, msg.json)
-MessageSenderActor .down.> MessageSender : send()
+' kind: association, constructor parameter `msgSender: MessageSender` (API/bus/MessageSenderActor.scala:14)
+MessageSenderActor -down-> MessageSender
 ' evidence: CMR/MessageSender.scala:5-6 publisher.publish(channel, data)
-MessageSender .down.> RedisPublisher : publish()
+' kind: association, constructor parameter `publisher: RedisPublisher` (CMR/MessageSender.scala:3)
+MessageSender -down-> RedisPublisher
 ' evidence: CMR/RedisPublisher.scala:25-27 async.publish(channel, data)
-RedisPublisher .down.> Redis : publishes to
+' kind: dependency; Redis is an external system, not a type in the code (the field `connection`, CMR/RedisPublisher.scala:20, is a client-library handle)
+RedisPublisher .down...> Redis : publishes to
 
 ' evidence: bypass of the facade's redisStorage: bbb-common-web/src/main/java/org/bigbluebutton/api/MeetingService.java:57 (import), :96 (field), :624, :636 (calls)
 ' evidence: separate Spring bean: bigbluebutton-web/grails-app/conf/spring/bbb-redis-messaging.xml:30-31, injected at bigbluebutton-web/grails-app/conf/spring/resources.xml:54
-MeetingService -[#red,dashed]-> RedisStorageService : bypass
+' kind: association, field `private RedisStorageService storeService` (JW/api/MeetingService.java:96)
+' not drawn (2026-10-20): not a bypass. MeetingService calls addBreakoutRoom (:624) and recordMeetingInfo (:636), which the facade does not expose (it exposes only the caption-token methods, GW:452, GW:456)
 
 ' evidence: members are public (no private[pkg]) in the files cited above; no back-reference: findings/facade.md checklist C1
 ' evidence: bypass: bbb-common-web/src/main/java/org/bigbluebutton/api/MeetingService.java:624,636
-note bottom of Subsystem
-  All members are Scala/Java public (no private[pkg]).
-  No subsystem class references the facade.
-  Partial bypass: MeetingService.java:624,636 uses a
-  separate RedisStorageService Spring bean.
-end note
 
-' notation only (no model element): legend
-legend right
-  «actor» = Pekko actor
-  «object» = Scala singleton object
-  <color:red>red dashed arrow</color> = bypass of the facade
-  (...) = parameters omitted
-endlegend
 @enduml

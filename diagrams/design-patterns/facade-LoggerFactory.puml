@@ -1,33 +1,53 @@
 @startuml facade-LoggerFactory
+!include ../style.iuml
+' Paths are relative to the repo root. Abbreviations used in evidence comments:
+'   LG  = bigbluebutton-html5/imports/startup/client/logger/index.ts
+'   LD  = bigbluebutton-html5/imports/startup/client/logger
+'   UI  = bigbluebutton-html5/imports/ui
 title Facade — LoggerFactory / logger (bigbluebutton-html5)
 
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
 hide empty members
 
-package "Clients (112 files)" as Clients {
-  class "audio-manager/index.js" as AudioManagerMod <<module>>
-  class "api/audio/client/bridge/sip.js" as SipBridge <<module>>
-  class "components/app/component.jsx" as AppComponent <<module>>
-  class "plugins-engine/utils.ts" as PluginUtils <<module>>
+' evidence: count of importing files (2026-10-20), run from bigbluebutton-html5/:
+' evidence:   grep -rlE "startup/client/logger" --include=*.js --include=*.jsx --include=*.ts --include=*.tsx . --exclude-dir=node_modules | wc -l  → 113
+' evidence:   all 113 import the default `logger` (UI/components/common/error-boundary/component.jsx:3 also imports generateLoggerStreams); none under tests
+' evidence:   112 if the error-boundary bypass file is counted apart, as in findings/facade.md
+package "Clients (5 of 113 importing files shown)" as Clients {
+  ' evidence: UI/services/audio-manager/index.js:5 (import logger), :71 (class AudioManager), :62 (logger.warn)
+  class "AudioManager" as AudioManagerMod <<module>>
+  ' evidence: bigbluebutton-html5/imports/api/audio/client/bridge/sip.js:2 (import logger), :166 (logger.info)
+  class "SIP bridge" as SipBridge <<module>>
+  ' evidence: UI/components/app/component.jsx:9 (import logger), :124 (class App), :267 (logger.info)
+  class "App" as AppComponent <<module>>
+  ' evidence: UI/components/plugins-engine/utils.ts:2 (import logger), :9 (logger.getPluginLogger)
+  class "plugins-engine utils" as PluginUtils <<module>>
+  ' evidence: UI/components/common/error-boundary/component.jsx:3 (import logger, generateLoggerStreams), :31 (class ErrorBoundary)
+  class "ErrorBoundary" as ErrorBoundary <<module>>
 }
 
+' evidence: LG:112 class LoggerFactory; LG:150-152 alias `logger` and default export
+' evidence: operations: getLogger LG:117; getPluginLogger LG:113; error LG:121; warn LG:125; info LG:129; debug LG:133; trace LG:137; addStream LG:141; getStreams LG:145
 class LoggerFactory <<Facade>> {
   + {static} getLogger() : Logger
   + {static} getPluginLogger(name, settings) : Logger
-  + {static} error(...) / warn(...) / info(...)
-  + {static} debug(...) / trace(...)
+  + {static} error(...)
+  + {static} warn(...)
+  + {static} info(...)
+  + {static} debug(...)
+  + {static} trace(...)
   + {static} addStream(stream)
   + {static} getStreams()
 }
-note right of LoggerFactory
-  imports/startup/client/logger/index.ts:112
-  default export alias `logger` (:150-152)
-  getLogger (:117) → BBBLogger.logger (:96-109)
-  getPluginLogger (:113) → BBBLogger.createPluginLogger (:86-94)
-end note
+' evidence: (former note) declaration LG:112; default export alias `logger` LG:150-152
+' evidence: (former note) getLogger LG:117 → BBBLogger.logger LG:96-109
+' evidence: (former note) getPluginLogger LG:113 → BBBLogger.createPluginLogger LG:86-94
 
-package "Logging subsystem (imports/startup/client/logger)" as Subsystem {
+' evidence: LG:72-110 (directory LD)
+package "Logging subsystem" as Subsystem {
+  ' evidence: LG:72 class BBBLogger (no export keyword; only `logger` is exported at LG:152)
+  ' evidence: fallback LG:73; default LG:75; createLoggerFrom LG:77; createPluginLogger LG:86; logger getter LG:96
   class BBBLogger <<not exported>> {
     - {static} default : Logger
     - {static} fallback : Logger
@@ -35,30 +55,48 @@ package "Logging subsystem (imports/startup/client/logger)" as Subsystem {
     + {static} createPluginLogger(name, settings)
     + {static} logger : Logger
   }
+  ' evidence: LG:54 export function generateLoggerStreams
   class "generateLoggerStreams()" as GenStreams <<function>>
+  ' evidence: LG:27 export function createStreamForTarget
   class "createStreamForTarget()" as CreateStream <<function>>
+  ' evidence: LD/ServerStream.ts:5 class ServerLoggerStream
   class ServerLoggerStream
+  ' evidence: LD/consoleStream.ts:24 class ConsoleFormattedStream (imported as ConsoleStream at LG:8)
   class ConsoleFormattedStream
+  ' evidence: LG:3 import { createLogger, Logger, stdSerializers } from 'browser-bunyan'
   class "browser-bunyan\ncreateLogger / Logger" as Bunyan <<3rd party>>
 }
 
+' evidence: UI/services/audio-manager/index.js:5, :62
 AudioManagerMod ..> LoggerFactory
+' evidence: bigbluebutton-html5/imports/api/audio/client/bridge/sip.js:2, :166
 SipBridge ..> LoggerFactory
+' evidence: UI/components/app/component.jsx:9, :267
 AppComponent ..> LoggerFactory
+' evidence: UI/components/plugins-engine/utils.ts:9 logger.getPluginLogger(...)
 PluginUtils ..> LoggerFactory : getPluginLogger
+' evidence: UI/components/common/error-boundary/component.jsx:125 logger.getStreams(), :126 logger.addStream(stream)
+ErrorBoundary ..> LoggerFactory : getStreams / addStream
 
+' evidence: LG:114 BBBLogger.createPluginLogger; LG:118 BBBLogger.logger
 LoggerFactory ..> BBBLogger
-LoggerFactory ..> Bunyan : log-level pass-through
+' evidence: LG:121-139 getLogger().error/warn/info/debug/trace pass straight to the bunyan Logger
+LoggerFactory ..> Bunyan
+' evidence: LG:78 createLogger({ ... })
 BBBLogger ..> Bunyan : createLogger
+' evidence: LG:80 streams: generateLoggerStreams(loggerConfig)
 BBBLogger ..> GenStreams
+' evidence: LG:65 createStreamForTarget(...)
 GenStreams ..> CreateStream
-CreateStream ..> ServerLoggerStream : new
-CreateStream ..> ConsoleFormattedStream : new
+' evidence: LG:44 Stream = ServerLoggerStream; LG:51 new Stream(options)
+CreateStream ..> ServerLoggerStream : <<create>>
+' evidence: LG:48 Stream = ... ConsoleStream ...; LG:51 new Stream(options)
+CreateStream ..> ConsoleFormattedStream : <<create>>
 
-note bottom of Subsystem
-  BBBLogger is module-private (strong signal).
-  Stream classes are imported only by index.ts.
-  One bypass: common/error-boundary/component.jsx:3,126
-  calls generateLoggerStreams directly.
-end note
+' evidence: bypass: UI/components/common/error-boundary/component.jsx:3 (import), :126 generateLoggerStreams(logConfig) called directly
+' not drawn (2026-10-20): not a bypass. generateLoggerStreams builds streams from config, which LoggerFactory does not expose; the streams are added through the facade's addStream (UI/components/common/error-boundary/component.jsx:126)
+
+' evidence: BBBLogger not exported: LG:72, LG:152; stream classes imported only by LG:7-8
+' evidence: (former note) bypass at UI/components/common/error-boundary/component.jsx:3,126
+
 @enduml

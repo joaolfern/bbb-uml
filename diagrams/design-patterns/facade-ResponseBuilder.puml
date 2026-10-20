@@ -1,21 +1,30 @@
 @startuml facade-ResponseBuilder
+!include ../style.iuml
+' Paths are relative to the repo root. Abbreviations used in evidence comments:
+'   RB  = bbb-common-web/src/main/java/org/bigbluebutton/api/util/ResponseBuilder.java
+'   CTL = bigbluebutton-web/grails-app/controllers/org/bigbluebutton/web/controllers
 title Facade — ResponseBuilder (bbb-common-web over FreeMarker)
 
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
+skinparam ranksep 110
 hide empty members
 
+' evidence: users of ResponseBuilder (grep 2026-10-20): CTL/ApiController.groovy, CTL/RecordingController.groovy; the box is complete
 package "Clients (bigbluebutton-web controllers)" as Clients {
   class ApiController <<Grails controller>>
   class RecordingController <<Grails controller>>
 }
 
+' evidence: (former note) RB:26 class; ctors + setUpConfiguration hide Configuration RB:31-49
+' evidence: (former note) every build* → getTemplate RB:238 → template.process RB:263; only file in scope importing freemarker
 class ResponseBuilder <<Facade>> {
   - cfg : Configuration
   + ResponseBuilder(classLoader, basePackagePath)
   + ResponseBuilder(templatesLoc : File)
   + buildMeeting(...)
-  + buildError(...) / buildErrors(...)
+  + buildError(...)
+  + buildErrors(...)
   + buildGetMeetingInfoResponse(...)
   + buildJoinMeeting(...)
   + buildGetRecordingsResponse(...)
@@ -24,25 +33,21 @@ class ResponseBuilder <<Facade>> {
   - getTemplate(name) : Template
   - processData(template, data, out)
 }
-note right of ResponseBuilder
-  api/util/ResponseBuilder.java:26
-  ctors + setUpConfiguration hide Configuration (:31-49)
-  every build* → getTemplate (:238) → template.process (:263)
-  only file in scope importing freemarker
-end note
 
-package "FreeMarker (3rd party)" as FreeMarker {
-  class Configuration
-  class Template
-  class TemplateExceptionHandler
-  class TemplateException
-}
+' layout only: no package box, so no title for the arrows to cross; each class is marked «3rd party» (FreeMarker)
+class Configuration <<3rd party>>
+class Template <<3rd party>>
+class TemplateExceptionHandler <<3rd party>>
+class TemplateException <<3rd party>>
 
-ApiController ..> ResponseBuilder : 44 calls (e.g. :110)
-RecordingController ..> ResponseBuilder : 2 calls
+' evidence: CTL/ApiController.groovy:110 (one of 44 calls)
+ApiController ..> ResponseBuilder
+' evidence: CTL/RecordingController.groovy (2 calls)
+RecordingController ..> ResponseBuilder
 
 ResponseBuilder ..> Configuration : configure, getTemplate
-ResponseBuilder ..> TemplateExceptionHandler : RETHROW_HANDLER
+ResponseBuilder ..> TemplateExceptionHandler
 ResponseBuilder ..> Template : process(data, out)
-ResponseBuilder ..> TemplateException : catch
+ResponseBuilder ..> TemplateException : catches
+
 @enduml
