@@ -82,12 +82,15 @@ package "<size:10><i>subsystem classes</i></size>" as Subsystem #white;line:8888
   class MessageSender
   ' evidence: CMR/RedisPublisher.scala:6; created GW:56
   class RedisPublisher
+  ' evidence: API/endpoint/redis/WebRedisSubscriberActor.scala:38; created with system.actorOf GW:90-103
+  class WebRedisSubscriberActor <<actor>>
+  ' evidence: API/bus/ReceivedJsonMsgHdlrActor.scala:18; created with system.actorOf GW:105-107
+  class ReceivedJsonMsgHdlrActor <<actor>>
 }
 
 ' evidence: GW:90-101 system.actorOf(WebRedisSubscriberActor.props(...)); subscribes fromAkkaAppsRedisChannel (GW:89)
 ' evidence: inbound only: forwards received JSON to receivedJsonMsgBus (bbb-common-web/src/main/scala/org/bigbluebutton/api2/endpoint/redis/WebRedisSubscriberActor.scala:62)
 ' evidence: no IBbbWebApiGWApp operation exposes it (bbb-common-web/src/main/java/org/bigbluebutton/api2/IBbbWebApiGWApp.java:17)
-' not drawn (2026-10-20): created by the facade but inbound only, so it does not support the Facade claim; recorded in findings/facade.md (checklist B5)
 
 ' evidence: CMR/RedisPublisher.scala:25-27 publish(channel, data) → async.publish
 ' evidence: channel toAkkaAppsRedisChannel set in bbb-common-web/src/main/scala/org/bigbluebutton/api2/bus/MsgToAkkaAppsToJsonActor.scala:23
@@ -146,10 +149,17 @@ BbbWebApiGWApp -down-> MessageSender
 BbbWebApiGWApp -down-> RedisStorageService
 ' evidence: GW:90-101 (created); inbound, not part of the fronted outbound API
 ' kind: dependency, created through the static WebRedisSubscriberActor.props(...); the field holds an ActorRef, not the class (GW:90-91)
+BbbWebApiGWApp ..left..> WebRedisSubscriberActor : <<create>>
+' evidence: GW:105-107 system.actorOf(ReceivedJsonMsgHdlrActor.props(msgFromAkkaAppsEventBus)); GW:109 subscribed to receivedJsonMsgBus
+' kind: dependency, created through the static ReceivedJsonMsgHdlrActor.props(...); the field holds an ActorRef, not the class (GW:105)
+BbbWebApiGWApp ..> ReceivedJsonMsgHdlrActor : <<create>>
 
 ' layout only (no relationship): MsgBuilder right of the event bus, so its arrow does not cross the subsystem title
 RedisStorageService -[hidden]right- MsgToAkkaAppsEventBus
 MsgToAkkaAppsEventBus -[hidden]right- MsgBuilder
+' layout only (no relationship): the two inbound actors left of RedisStorageService, on the first subsystem row
+ReceivedJsonMsgHdlrActor -[hidden]right- WebRedisSubscriberActor
+WebRedisSubscriberActor -[hidden]right- RedisStorageService
 
 ' --- Outbound pipeline inside the subsystem ---
 ' evidence: GW:84 msgToAkkaAppsEventBus.subscribe(msgToAkkaAppsToJsonActor, toAkkaAppsChannel); API/bus/MsgToAkkaAppsToJsonActor.scala:17-18 receive

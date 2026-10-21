@@ -3,6 +3,7 @@
 ' Paths are relative to the repo root. Abbreviations used in evidence comments:
 '   DS  = bbb-common-web/src/main/java/org/bigbluebutton/api/util/DataStore.java
 '   IMX = bbb-recording-imex/src/main/java/org/bigbluebutton
+'   RSD = bbb-common-web/src/main/java/org/bigbluebutton/api/service/impl/RecordingServiceDbImpl.java
 title Facade (+ Singleton) — DataStore (bbb-common-web over Hibernate/JPA)
 
 skinparam classAttributeIconSize 0
@@ -10,13 +11,14 @@ skinparam packageStyle rectangle
 skinparam ranksep 110
 hide empty members
 
-' evidence: users of DataStore (grep 2026-10-20): IMX/RecordingImportHandler.java, IMX/RecordingExportHandler.java,
-' evidence: bbb-common-web/src/main/java/org/bigbluebutton/api/service/impl/RecordingServiceDbImpl.java:8, :38, :42 (not drawn; dormant)
-package "Clients (2 of 3 shown)" as Clients {
+' evidence: all 3 main-code users of DataStore (grep 2026-10-20): IMX/RecordingImportHandler.java, IMX/RecordingExportHandler.java, RSD
+package "Clients" as Clients {
   ' evidence: IMX/RecordingImportHandler.java:35, :89
   class RecordingImportHandler
   ' evidence: IMX/RecordingExportHandler.java:39
   class RecordingExportHandler
+  ' evidence: RSD:21 class declaration; :38 field, :42 getInstance()
+  class RecordingServiceDbImpl
 }
 
 ' evidence: (former note) DS:19 class; singleton: instance DS:24, private ctor DS:26, getInstance DS:41
@@ -45,6 +47,8 @@ class Session <<3rd party>>
 class Transaction <<3rd party>>
 class CriteriaBuilder <<3rd party>>
 class CriteriaQuery <<3rd party>>
+class Root <<3rd party>>
+class Predicate <<3rd party>>
 
 ' evidence: IMX/RecordingImportHandler.java:35 getInstance(), :89 save
 RecordingImportHandler ..> DataStore : getInstance(), save
@@ -60,9 +64,16 @@ DataStore ..> SessionFactory
 DataStore ..> Session
 ' calls: beginTransaction, commit, rollback (DS:48)
 DataStore ..> Transaction
+' evidence: DS:99 session.getCriteriaBuilder(); also DS:126, :154, :182, :210
 DataStore ..> CriteriaBuilder
+' evidence: DS:100 criteriaBuilder.createQuery(entityClass); also DS:127, :155, :211
 DataStore ..> CriteriaQuery
+' evidence: DS:101 criteriaQuery.from(entityClass); also DS:128, :156, :184, :212
+DataStore ..> Root
+' evidence: DS:213-214 Predicate locals from criteriaBuilder.equal(...); DS:215 criteriaBuilder.and(...)
+DataStore ..> Predicate
 
-' evidence: bbb-common-web/src/main/java/org/bigbluebutton/api/service/impl/RecordingServiceDbImpl.java:42 DataStore.getInstance()
+' evidence: RSD:42 DataStore.getInstance(); :72 findRecordingByRecordId, :81 findAll
+RecordingServiceDbImpl ..> DataStore : getInstance()
 
 @enduml

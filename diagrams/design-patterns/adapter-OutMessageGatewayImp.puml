@@ -13,7 +13,6 @@ skinparam nodesep 110
 skinparam ranksep 70
 
 ' evidence: all 4 main-code classes that hold the Target and call it are drawn (grep 2026-10-20: AB/core/BigBlueButtonActor.scala:39, AB/endpoint/redis/GraphqlConnectionsActor.scala:49, AB/endpoint/redis/LearningDashboardActor.scala:140, AB/core/running/OutMsgRouter.scala:6)
-' evidence: RunningMeeting only forwards the Target to OutMsgRouter (AB/core/running/RunningMeeting.scala:19, :79); not drawn: it never calls the Target
 package "Clients" as Clients {
   ' evidence: AB/core/running/OutMsgRouter.scala:6
   class OutMsgRouter
@@ -24,6 +23,15 @@ package "Clients" as Clients {
   ' evidence: AB/endpoint/redis/LearningDashboardActor.scala:138
   class LearningDashboardActor
 }
+
+' evidence: AB/core/running/RunningMeeting.scala:19 class declaration; holds the Target only to forward it to OutMsgRouter (:79)
+class RunningMeeting
+
+' evidence: AB/Boot.scala:17 object Boot extends App
+class Boot <<object>>
+
+' evidence: akka-bbb-apps/src/test/scala/org/bigbluebutton/core/OutMsgGWSeq.scala:4 class declaration
+class OutMsgGWSeq
 
 ' evidence: AB/core/OutMessageGateway.scala:5 (trait with abstract methods only)
 ' evidence: operations: send AB/core/OutMessageGateway.scala:7; record AB/core/OutMessageGateway.scala:9
@@ -88,9 +96,15 @@ EventBus <|.. OutEventBus2
 ' kind: dependency, BbbOutMessage is the bus's event type (BUS:10)
 OutEventBus2 .down.> BbbOutMessage
 
-' evidence: creation with the adaptee: AB/Boot.scala:27 new OutEventBus2; AB/Boot.scala:30 new OutMessageGatewayImp(outBus2)
-' not drawn (2026-10-20): Boot only wires the objects; recorded in findings/adapter.md
-' evidence: test double implementing the Target: akka-bbb-apps/src/test/scala/org/bigbluebutton/core/OutMsgGWSeq.scala:4
-' not drawn (2026-10-20): test code; recorded in findings/adapter.md
+' --- Forwarder, creator, second Target implementation ---
+' evidence: AB/core/running/RunningMeeting.scala:19 constructor parameter `outGW: OutMessageGateway`; :79 new OutMsgRouter(recordEvents, outGW)
+' kind: dependency, constructor parameter passed on, never called
+RunningMeeting .down.> OutMessageGateway
+' evidence: AB/Boot.scala:27 new OutEventBus2; AB/Boot.scala:48, :80-82, :84, :87 outBus2.subscribe(...)
+OutEventBus2 <.left. Boot : <<create>>, subscribe()
+' evidence: AB/Boot.scala:30 new OutMessageGatewayImp(outBus2)
+Boot .down.> OutMessageGatewayImp : <<create>>
+' evidence: akka-bbb-apps/src/test/scala/org/bigbluebutton/core/OutMsgGWSeq.scala:4 extends OutMessageGateway
+OutMessageGateway <|.. OutMsgGWSeq
 
 @enduml

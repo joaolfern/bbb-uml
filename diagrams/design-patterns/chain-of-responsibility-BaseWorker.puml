@@ -60,6 +60,12 @@ class WorkerHalt <<exception>>
 ' evidence: BW:37 WorkerNoRecordHalt < WorkerHalt
 class WorkerNoRecordHalt <<exception>>
 
+' --- Independent job (not a chain handler) ---
+' evidence: WK/events_worker.rb:22 class; :58 perform; :96 single_step = true; :97 step_name 'events'
+class EventsWorker {
+  + perform()
+}
+
 ' --- Concrete handlers, in chain order ---
 ' evidence: WK/archive_worker.rb:22 class; :25-61 perform runs archive.rb; :58 raises WorkerNoRecordHalt; :72 step_name 'archive'
 class ArchiveWorker {
@@ -81,11 +87,11 @@ class ProcessWorker {
 class PublishWorker {
   + perform()
 }
-' --- Independent job (not a chain handler) ---
-' evidence: WK/events_worker.rb:22 class; :58 perform; :96 single_step = true; :97 step_name 'events'
-' not drawn (2026-10-20): EventsWorker is not a chain participant; recorded in findings/chain-of-responsibility.md (row BaseWorker)
 
 ' --- The chain: successor of each step, as configured ---
+' layout only: keeps the independent job left of the chain row
+EventsWorker -[hidden]right- ArchiveWorker
+
 ' evidence: YML:60 archive: "sanity"
 ' kind: dependency, successor resolved from the steps map at runtime; no field links the workers (BW:151-152, :171)
 ArchiveWorker .right.> "successor" SanityWorker
@@ -112,6 +118,7 @@ BaseWorker <|-- ProcessWorker
 ' evidence: WK/publish_worker.rb:24 (< BaseWorker)
 BaseWorker <|-- PublishWorker
 ' evidence: WK/events_worker.rb:22 (< BaseWorker)
+BaseWorker <|-- EventsWorker
 ' evidence: BW:37
 WorkerHalt <|-- WorkerNoRecordHalt
 
@@ -121,6 +128,7 @@ WorkerHalt <|-- WorkerNoRecordHalt
 RapStarter ..> ArchiveWorker : enqueue
 ' evidence: RS:61, 69 (keep-events path, called at RS:111, 123, 134 for ended/archived status files)
 ' kind: dependency, the class is passed as an argument to Resque.enqueue (RS:61, 69)
+RapStarter ..> EventsWorker : enqueue
 ' evidence: RE:77 (manual re-entry at any step)
 ' kind: dependency, worker class resolved by name into the local `klass` (RE:60-62)
 RapEnqueue ..> BaseWorker : enqueue(step worker)

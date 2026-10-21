@@ -1,0 +1,58 @@
+@startuml singleton-DataStore
+!include ../style.iuml
+' Paths below are relative to the repo root. Abbreviations used in evidence comments:
+'   DS  = bbb-common-web/src/main/java/org/bigbluebutton/api/util/DataStore.java
+'   IMX = bbb-recording-imex/src/main/java/org/bigbluebutton
+'   RSD = bbb-common-web/src/main/java/org/bigbluebutton/api/service/impl/RecordingServiceDbImpl.java
+' Relationship kinds are decided from the code: a field of the other type used by the class's methods
+' is an association (solid, open arrow).
+title Singleton — DataStore (bbb-common-web)
+
+hide empty members
+skinparam nodesep 90
+skinparam ranksep 90
+
+' evidence: all 3 main-code clients (grep "DataStore.getInstance" 2026-10-20): IMX/RecordingImportHandler.java:35, IMX/RecordingExportHandler.java:39, RSD:42
+package "Clients" as Clients {
+  ' evidence: IMX/RecordingImportHandler.java:26
+  class RecordingImportHandler
+  ' evidence: IMX/RecordingExportHandler.java:30
+  class RecordingExportHandler
+  ' evidence: RSD:21 (dormant by default: findings/singleton.md, row DataStore and checklist item D1)
+  class RecordingServiceDbImpl
+}
+
+' evidence: DS:19 class declaration; sessionFactory DS:23; private ctor DS:26; getInstance DS:41 (static field instance DS:24 is drawn as the self-association)
+' evidence: operations: save DS:48, find DS:67, findAll DS:91, findRecordingByRecordId DS:118, findRecordingsByMeetingId DS:146,
+' evidence: findRecordingsByState DS:174, findMetadataByFilter DS:202, delete DS:232, truncateTables DS:251; openConnection DS:30
+class DataStore <<Singleton>> {
+  - sessionFactory : SessionFactory
+  - DataStore()
+  - openConnection()
+  + {static} getInstance() : DataStore
+  + save(entity)
+  + find(id, entityClass)
+  + findAll(entityClass)
+  + findRecordingByRecordId(recordId)
+  + findRecordingsByMeetingId(meetingId)
+  + findRecordingsByState(state)
+  + findMetadataByFilter(key, value)
+  + delete(entity)
+  + truncateTables()
+}
+
+' evidence: DS:24 private static DataStore instance; DS:43 instance = new DataStore()
+' kind: association, static field of its own type
+DataStore --> DataStore
+
+' evidence: IMX/RecordingImportHandler.java:35 DataStore.getInstance(); :57 findRecordingByRecordId, :89 save
+' kind: association, field `dataStore: DataStore` (IMX/RecordingImportHandler.java:31)
+RecordingImportHandler -down-> DataStore : getInstance()
+' evidence: IMX/RecordingExportHandler.java:39 DataStore.getInstance(); :51 findAll, :61 findRecordingByRecordId
+' kind: association, field `dataStore: DataStore` (IMX/RecordingExportHandler.java:35)
+RecordingExportHandler -down-> DataStore : getInstance()
+' evidence: RSD:42 DataStore.getInstance(); :72 findRecordingByRecordId, :81 findAll, :89 findRecordingsByMeetingId
+' kind: association, field `dataStore: DataStore` (RSD:38)
+RecordingServiceDbImpl -down-> DataStore : getInstance()
+
+@enduml

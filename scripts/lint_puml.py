@@ -9,6 +9,9 @@ Checks, reported as path:line:
   role-label     any role label on an arrow, so a human can confirm it names a pattern participant
   path-in-text   rendered text (title, labels, notes, names) containing a file path or a :line reference
   long-label     an arrow label longer than 4 words
+  partial-small  a group titled "N of M shown" with M <= 8 (groups of up to 8 classes are drawn in full)
+  partial-count  a group titled "N of M shown" without exactly M - N `' omitted: <class> (<reason>)` comments
+                 in the comment block directly above it
 Exit status: 0 when clean, 1 when problems were found."""
 import glob
 import re
@@ -22,6 +25,9 @@ STEREO = re.compile(r"<<\s*([^<>]+?)\s*>>|«([^»]+)»")
 MULTIPLICITY = re.compile(r"^[\d*.\s]+$")
 DECL = re.compile(r"^\s*(?:abstract\s+class|abstract|class|interface|enum|object|node|component|rectangle|package|together)\s+"
                   r"(?:\"((?:[^\"\\]|\\.)*)\"|([\w.:]+))(?:\s+as\s+([\w.]+))?(.*)$")
+PARTIAL = re.compile(r"\b(\d+)\s+of\s+(\d+)\b[^\"]*\bshown\b", re.I)
+GROUP = re.compile(r"^\s*(?:package|together|rectangle|node|component|frame|folder|namespace)\s+\"((?:[^\"\\]|\\.)*)\"", re.I)
+OMITTED = re.compile(r"^'\s*omitted:\s*\S+.*\(.+\)\s*$")
 NOTE = re.compile(r"^note\s+(?:(?:left|right|top|bottom)(?:\s+of\s+[\w.]+(?:::[\w]+)?)?|on\s+link|as\s+\w+)\s*(?::\s*(.*))?$", re.I)
 ARROW = re.compile(r"^\s*([\w.]+)\s+(?:\"([^\"]*)\"\s+)?([<|*o#x}+^.\-\[\],=\w]*?(?:--|\.\.|-[\w\[\],=#.]*-|\.[\w\[\],=#.]*\.)[^\s\"]*)\s+"
                    r"(?:\"([^\"]*)\"\s+)?([\w.]+)\s*(?::\s*(.*))?$")
@@ -44,6 +50,16 @@ def justified(lines, idx):
             return True
         i -= 1
     return False
+
+
+def omitted_above(lines, idx):
+    """Number of `' omitted: <class> (<reason>)` lines in the contiguous comment block right above lines[idx]."""
+    count, i = 0, idx - 1
+    while i >= 0 and lines[i].strip().startswith("'"):
+        if OMITTED.match(lines[i].strip()):
+            count += 1
+        i -= 1
+    return count
 
 
 def lint(path):
@@ -96,6 +112,15 @@ def lint(path):
         if low.startswith(("skinparam", "hide ", "show ", "@", "<style", "</style", "allowmixing",
                            "left to right", "top to bottom", "}")):
             continue
+        g = GROUP.match(line)
+        pm = PARTIAL.search(g.group(1)) if g else None
+        if pm:
+            shown, total = int(pm.group(1)), int(pm.group(2))
+            if total <= 8:
+                report(n, "partial-small", f"'{pm.group(0)}': groups of up to 8 are drawn in full")
+            found = omitted_above(lines, n - 1)
+            if found != total - shown:
+                report(n, "partial-count", f"'{pm.group(0)}' needs {total - shown} `' omitted:` comment(s) above it, found {found}")
         d = DECL.match(line)
         if d:
             check_text(n, (d.group(1) or d.group(2)).replace("\\n", " "), "name")

@@ -13,9 +13,8 @@ hide empty members
 
 ' evidence: outside importers of the service (2026-10-20), run from bigbluebutton-html5/:
 ' evidence:   grep -rlE "components/screenshare/service['\"]" imports --include=*.js --include=*.jsx --include=*.ts --include=*.tsx | grep -v "^imports/ui/components/screenshare/"
-' evidence:   → 10 files: 8 outside clients + the two bridges (BR/kurento.js, BR/livekit.ts, drawn as back-dependencies)
-' evidence:   not drawn: UI/actions-bar/screenshare/container.jsx, UI/actions-bar/actions-dropdown/component.jsx, UI/notes/component.tsx, UI/breakout-room/breakout-room/service.ts
-package "Clients (4 of 8 outside files shown)" as Clients {
+' evidence:   → 10 files: 8 outside clients (all drawn) + the two bridges (BR/kurento.js, BR/livekit.ts, drawn as back-dependencies)
+package "Clients" as Clients {
   ' evidence: UI/actions-bar/screenshare/component.jsx:256
   class "actions-bar screenshare button" as ActionsBar <<module>>
   ' evidence: UI/video-preview/container.jsx:75
@@ -24,6 +23,14 @@ package "Clients (4 of 8 outside files shown)" as Clients {
   class "plugin screenshare handler" as PluginHandler <<module>>
   ' evidence: UI/connection-status/service.js
   class "connection-status service" as ConnStatus <<module>>
+  ' evidence: UI/actions-bar/screenshare/container.jsx:4 import
+  class "actions-bar screenshare container" as ActionsBarContainer <<module>>
+  ' evidence: UI/actions-bar/actions-dropdown/component.jsx:13 import
+  class "actions dropdown" as ActionsDropdown <<module>>
+  ' evidence: UI/notes/component.tsx:19-21 import
+  class "notes component" as Notes <<module>>
+  ' evidence: UI/breakout-room/breakout-room/service.ts:8 import
+  class "breakout-room service" as BreakoutService <<module>>
 }
 
 ' evidence: (former note) default export SS:439; shareScreen SS:321: getScreenStream SS:340, _trackStreamTermination SS:345, stopMediaStreamTracks SS:348, bridge.share SS:352
@@ -62,6 +69,14 @@ ActionsBar ..> ScreenshareService : shareScreen
 VideoPreview ..> ScreenshareService : shareScreen
 PluginHandler ..> ScreenshareService
 ConnStatus ..> ScreenshareService : getStats
+' evidence: UI/actions-bar/screenshare/container.jsx:10-11 useIsScreenBroadcasting(), useIsScreenGloballyBroadcasting()
+ActionsBarContainer ..> ScreenshareService
+' evidence: UI/actions-bar/actions-dropdown/component.jsx:274-276 screenshareHasEnded
+ActionsDropdown ..> ScreenshareService : screenshareHasEnded
+' evidence: UI/notes/component.tsx:246 useIsScreenBroadcasting(); :252 screenshareHasEnded()
+Notes ..> ScreenshareService : screenshareHasEnded
+' evidence: UI/breakout-room/breakout-room/service.ts:30 screenshareHasEnded()
+BreakoutService ..> ScreenshareService : screenshareHasEnded
 
 ScreenshareService ..> BridgeIndex
 BridgeIndex --> KurentoScreenshareBridge : <<create>>
