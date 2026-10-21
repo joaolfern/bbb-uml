@@ -1,0 +1,27 @@
+You are independently auditing a PlantUML diagram that illustrates one row of a design-pattern findings table from a reverse-engineering study of BigBlueButton. You did not produce it; do not trust it.
+
+Inputs:
+- Diagram: /home/joaolfern/dev/joao/bbb-uml/docs-llm/diagrams/design-patterns/factory-method-ValidationService.puml (its shared style include ../style.iuml may be read too).
+- Detection skill: /home/joaolfern/dev/joao/bbb-uml/docs-llm/.claude/skills/detect-factory-method/SKILL.md
+- Repository (read-only): /home/joaolfern/dev/joao/bbb-uml (evidence paths are relative to this root; the diagram header declares abbreviations).
+- Do NOT read anything under /home/joaolfern/dev/joao/bbb-uml/docs-llm/ other than the three files above. Do not modify any file.
+
+The row, copied verbatim (with its table header):
+
+| Pattern | Central class | Participants | Evidence | Confidence | Presented | Diagram |
+|---|---|---|---|---|---|---|
+| Factory Method (parameterized variant: one creator, the product chosen by an `ApiCall` argument; no creator subclasses), deliberate, project-owned | `ValidationService` (factory method `initializeRequest`) | Product `Request` (interface); abstract products `RequestWithChecksum`, `RequestWithSession`; 14 concrete products `CreateMeeting`, `JoinMeeting`, `MeetingRunning`, `EndMeeting`, `MeetingInfo`, `SimpleRequest`, `InsertDocument`, `SendChatMessage` (under `RequestWithChecksum`), `GuestWait`, `Stuns`, `SignOut`, `LearningDashboard`, `GetJoinUrl`, `Feedback` (under `RequestWithSession`); clients `ValidationService.validate`, `ApiController`, `ContentTypeValidator` (Product type only), `ValidationServiceChecksumSpec` (test) | creator `bbb-common-web/src/main/java/org/bigbluebutton/api/service/ValidationService.java:24`; factory method with abstract return type `private Request initializeRequest(...)` `:113`, `return request` `:142`; Product `bbb-common-web/src/main/java/org/bigbluebutton/api/model/request/Request.java:7` (operations `:9-12`); abstract products `bbb-common-web/src/main/java/org/bigbluebutton/api/model/request/RequestWithChecksum.java:12`, `bbb-common-web/src/main/java/org/bigbluebutton/api/model/request/RequestWithSession.java:8`; creation of each concrete product `ValidationService.java:125-138` (one `case` per product; `GET_MEETINGS, GET_SESSIONS` share `SimpleRequest` `:130`); each product has its own `populateFromParamsMap` (e.g. `bbb-common-web/src/main/java/org/bigbluebutton/api/model/request/CreateMeeting.java:138`, `bbb-common-web/src/main/java/org/bigbluebutton/api/model/request/GuestWait.java:56`), so the hierarchy is polymorphic, not a plain DTO mapping; clients using only the Product type: `validate` holds `Request request` (`ValidationService.java:86`) and calls `populateFromParamsMap` (`:92`) and `performValidation(R extends Request)` (`:93`, `:145`, which calls `convertParamsFromString` `:179`); `ApiController` passes only an `ApiCall` (`bigbluebutton-web/grails-app/controllers/org/bigbluebutton/web/controllers/ApiController.groovy:2300`, e.g. `:159`) and does not import `model.request`; `ContentTypeValidator` takes a `Request` (`bbb-common-web/src/main/java/org/bigbluebutton/api/model/validator/ContentTypeValidator.java:21-22`); test `bigbluebutton-web/src/test/groovy/org/bigbluebutton/web/controllers/ValidationServiceChecksumSpec.groovy:102`; visibility: products and their constructors are `public` (e.g. `bbb-common-web/src/main/java/org/bigbluebutton/api/model/request/CreateMeeting.java:13`, `:61`), so the strong signal is absent, but `grep -rln "model.request"` (2026-10-21) finds the package used only by `ValidationService` and `ContentTypeValidator`, and `new <Product>(` only at `ValidationService.java:125-138`; not framework-imposed: a hand-written `switch` (Jakarta Validation only validates the result, `:146`); status: `ApiCall.GUEST_WAIT` and `ApiCall.FEEDBACK` are passed by no caller in the repo (grep 2026-10-21), so the `GuestWait` and `Feedback` branches are unreachable from main code | confirmed | yes | [factory-method-ValidationService.puml](../diagrams/design-patterns/factory-method-ValidationService.puml) |
+
+Check that every element and arrow in the .puml matches the row and the cited code:
+- each element (class, interface, package, attribute, operation, stereotype) and each relationship has a `' evidence: path:line` comment directly above it;
+- the cited code actually shows that element or relationship (open each cited line: names, visibility, static-ness, types, parameter names, operations; relationship kind — inheritance/realization vs association vs dependency vs «create» — and direction);
+- any partial-view label ("N of M shown") and omitted-class comments are accurate;
+- every client and participant listed in the row is drawn (or explicitly omitted per an "N of M shown" group);
+- nothing drawn contradicts or goes beyond the row.
+
+Return exactly one result for the diagram, with a short explanation and `path:line` evidence:
+- `holds`: everything drawn is supported by the code and the row.
+- `reason-imprecise`: the diagram supports the verdict, but some element/label does not exactly match the code.
+- `verdict-wrong`: the diagram contradicts the classification.
+- `evidence-invalid`: an evidence comment does not show what it claims.
+List each element or arrow that fails, and separately any minor gaps that do not change the result. Keep the report under 400 words.

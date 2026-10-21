@@ -1,0 +1,160 @@
+@startuml factory-method-ValidationService
+!include ../style.iuml
+' Paths below are relative to the repo root. Abbreviations used in evidence comments:
+'   VS  = bbb-common-web/src/main/java/org/bigbluebutton/api/service/ValidationService.java
+'   RQ  = bbb-common-web/src/main/java/org/bigbluebutton/api/model/request
+'   AC  = bigbluebutton-web/grails-app/controllers/org/bigbluebutton/web/controllers/ApiController.groovy
+'   CTV = bbb-common-web/src/main/java/org/bigbluebutton/api/model/validator/ContentTypeValidator.java
+'   SPEC = bigbluebutton-web/src/test/groovy/org/bigbluebutton/web/controllers/ValidationServiceChecksumSpec.groovy
+' Relationship kinds are decided from the code: a field of the other type used by the class's methods
+' is an association (solid, open arrow); a parameter, local variable or return type is a dependency
+' (dashed); instantiation is a «create» dependency.
+' Layout: Creator on the left, Product hierarchy on the right (GoF Factory Method layout, left to right).
+title Factory Method (parameterized) — ValidationService (bbb-common-web)
+
+left to right direction
+hide empty members
+skinparam nodesep 24
+skinparam ranksep 110
+
+' evidence: main-code callers of validate(): grep "validationService.validate" 2026-10-21 → only AC:2300; test caller SPEC:102
+package "Clients" as Clients {
+  ' evidence: AC:54 class ApiController
+  class ApiController
+  ' evidence: SPEC:55 class ValidationServiceChecksumSpec
+  class ValidationServiceChecksumSpec
+}
+
+' evidence: CTV:13 class ContentTypeValidator implements ConstraintValidator<ContentTypeConstraint, Request>
+class ContentTypeValidator
+
+' evidence: VS:24 class declaration; operations validate VS:74, initializeRequest VS:113
+class ValidationService <<Creator>> {
+  + validate(...) : Map<String, String>
+  - initializeRequest(apiCall : ApiCall, ...) : Request
+}
+
+' evidence: RQ/Request.java:7 interface declaration
+' evidence: operations: RQ/Request.java:9, :10, :11, :12
+interface "Request<P>" as Request <<interface>> <<Product>> {
+  + populateFromParamsMap(...)
+  + convertParamsFromString()
+  + getSupportedContentTypes() : Set<String>
+  + getServletRequest() : HttpServletRequest
+}
+
+' evidence: RQ/RequestWithChecksum.java:12 abstract class declaration
+abstract class "RequestWithChecksum<P>" as RequestWithChecksum
+' evidence: RQ/RequestWithSession.java:8 abstract class declaration
+abstract class "RequestWithSession<P>" as RequestWithSession
+
+' evidence: RQ/CreateMeeting.java:13
+class CreateMeeting
+' evidence: RQ/JoinMeeting.java:16
+class JoinMeeting
+' evidence: RQ/MeetingRunning.java:12
+class MeetingRunning
+' evidence: RQ/EndMeeting.java:14
+class EndMeeting
+' evidence: RQ/MeetingInfo.java:12
+class MeetingInfo
+' evidence: RQ/SimpleRequest.java:9
+class SimpleRequest
+' evidence: RQ/InsertDocument.java:12
+class InsertDocument
+' evidence: RQ/SendChatMessage.java:14
+class SendChatMessage
+' evidence: RQ/GuestWait.java:16
+class GuestWait
+' evidence: RQ/Stuns.java:9
+class Stuns
+' evidence: RQ/SignOut.java:7
+class SignOut
+' evidence: RQ/LearningDashboard.java:9
+class LearningDashboard
+' evidence: RQ/GetJoinUrl.java:8
+class GetJoinUrl
+' evidence: RQ/Feedback.java:8
+class Feedback
+
+' --- Clients ---
+' evidence: AC:2300 validationService.validate(apiCall, request)
+' kind: association, field `ValidationService validationService` (AC:68)
+ApiController --> ValidationService
+' evidence: SPEC:102 validationService.validate(ValidationService.ApiCall.GET_JOIN_URL, request)
+' kind: association, field `ValidationService validationService` (SPEC:66)
+ValidationServiceChecksumSpec --> ValidationService
+' evidence: CTV:21 isValid(Request request, ...); CTV:22 request.getServletRequest()
+' kind: dependency, parameter of type Request
+ContentTypeValidator ..> Request
+
+' --- Creator → Product ---
+' evidence: VS:113 return type Request; VS:86 Request request = initializeRequest(...); VS:92 request.populateFromParamsMap(params); VS:145 <R extends Request>
+' kind: dependency, return type and local variable (no field)
+ValidationService ..> Request
+
+' --- Factory method creates each concrete product ---
+' evidence: VS:125 case CREATE -> new CreateMeeting(checksum, servletRequest)
+ValidationService ..> CreateMeeting : <<create>>
+' evidence: VS:126 case JOIN -> new JoinMeeting(checksum, servletRequest)
+ValidationService ..> JoinMeeting : <<create>>
+' evidence: VS:127 case MEETING_RUNNING -> new MeetingRunning(checksum, servletRequest)
+ValidationService ..> MeetingRunning : <<create>>
+' evidence: VS:128 case END -> new EndMeeting(checksum, servletRequest)
+ValidationService ..> EndMeeting : <<create>>
+' evidence: VS:129 case GET_MEETING_INFO -> new MeetingInfo(checksum, servletRequest)
+ValidationService ..> MeetingInfo : <<create>>
+' evidence: VS:130 case GET_MEETINGS, GET_SESSIONS -> new SimpleRequest(checksum, servletRequest)
+ValidationService ..> SimpleRequest : <<create>>
+' evidence: VS:131 case INSERT_DOCUMENT -> new InsertDocument(checksum, servletRequest)
+ValidationService ..> InsertDocument : <<create>>
+' evidence: VS:132 case SEND_CHAT_MESSAGE -> new SendChatMessage(checksum, servletRequest)
+ValidationService ..> SendChatMessage : <<create>>
+' evidence: VS:133 case GUEST_WAIT -> new GuestWait(servletRequest)
+ValidationService ..> GuestWait : <<create>>
+' evidence: VS:134 case STUNS -> new Stuns(servletRequest)
+ValidationService ..> Stuns : <<create>>
+' evidence: VS:135 case SIGN_OUT -> new SignOut(servletRequest)
+ValidationService ..> SignOut : <<create>>
+' evidence: VS:136 case LEARNING_DASHBOARD -> new LearningDashboard(servletRequest)
+ValidationService ..> LearningDashboard : <<create>>
+' evidence: VS:137 case GET_JOIN_URL -> new GetJoinUrl(servletRequest)
+ValidationService ..> GetJoinUrl : <<create>>
+' evidence: VS:138 case FEEDBACK -> new Feedback(servletRequest)
+ValidationService ..> Feedback : <<create>>
+
+' --- Product hierarchy ---
+' evidence: RQ/RequestWithChecksum.java:12 implements Request<P>
+RequestWithChecksum ..|> Request
+' evidence: RQ/RequestWithSession.java:8 implements Request<P>
+RequestWithSession ..|> Request
+' evidence: RQ/CreateMeeting.java:13 extends RequestWithChecksum
+CreateMeeting --|> RequestWithChecksum
+' evidence: RQ/JoinMeeting.java:16 extends RequestWithChecksum
+JoinMeeting --|> RequestWithChecksum
+' evidence: RQ/MeetingRunning.java:12 extends RequestWithChecksum
+MeetingRunning --|> RequestWithChecksum
+' evidence: RQ/EndMeeting.java:14 extends RequestWithChecksum
+EndMeeting --|> RequestWithChecksum
+' evidence: RQ/MeetingInfo.java:12 extends RequestWithChecksum
+MeetingInfo --|> RequestWithChecksum
+' evidence: RQ/SimpleRequest.java:9 extends RequestWithChecksum
+SimpleRequest --|> RequestWithChecksum
+' evidence: RQ/InsertDocument.java:12 extends RequestWithChecksum
+InsertDocument --|> RequestWithChecksum
+' evidence: RQ/SendChatMessage.java:14 extends RequestWithChecksum
+SendChatMessage --|> RequestWithChecksum
+' evidence: RQ/GuestWait.java:16 extends RequestWithSession
+GuestWait --|> RequestWithSession
+' evidence: RQ/Stuns.java:9 extends RequestWithSession
+Stuns --|> RequestWithSession
+' evidence: RQ/SignOut.java:7 extends RequestWithSession
+SignOut --|> RequestWithSession
+' evidence: RQ/LearningDashboard.java:9 extends RequestWithSession
+LearningDashboard --|> RequestWithSession
+' evidence: RQ/GetJoinUrl.java:8 extends RequestWithSession
+GetJoinUrl --|> RequestWithSession
+' evidence: RQ/Feedback.java:8 extends RequestWithSession
+Feedback --|> RequestWithSession
+
+@enduml
