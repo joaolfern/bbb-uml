@@ -1,0 +1,76 @@
+@startuml strategy-RecordingService
+!include ../style.iuml
+' Paths below are relative to the repo root. Abbreviations used in evidence comments:
+'   MS  = bbb-common-web/src/main/java/org/bigbluebutton/api/MeetingService.java
+'   RS  = bbb-common-web/src/main/java/org/bigbluebutton/api/RecordingService.java
+'   IMP = bbb-common-web/src/main/java/org/bigbluebutton/api/service/impl
+'   RX  = bigbluebutton-web/grails-app/conf/spring/resources.xml
+' Relationship kinds are decided from the code: a field of the other type used by the class's methods
+' is an association (solid, open arrow); a parameter, local variable or setter call is a dependency
+' (dashed); instantiation is a «create» dependency.
+' Layout: GoF Strategy layout — Context left of the Strategy, concrete strategies below it, the choosing client on top.
+title Strategy — RecordingService (bbb-common-web)
+
+hide empty members
+skinparam nodesep 60
+skinparam ranksep 70
+
+' --- Client that chooses the strategy (Spring bean configuration) ---
+' evidence: RX:52 bean meetingService; RX:163 bean recordingService
+class "bean definitions" as ResourcesXml <<Spring config>>
+
+' --- Context ---
+' evidence: MS:75 class declaration; field MS:91; setter MS:1636
+' evidence: operations MS:832 isRecordingExist, MS:841 getRecordings2x, MS:870 setPublishRecording
+class MeetingService <<Context>> {
+  - recordingService : RecordingService
+  + setRecordingService(s : RecordingService) : void
+  + isRecordingExist(...) : boolean
+  + getRecordings2x(...) : String
+  + setPublishRecording(...) : void
+}
+
+' --- Strategy ---
+' evidence: RS:32 interface declaration; operations RS:39, RS:40, RS:42
+interface RecordingService <<interface>> <<Strategy>> {
+  + isRecordingExist(...) : boolean
+  + getRecordings2x(...) : String
+  + changeState(...) : boolean
+}
+
+' --- Concrete strategies ---
+' evidence: IMP/RecordingServiceFileImpl.java:53; operations :287, :206, :482
+class RecordingServiceFileImpl <<ConcreteStrategy>> {
+  + isRecordingExist(...) : boolean
+  + getRecordings2x(...) : String
+  + changeState(...) : boolean
+}
+
+' evidence: IMP/RecordingServiceDbImpl.java:21; operations :71, :76, :168
+class RecordingServiceDbImpl <<ConcreteStrategy>> {
+  + isRecordingExist(...) : boolean
+  + getRecordings2x(...) : String
+  + changeState(...) : boolean
+}
+
+' --- Point of choice: the Spring configuration creates the concrete strategy and injects it ---
+' evidence: RX:163 <bean id="recordingService" class="...RecordingServiceFileImpl">
+' kind: dependency, bean instantiation by the container
+ResourcesXml ..> RecordingServiceFileImpl : <<create>>
+' evidence: RX:52 bean meetingService; RX:56 <property name="recordingService" ref="recordingService"/>; MS:1636-1637 setter
+' kind: dependency, setter injection (no field of the configuration in MeetingService)
+ResourcesXml ..> MeetingService : setRecordingService()
+
+' --- Context holds the Strategy and delegates to it ---
+' evidence: MS:91 private RecordingService recordingService
+' evidence: delegation MS:833 recordingService.isRecordingExist(recordId); MS:863 recordingService.getRecordings2x(...); MS:873 recordingService.changeState(...)
+' kind: association, field `recordingService` (MS:91)
+MeetingService -right-> RecordingService
+
+' --- Strategy family ---
+' evidence: IMP/RecordingServiceFileImpl.java:53 implements RecordingService
+RecordingServiceFileImpl .up.|> RecordingService
+' evidence: IMP/RecordingServiceDbImpl.java:21 implements RecordingService
+RecordingServiceDbImpl .up.|> RecordingService
+
+@enduml
