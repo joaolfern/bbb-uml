@@ -1,0 +1,103 @@
+@startuml observer-ObservableStorage
+!include ../style.iuml
+' Paths below are relative to the repo root. Abbreviations used in evidence comments:
+'   ST  = bigbluebutton-html5/imports/ui/services/storage
+'   CMP = bigbluebutton-html5/imports/ui/components
+' Relationship kinds are decided from the code: a field of the other type used by the class's methods
+' is an association (solid, open arrow); a parameter, local variable or function call is a dependency
+' (dashed); a function value passed where the callback type is expected is a realization; a function
+' value created inside another function is a «create» dependency.
+' Scope: the observers drawn are the three components that register on the key `audioModalIsOpen`,
+' and the two components that change that key; all use the in-memory instance (ST/in-memory.ts:35;
+' the default of ST/hooks.ts:33-36; CMP/audio/container.jsx:3 and CMP/audio/audio-modal/component.jsx:26
+' import it under the name `Session`).
+' Layout: GoF Observer layout — Subject left of the Observer type, concrete observers below, state changers on top.
+title Observer — ObservableStorage (bigbluebutton-html5)
+
+hide empty members
+set separator none
+skinparam nodesep 60
+skinparam ranksep 70
+
+' --- Clients that change the Subject's state ---
+' evidence: CMP/audio/container.jsx:112 const AudioContainer
+class AudioContainer
+' evidence: CMP/audio/audio-modal/component.jsx:168 const AudioModal
+class AudioModal
+
+' --- Subject ---
+' evidence: ST/observable.ts:8 class ObservableStorage; field :9 observers
+' evidence: operations ST/observable.ts:21 registerObserver, :30 revokeObserver, :51 getItem, :66 setItem, :85 removeItem
+class ObservableStorage <<Subject>> {
+  + registerObserver(key : string, observer : observer) : void
+  + revokeObserver(key : string, observer : observer) : void
+  + getItem(key : string) : StorageData
+  + setItem(key : string, ...) : void
+  + removeItem(key : string) : void
+}
+
+' --- Observer (callback type) ---
+' evidence: ST/observable.ts:9 Set<(value: StorageData) => void>; parameter type ST/observable.ts:21, :30
+interface "observer" as ObserverFn <<interface>> <<Observer>> {
+  {method} + (value : StorageData) : void
+}
+
+' --- Concrete observer: the callback the hook creates ---
+' evidence: ST/hooks.ts:43-45 const observer = (newValue: StorageData) => { setValue(newValue); }
+class "useStorageKey::observer" as HookObserver <<function>> <<ConcreteObserver>> {
+  {method} + (newValue : StorageData) : void
+}
+
+' --- Hook that creates the concrete observer and registers it ---
+' evidence: ST/hooks.ts:21 const useStorageKey; return value ST/hooks.ts:51
+class useStorageKey {
+  + useStorageKey(key : string, ...) : StorageData
+}
+
+' --- Components that observe the key `audioModalIsOpen` through the hook ---
+' evidence: CMP/livekit/autoplay-modal/container.tsx:10 const LKAutoplayModalContainer
+class LKAutoplayModalContainer
+' evidence: CMP/wake-lock/container.jsx:24 const WakeLockContainer
+class WakeLockContainer
+' evidence: CMP/webcam/component.tsx:392 const WebcamContainer
+class WebcamContainer
+
+' --- State changes on the Subject ---
+' evidence: CMP/audio/container.jsx:199 Session.setItem('audioModalIsOpen', true)
+' kind: dependency, call on the imported module instance
+AudioContainer ..> ObservableStorage : setItem()
+' evidence: CMP/audio/audio-modal/component.jsx:709 Session.setItem('audioModalIsOpen', false)
+' kind: dependency, call on the imported module instance
+AudioModal ..> ObservableStorage : setItem()
+
+' --- Subject holds its observers and notifies them ---
+' evidence: ST/observable.ts:9 private readonly observers: Record<string, Set<(value: StorageData) => void>>
+' evidence: add ST/observable.ts:24; delete :33; notify loop :78-82 (after :77 storage.setItem), :89-93
+' kind: association, field `observers` (ST/observable.ts:9)
+ObservableStorage -right-> "*" ObserverFn
+
+' --- Concrete observer realizes the callback type ---
+' evidence: ST/hooks.ts:43-45 arrow function of type (newValue: StorageData) => void, passed as the observer at ST/hooks.ts:46
+' kind: realization, function value of the callback type
+HookObserver .up.|> ObserverFn
+
+' --- Hook creates the concrete observer and registers it on the Subject ---
+' evidence: ST/hooks.ts:43 const observer = ... (created inside the effect, ST/hooks.ts:42)
+' kind: dependency, «create» of the function value
+useStorageKey .right.> HookObserver : <<create>>
+' evidence: ST/hooks.ts:46 source.registerObserver(key, observer); ST/hooks.ts:48 source.revokeObserver(key, observer)
+' kind: dependency, call on the selected instance (local `source`, ST/hooks.ts:22-40)
+useStorageKey .up.> ObservableStorage : registerObserver()\nrevokeObserver()
+
+' --- Components register through the hook ---
+' evidence: CMP/livekit/autoplay-modal/container.tsx:15 useStorageKey('audioModalIsOpen')
+' kind: dependency, hook call
+LKAutoplayModalContainer .up.> useStorageKey : subscribes
+' evidence: CMP/wake-lock/container.jsx:29 useStorageKey('audioModalIsOpen')
+' kind: dependency, hook call
+WakeLockContainer .up.> useStorageKey : subscribes
+' evidence: CMP/webcam/component.tsx:444 useStorageKey('audioModalIsOpen')
+' kind: dependency, hook call
+WebcamContainer .up.> useStorageKey : subscribes
+
+@enduml
