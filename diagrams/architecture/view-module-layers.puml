@@ -1,0 +1,134 @@
+@startuml view-module-layers
+!include ../style.iuml
+' Paths below are relative to the repo root. Abbreviations used in evidence comments:
+'   WEB = bigbluebutton-web
+'   CWJ = bbb-common-web/src/main/java/org/bigbluebutton
+'   CWS = bbb-common-web/src/main/scala/org/bigbluebutton
+'   CMJ = bbb-common-message/src/main/java/org/bigbluebutton
+'   CMS = bbb-common-message/src/main/scala/org/bigbluebutton
+'   AAS = akka-bbb-apps/src/main/scala/org/bigbluebutton
+'   AFS = akka-bbb-fsesl/src/main/scala/org/bigbluebutton
+'   AFJ = akka-bbb-fsesl/src/main/java/org/bigbluebutton
+'   FCJ = bbb-fsesl-client/src/main/java/org/freeswitch/esl/client
+'   IMX = bbb-recording-imex/src/main/java/org/bigbluebutton
+' Elements are the source directories of SonarGraph's Core-JVM module; levels and edges come from
+' `python3 scripts/jvm_root_deps.py --split` (2026-10-26), see findings/architecture.md.
+' Every dependency points down except the two cycles; violations are drawn as their own labelled dependencies.
+title Module layers — Core-JVM source roots
+
+skinparam nodesep 90
+skinparam ranksep 70
+
+' evidence: level L5 computed by docs-llm/scripts/jvm_root_deps.py:203-207 (run with --split, 2026-10-26)
+frame "L5" as L5 {
+  ' evidence: WEB/grails-app/controllers/org/bigbluebutton/web/controllers/ApiController.groovy:1
+  package "bigbluebutton-web/grails-app/controllers" as CTRL {
+  }
+}
+
+' evidence: level L4 computed by docs-llm/scripts/jvm_root_deps.py:203-207 (run with --split, 2026-10-26)
+frame "L4" as L4 {
+  ' evidence: WEB/grails-app/services/org/bigbluebutton/web/services/PresentationService.groovy:1
+  package "bigbluebutton-web/grails-app/services" as SVC {
+  }
+  ' evidence: WEB/src/main/groovy/org/bigbluebutton/api/RecordingServiceHelperImp.groovy:1
+  package "bigbluebutton-web/src/main/groovy" as GRV {
+  }
+  ' evidence: IMX/RecordingExportHandler.java:1
+  package "bbb-recording-imex/src/main/java" as IMEX {
+  }
+}
+
+' evidence: level L3 computed by docs-llm/scripts/jvm_root_deps.py:203-207 (run with --split, 2026-10-26; two cycle groups)
+frame "L3" as L3 {
+  ' evidence: CWJ/api/MeetingService.java:1
+  package "bbb-common-web/src/main/java" as CWJAVA {
+  }
+  ' evidence: CWS/api2/BbbWebApiGWApp.scala:1
+  package "bbb-common-web/src/main/scala" as CWSCALA {
+  }
+  ' evidence: AAS/Boot.scala:1
+  package "akka-bbb-apps/src/main/scala" as AASCALA {
+  }
+  ' evidence: AFS/Boot.scala:1
+  package "akka-bbb-fsesl/src/main/scala" as AFSCALA {
+  }
+}
+
+' evidence: level L2 computed by docs-llm/scripts/jvm_root_deps.py:203-207 (run with --split, 2026-10-26)
+frame "L2" as L2 {
+  ' evidence: AFJ/freeswitch/voice/freeswitch/ConnectionManager.java:1
+  package "akka-bbb-fsesl/src/main/java" as AFJAVA {
+  }
+  ' evidence: CMS/common2/redis/RedisStorageProvider.scala:1
+  package "bbb-common-message/src/main/scala" as CMSCALA {
+  }
+}
+
+' evidence: level L1 computed by docs-llm/scripts/jvm_root_deps.py:203-207 (run with --split, 2026-10-26)
+frame "L1" as L1 {
+  ' evidence: CMJ/common2/redis/RedisStorageService.java:1
+  package "bbb-common-message/src/main/java" as CMJAVA {
+  }
+  ' evidence: FCJ/IEslEventListener.java:1
+  package "bbb-fsesl-client/src/main/java" as FCJAVA {
+  }
+  ' evidence: WEB/grails-app/init/org/bigbluebutton/web/BootStrap.groovy:1 (no dependency on other roots)
+  package "bigbluebutton-web/grails-app/init" as INIT {
+  }
+}
+
+' --- dependencies to the level directly below ---
+' evidence: WEB/grails-app/controllers/org/bigbluebutton/web/controllers/ApiController.groovy:43
+CTRL ..> SVC
+' evidence: WEB/grails-app/services/org/bigbluebutton/web/services/PresentationService.groovy:21
+SVC ..> CWJAVA
+' evidence: WEB/src/main/groovy/org/bigbluebutton/api/RecordingServiceHelperImp.groovy:33
+GRV ..> CWJAVA
+' evidence: IMX/RecordingExportHandler.java:3
+IMEX ..> CWJAVA
+' evidence: CWS/api2/MsgBuilder.scala:7
+CWSCALA ..> CMSCALA
+' evidence: AAS/ApiService.scala:6
+AASCALA ..> CMSCALA
+' evidence: AFS/Boot.scala:3
+AFSCALA ..> CMSCALA
+' evidence: AFS/Boot.scala:7
+AFSCALA ..> AFJAVA
+' evidence: CMS/common2/redis/RedisStorageProvider.scala:11
+CMSCALA ..> CMJAVA
+' evidence: AFJ/freeswitch/voice/freeswitch/ConnectionManager.java:34
+AFJAVA ..> FCJAVA
+
+' --- V6: inheritance from a lower layer (python3 scripts/jvm_root_deps.py --split --inherit) ---
+' evidence: WEB/src/main/groovy/org/bigbluebutton/api/RecordingServiceHelperImp.groovy:38 (CWJ/api/RecordingServiceHelper.java:26); WEB/src/main/groovy/org/bigbluebutton/presentation/GeneratedSlidesInfoHelperImp.groovy:26 (CWJ/presentation/GeneratedSlidesInfoHelper.java:22)
+GRV ..> CWJAVA : inherits
+' evidence: AAS/core/pubsub/senders/ReceivedJsonMsgDeserializer.scala:12 (CMS/common2/msgs/Deserializer.scala:10); AAS/endpoint/redis/AkkaAppsRedisSubscriberActor.scala:36; AAS/endpoint/redis/ExportAnnotationsActor.scala:37; AAS/endpoint/redis/RedisRecorderActor.scala:40
+AASCALA ..> CMSCALA : inherits
+' evidence: AFS/freeswitch/RxJsonMsgDeserializer.scala:10 (CMS/common2/msgs/Deserializer.scala:10); AFS/endpoint/redis/FSESLRedisSubscriberActor.scala:39 (CMS/common2/redis/RedisSubscriberProvider.scala:17)
+AFSCALA ..> CMSCALA : inherits
+' evidence: AFS/freeswitch/VoiceConferenceService.scala:14 (AFJ/freeswitch/voice/IVoiceConferenceService.java:9)
+AFSCALA ..> AFJAVA : inherits
+' evidence: CWS/api2/bus/ReceivedJsonMsgHdlrActor.scala:24 (CMS/common2/msgs/Deserializer.scala:10); CWS/api2/endpoint/redis/WebRedisSubscriberActor.scala:48 (CMS/common2/redis/RedisSubscriberProvider.scala:17)
+CWSCALA ..> CMSCALA : inherits
+' evidence: AFJ/freeswitch/voice/freeswitch/ESLEventListener.java:19 (FCJ/IEslEventListener.java:37)
+AFJAVA ..> FCJAVA : inherits
+' V8 (bigbluebutton-web -> bbb-common-message, build file and Spring XML only) is not drawn: no source directory
+' shown here holds it; the reason is stated in findings/architecture.md (Module level, Violations).
+
+' --- violations ---
+' evidence: Java -> Scala CWJ/api/MeetingService.java:56 (UploadedTrack, CWS/api2/domain/TextTracks.scala:7)
+CWJAVA .right.> CWSCALA : cycle
+' evidence: Scala -> Java CWS/api2/BbbWebApiGWApp.scala:6,31 (IBbbWebApiGWApp, CWJ/api2/IBbbWebApiGWApp.java:17)
+CWSCALA .left.> CWJAVA : cycle
+' evidence: AAS/core/running/MeetingActor.scala:5 imports org.bigbluebutton.SystemConfiguration, declared in both AAS/SystemConfiguration.scala:10 and AFS/SystemConfiguration.scala:6
+AASCALA .right.> AFSCALA : duplicate FQN
+' evidence: AFS/freeswitch/VoiceConferenceService.scala:9 imports org.bigbluebutton.service.HealthzService, declared in both AFS/service/HealthzService.scala:29 and AAS/service/HealthzService.scala:37
+AFSCALA .left.> AASCALA : duplicate FQN
+' evidence: skip call V3: WEB/grails-app/controllers/org/bigbluebutton/web/controllers/ConnectionController.groovy:22
+CTRL ..> CWJAVA : skip call
+' evidence: skip call V4: AFS/Boot.scala:9
+AFSCALA ..> FCJAVA : skip call
+' evidence: skip call V5: CWJ/api/MeetingService.java:57; CWS/api2/BbbWebApiGWApp.scala:19
+CWJAVA ..> CMJAVA : skip call
+@enduml
