@@ -7,20 +7,21 @@ Legend: **Present** = the dependency must exist. **Absent** = it must not exist.
 ## 1. Setup
 
 - [ ] **S1 Core-JVM module loads.** Expected source roots (13): `bigbluebutton-web/grails-app/{controllers,services,init}`, `bigbluebutton-web/src/main/groovy`, `bbb-recording-imex/src/main/java`, `bbb-common-web/src/main/{java,scala}`, `akka-bbb-apps/src/main/scala`, `akka-bbb-fsesl/src/main/{java,scala}`, `bbb-common-message/src/main/{java,scala}`, `bbb-fsesl-client/src/main/java`. Note whether `bbb-common-message/target/scala-2.13/classes` is still loaded (on 2026-10-26 it added a 6th level). Screenshot `sg-01-setup-roots.png`.
-- [ ] **S2 Ruby parsed?** Look for any element for `record-and-playback/core/lib/recordandplayback/workers/base_worker.rb`. Screenshot `sg-02-setup-ruby.png`. If there is none, skip 2.2 and write "not checkable: Ruby not parsed" in the results.
+- [ ] **S2 Ruby parsed?** Ruby is not on Sonargraph's supported-language list, so 2.2 (`BaseWorker`) is expected to be not checkable. Confirm by looking for any element for `record-and-playback/core/lib/recordandplayback/workers/base_worker.rb`. Screenshot `sg-02-setup-ruby.png`. If there is none, skip 2.2 and write "not checkable: Ruby not supported" in the results.
 - [ ] Use main sources only (exclude `src/test`). Test edges are listed under Ignore where they matter.
+- Note: Scala is analysed from compiled classes, so Scala `object`s may appear with a trailing `$` (e.g. `MsgBuilder$`). Treat `X` and `X$` as the same element when matching the items below.
 
 ## 2. Presented examples
 
 | # | Pattern | Example | Module(s) | Check? |
 |---|---|---|---|---|
 | 2.1 | Facade | `BbbWebApiGWApp` | bbb-common-web, bbb-common-message | yes |
-| 2.2 | Chain of Responsibility | `BaseWorker` | record-and-playback (Ruby) | **only if S2 = yes** |
+| 2.2 | Chain of Responsibility | `BaseWorker` | record-and-playback (Ruby) | **expected not checkable** (Ruby unsupported); only if S2 = yes |
 | 2.3 | Adapter | `OutMessageGatewayImp` | akka-bbb-apps | yes |
 | 2.4 | Singleton | `DataStore` | bbb-common-web, bbb-recording-imex | yes |
 | 2.5 | Factory Method | `ValidationService` | bbb-common-web, bigbluebutton-web | yes |
 | 2.6 | Strategy | `RecordingService` | bbb-common-web | yes |
-| 2.7 | Observer | `ObservableStorage` | bigbluebutton-html5 (TypeScript) | **skip**: non-JVM, not in Core-JVM |
+| 2.7 | Observer | `ObservableStorage` | bigbluebutton-html5 (TypeScript) | **not checkable in the Core-JVM module** (TypeScript): skip |
 | 2.8 | Composite | none | — | **skip**: no presented example |
 
 ### 2.1 Facade — `BbbWebApiGWApp` ([facade.md](facade.md#presented-example))
@@ -40,7 +41,7 @@ Locate: `org.bigbluebutton.api2.BbbWebApiGWApp`, `api2.IBbbWebApiGWApp`. Subsyst
 
 Screenshots: `sg-10-facade-deps.png` (incoming and outgoing of `BbbWebApiGWApp`), `sg-11-facade-iface-incoming.png` (incoming of `IBbbWebApiGWApp`).
 
-### 2.2 Chain of Responsibility — `BaseWorker` ([chain-of-responsibility.md](chain-of-responsibility.md#presented-example)) — only if S2 = yes
+### 2.2 Chain of Responsibility — `BaseWorker` ([chain-of-responsibility.md](chain-of-responsibility.md#presented-example)) — expected not checkable (Ruby unsupported); only if S2 = yes
 Locate (all under `record-and-playback/core/`): `BigBlueButton::Resque::BaseWorker`; handlers `ArchiveWorker`, `SanityWorker`, `CaptionsWorker`, `ProcessWorker`, `PublishWorker`; independent `EventsWorker`; loader `workers.rb`; clients `scripts/rap-starter.rb`, `scripts/rap-enqueue.rb`; Resque gem.
 
 - [ ] Present B1: each of the 5 handlers → `BaseWorker` (inheritance)
@@ -133,7 +134,7 @@ Screenshot: `sg-60-strategy-deps.png` (incoming and outgoing of `RecordingServic
 
   Screenshots `sg-80-metrics-modules.png`, `sg-81-metrics-packages.png`.
 - [ ] **ML** (system, Core-JVM). Screenshot `sg-82-metrics-ml.png`.
-- [ ] **LCOO** for class `____________` (not chosen yet). By hand: ______; SonarGraph: ______. Screenshot `sg-83-metrics-lcoo.png`.
+- [ ] **LCOO** for class `____________` (not chosen yet; must be a Java class, not Scala or Groovy). By hand: ______; SonarGraph: ______. Screenshot `sg-83-metrics-lcoo.png`.
 
 ## 5. Results
 
@@ -151,7 +152,7 @@ Screenshot: `sg-60-strategy-deps.png` (incoming and outgoing of `RecordingServic
 | Facade B8 | | | `sg-10-facade-deps.png` |
 | Facade C1 | | | `sg-10-facade-deps.png` |
 | Facade C2 | | | `sg-10-facade-deps.png` |
-| CoR B1–B5 / C1–C3 (or "not checkable") | | | `sg-20-cor-deps.png` |
+| CoR B1–B5 / C1–C3 (expected: "not checkable: Ruby not supported") | | | `sg-20-cor-deps.png` |
 | Adapter B1 | | | `sg-30-adapter-deps.png` |
 | Adapter B2 | | | `sg-30-adapter-deps.png` |
 | Adapter B3 | | | `sg-30-adapter-deps.png` |
@@ -184,7 +185,7 @@ Screenshot: `sg-60-strategy-deps.png` (incoming and outgoing of `RecordingServic
 | Strategy C2 | | | `sg-60-strategy-deps.png` |
 | Strategy C3 | | | `sg-60-strategy-deps.png` |
 | Strategy C4 | | | `sg-60-strategy-deps.png` |
-| Observer | not checked (TypeScript) | — | — |
+| Observer | not checkable in the Core-JVM module (TypeScript) | — | — |
 | Composite | no presented example | — | — |
 | Arch A1 cycle B members | | — | `sg-70-arch-cycleB.png` |
 | Arch A2 / C2a cycle A members | | | `sg-71-arch-cycleA.png` |
@@ -195,4 +196,4 @@ Screenshot: `sg-60-strategy-deps.png` (incoming and outgoing of `RecordingServic
 | Metrics I / A / D, modules | | — | `sg-80-metrics-modules.png` |
 | Metrics I / A / D, packages | | — | `sg-81-metrics-packages.png` |
 | Metric ML | | — | `sg-82-metrics-ml.png` |
-| Metric LCOO `____________` (by hand vs SonarGraph) | | | `sg-83-metrics-lcoo.png` |
+| Metric LCOO, Java class `____________` (by hand vs SonarGraph) | | | `sg-83-metrics-lcoo.png` |
