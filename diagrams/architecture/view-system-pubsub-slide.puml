@@ -1,0 +1,203 @@
+@startuml view-system-pubsub-slide
+!include ../style.iuml
+' Alternate simplified version of view-system-pubsub.puml, for one slide. Not a separate finding:
+' view-system-pubsub.puml remains the reference diagram, and every element and arrow here comes from it.
+' Simplification: channels with the same publisher and subscriber are grouped into one element that lists
+' its channels in its body; arrows to the channels of a group are merged into one arrow, and the evidence
+' comment of a merged arrow keeps the evidence of every arrow it replaces. Every subsystem and every path
+' that bypasses pub/sub is kept.
+' Paths below are relative to the repo root. Abbreviations used in evidence comments:
+'   AA  = akka-bbb-apps/src/main/scala/org/bigbluebutton
+'   AF  = akka-bbb-fsesl/src/main/scala/org/bigbluebutton
+'   CW  = bbb-common-web/src/main/scala/org/bigbluebutton/api2
+'   SND = akka-bbb-apps/src/main/scala/org/bigbluebutton/core2/FromAkkaAppsMsgSenderActor.scala
+'   RSS = bbb-common-message/src/main/java/org/bigbluebutton/common2/redis/RedisStorageService.java
+'   MW  = bbb-graphql-middleware
+'   GA  = bbb-graphql-actions/src/index.ts
+'   SN  = bbb-shared-notes-server
+'   EA  = bbb-export-annotations
+'   RAP = record-and-playback/core/lib/recordandplayback/events_archiver.rb
+' Layout as in the full diagram: edge services left of the broker, akka-apps and akka-fsesl right of it
+' (their arrows are written right-to-left, `channel <.. process`, so that the arrow still points at the channel).
+title System communication — simplified view (full diagram: view-system-pubsub)
+
+left to right direction
+skinparam nodesep 44
+skinparam ranksep 110
+skinparam componentStyle rectangle
+skinparam component {
+  BackgroundColor white
+  BorderColor black
+}
+skinparam database {
+  BackgroundColor white
+  BorderColor black
+}
+skinparam queue {
+  BackgroundColor white
+  BorderColor black
+}
+skinparam node {
+  BackgroundColor white
+  BorderColor black
+}
+skinparam rectangle {
+  BackgroundColor white
+  BorderColor black
+}
+
+' evidence: bigbluebutton-html5/imports/ui/components/connection-manager/component.tsx:216
+component "html5 client" as HTML5
+' evidence: bbb-graphql-server/metadata/databases/databases.yaml:15
+component "Hasura (graphql-server)" as HASURA
+' evidence: MW/config/config.yml:30-35
+component "graphql-middleware" as MWC
+' evidence: GA:60
+component "graphql-actions" as GAC
+' evidence: bigbluebutton-web/build.gradle:103 (bbb-web runs bbb-common-web in the Grails process)
+component "bbb-web" as WEB
+' evidence: EA/config/settings.json:25-31
+component "export-annotations" as EAC
+' evidence: SN/config/default.yml:25-34
+component "shared-notes-server" as SNC
+' evidence: bbb-learning-dashboard/src/App.js:314
+component "learning-dashboard" as LD
+' evidence: RAP:138
+component "record-and-playback" as RAPC
+' evidence: EA/config/settings.json:24 (bbb-pads is outside the repo, bbb-pads.placeholder.sh)
+component "bbb-pads" <<external>> as PADS
+
+' evidence: bbb-common-message/src/main/scala/org/bigbluebutton/common2/redis/RedisPublisher.scala:25-27
+node "Redis" as REDIS {
+  ' evidence: GA:58
+  queue "to-third-party-redis-channel" as C_3RD
+  ' evidence: CW/SystemConfiguration.scala:13
+  queue "from-bbb-web-redis-channel" as C_FROMWEB
+  ' evidence: SN/config/default.yml:34
+  queue "from-etherpad-redis-channel" as C_ETHER
+  ' evidence: RAP:138
+  queue "bigbluebutton:from-rap" as C_RAP
+  ' evidence: RSS:95-96 (recordMeetingInfo writes the meeting:info:<id> hash)
+  rectangle "meeting:info:<id>" <<hash>> as K_INFO
+  ' evidence: AA/SystemConfiguration.scala:86
+  queue "to-akka-apps-redis-channel" as C_TOAPPS
+  ' evidence: AA/SystemConfiguration.scala:87 (from-akka-apps); SND:76 (frontend); AA/SystemConfiguration.scala:96 (chat); AA/SystemConfiguration.scala:97 (pres)
+  queue G_FROMAPPS [
+    from-akka-apps-* channels
+    ----
+    from-akka-apps-redis-channel
+    from-akka-apps-frontend-redis-channel
+    from-akka-apps-chat-redis-channel
+    from-akka-apps-pres-redis-channel
+  ]
+  ' evidence: EA/config/settings.json:30
+  queue "exportJobs" <<list>> as L_JOBS
+  ' evidence: RSS:153-167 (recordAndExpire writes recording:<id>:<msgid> hashes and the meeting:<id>:recordings list)
+  rectangle "recording:<id>:* events" <<hash>> as K_EVENTS
+  ' evidence: AA/SystemConfiguration.scala:89 (to-voice-conf); AA/SystemConfiguration.scala:90 (from-voice-conf)
+  queue G_VOICE [
+    to-/from-voice-conf channels
+    ----
+    to-voice-conf-redis-channel
+    from-voice-conf-redis-channel
+  ]
+  ' evidence: AA/SystemConfiguration.scala:92 (to-sfu); AA/SystemConfiguration.scala:93 (from-sfu)
+  queue G_SFU [
+    to-/from-sfu channels
+    ----
+    to-sfu-redis-channel
+    from-sfu-redis-channel
+  ]
+}
+
+' evidence: akka-bbb-apps/build.sbt:59 mainClass org.bigbluebutton.Boot
+component "akka-apps" as APPS
+' evidence: akka-bbb-fsesl/build.sbt:60 mainClass org.bigbluebutton.Boot
+component "akka-fsesl" as FSESL
+' evidence: akka-bbb-apps/src/universal/conf/application.conf:46-51; bbb-graphql-server/metadata/databases/databases.yaml:19
+database "PostgreSQL bbb_graphql" as PG
+' evidence: AF/SystemConfiguration.scala:15-16 (ESL host and port of the FreeSWITCH server); FreeSWITCH itself is outside the repo (freeswitch.placeholder.sh:3)
+component "FreeSWITCH" <<external>> as FS
+
+' --- left side: publish ---
+' evidence: GA:58
+GAC ..> C_3RD : publishes
+' evidence: CW/BbbWebApiGWApp.scala:371
+WEB ..> C_FROMWEB : publishes
+' evidence: CW/bus/MsgToAkkaAppsToJsonActor.scala:23; CW/bus/MessageSenderActor.scala:27
+WEB ..> C_TOAPPS : publishes
+' evidence: MW/internal/websrv/rediscli.go:187
+MWC ..> C_TOAPPS : publishes
+' evidence: GA:60
+GAC ..> C_TOAPPS : publishes
+' evidence: SN/src/redis/publisher.ts:38; SN/config/default.yml:31
+SNC ..> C_TOAPPS : publishes
+' evidence: EA/workers/notifier.js:42; EA/config/settings.json:31
+EAC ..> C_TOAPPS : publishes
+' evidence: RAP:153
+RAPC ..> C_RAP : publishes
+
+' --- left side: subscribe ---
+' evidence: CW/BbbWebApiGWApp.scala:89; CW/endpoint/redis/WebRedisSubscriberActor.scala:78
+WEB ..> G_FROMAPPS : subscribes from-akka-apps
+' evidence: MW/internal/websrv/rediscli.go:50
+MWC ..> G_FROMAPPS : subscribes from-akka-apps
+' evidence: SN/src/redis/subscriber.ts:56; SN/config/default.yml:33
+SNC ..> G_FROMAPPS : subscribes from-akka-apps
+' evidence: SN/src/redis/subscriber.ts:56; SN/config/default.yml:34
+SNC ..> C_ETHER : subscribes
+
+' --- right side ---
+' evidence: SND:78 (from-akka-apps); SND:76 (frontend); SND:86 (chat); SND:92 (pres)
+G_FROMAPPS <.. APPS : publishes
+' evidence: AA/Boot.scala:102-103; AA/endpoint/redis/AkkaAppsRedisSubscriberActor.scala:46
+C_TOAPPS <.. APPS : subscribes
+' evidence: publishes to-sfu SND:58; subscribes from-sfu AA/Boot.scala:103
+G_SFU <.. APPS : publishes, subscribes
+' evidence: publishes to-voice-conf SND:28; subscribes from-voice-conf AA/Boot.scala:103
+G_VOICE <.. APPS : publishes, subscribes
+' evidence: publishes from-voice-conf AF/freeswitch/VoiceConferenceService.scala:42; subscribes to-voice-conf AF/Boot.scala:53; AF/endpoint/redis/FSESLRedisSubscriberActor.scala:60
+G_VOICE <.. FSESL : publishes, subscribes
+
+' --- Redis used without pub/sub ---
+' evidence: AA/endpoint/redis/ExportAnnotationsActor.scala:44; RSS:131
+L_JOBS <.. APPS : RPUSH
+' evidence: EA/master.js:30-34
+EAC ..> L_JOBS : BLPOP
+' evidence: AA/endpoint/redis/RedisRecorderActor.scala:48-49; RSS:153-167
+K_EVENTS <.. APPS : writes
+' evidence: RAP:77-85
+RAPC ..> K_EVENTS : reads
+' evidence: bbb-common-web/src/main/java/org/bigbluebutton/api/MeetingService.java:636; RSS:95-96
+WEB ..> K_INFO : writes
+' evidence: RAP:56-57
+RAPC ..> K_INFO : reads
+
+' --- bypasses ---
+' evidence: bigbluebutton-html5/imports/ui/components/connection-manager/component.tsx:216
+HTML5 ..> MWC : GraphQL WebSocket
+' evidence: MW/config/config.yml:35; MW/internal/hasura/client.go:96
+MWC ..> HASURA : GraphQL WebSocket
+' evidence: bbb-graphql-server/metadata/actions.yaml:11
+HASURA ..> GAC : HTTP action
+' evidence: MW/internal/gql_actions/client.go:174
+MWC ..> GAC : HTTP
+' evidence: MW/internal/bbb_web/client.go:39,53; bigbluebutton-web/grails-app/controllers/org/bigbluebutton/web/controllers/ConnectionController.groovy:63
+MWC ..> WEB : HTTP auth hook
+' evidence: bbb-learning-dashboard/src/App.js:314 reads the file written by bbb-common-web/src/main/java/org/bigbluebutton/api/LearningDashboardService.java:39,43
+LD ..> WEB : JSON file
+' evidence: EA/workers/notifier.js:53,63
+EAC ..> WEB : HTTP upload
+' evidence: SN/src/redis/service/uploadPresentation.ts:22,32
+SNC ..> WEB : HTTP upload
+' evidence: EA/workers/collector.js:155,162
+EAC ..> PADS : HTTP
+' evidence: MW/internal/akka_apps/client.go:39,48; AA/ApiService.scala:130
+MWC ..> APPS : HTTP userInfo
+' evidence: AA/core/db/DatabaseConnection.scala:18; AA/core/db/MeetingDAO.scala:107
+APPS ..> PG : SQL writes
+' evidence: bbb-graphql-server/metadata/databases/databases.yaml:19; bbb-graphql-server/bbb_schema.sql:1121
+HASURA ..> PG : SQL reads
+' evidence: AF/Boot.scala:9; akka-bbb-fsesl/src/main/java/org/bigbluebutton/freeswitch/voice/freeswitch/ConnectionManager.java:34
+FSESL ..> FS : ESL TCP
+@enduml
