@@ -1,0 +1,71 @@
+@startuml composite-rejected-Frame
+!include ../style.iuml
+' Rejected Composite candidate: Frame (bbb-export-annotations). Children are annotation JSON, not Shape.
+' Row: findings/composite.md, Rejected Candidates, `Frame`.
+' Every element and relationship is cited from source. Paths are relative to the repo root:
+'   SH = bbb-export-annotations/shapes
+'   PR = bbb-export-annotations/workers/process.js
+' Relationship kinds are decided from the code: a field of the other type is an association;
+' a call, import or local variable is a dependency (dashed).
+title Rejected Composite candidate — Frame (bbb-export-annotations)
+
+' --- Component candidate ---
+' evidence: SH/Shape.js:17 class declaration; draw SH/Shape.js:579
+class Shape {
+  + draw() : Promise<G>
+}
+
+' evidence: SH/Geo.js:9 class declaration
+class Geo
+
+' --- Leaf ---
+' evidence: SH/Rectangle.js:10 class declaration; draw SH/Rectangle.js:19
+class Rectangle {
+  + draw() : Promise<G>
+}
+
+' --- Composite candidate ---
+' evidence: SH/Frame.js:12 class declaration; children SH/Frame.js:21 (frame.children, annotation JSON from PR:265); draw SH/Frame.js:29
+class Frame {
+  + children : Object[*]
+  + draw() : Promise<G>
+}
+
+' --- Dispatcher ---
+' evidence: PR:192 export async function overlayAnnotation(svg, annotation); switch (annotation.type) PR:194
+class "process" as Process <<module>> {
+  + overlayAnnotation(..., annotation : Object) : Promise<void>
+}
+
+' evidence: SH/geoFactory.js:27 export function createGeoObject(annotations); switch (annotations.props?.geo) SH/geoFactory.js:28
+class geoFactory <<module>> {
+  + createGeoObject(annotations : Object) : Geo
+}
+
+' --- Inheritance ---
+' evidence: SH/Frame.js:12 (extends Shape)
+Shape <|-- Frame
+' evidence: SH/Geo.js:9 (extends Shape)
+Shape <|-- Geo
+' evidence: SH/Rectangle.js:10 (extends Geo)
+Geo <|-- Rectangle
+
+' --- Type switch picks the shape class ---
+' evidence: PR:216-217 case 'frame' -> overlayFrame; PR:165 new Frame(annotation); import PR:21
+' kind: dependency, local variable frameShape (PR:165)
+Process ..> Frame : <<create>> [type = frame]
+' evidence: PR:197-199 case 'geo' -> overlayGeo; PR:73 createGeoObject(annotation); import PR:20
+' kind: dependency, static call
+Process ..> geoFactory : createGeoObject() [type = geo]
+' evidence: SH/geoFactory.js:29-30 case 'rectangle': return new Rectangle(annotations); import SH/geoFactory.js:2
+' kind: dependency, return value
+geoFactory ..> Rectangle : <<create>> [geo = rectangle]
+' evidence: PR:74 geo.draw(); PR:166 frameShape.draw()
+' kind: dependency, local variables geo (PR:73) and frameShape (PR:165)
+Process ..> Shape : draw()
+
+' --- Frame forwards children back to the dispatcher ---
+' evidence: SH/Frame.js:4 import {overlayAnnotation}; SH/Frame.js:83-85 children.forEach -> overlayAnnotation(clipGroup, child)
+' kind: dependency, imported function call
+Frame ..> Process : overlayAnnotation()
+@enduml
