@@ -19,7 +19,7 @@ title System communication — Redis pub/sub and the paths that bypass it
 
 left to right direction
 skinparam nodesep 44
-skinparam ranksep 110
+skinparam ranksep 200
 skinparam componentStyle rectangle
 skinparam component {
   BackgroundColor white
@@ -42,12 +42,14 @@ skinparam rectangle {
   BorderColor black
 }
 
+' evidence: bbb-graphql-server/metadata/databases/databases.yaml:15
+component "Hasura (graphql-server)" as HASURA
 ' evidence: bigbluebutton-html5/imports/ui/components/connection-manager/component.tsx:216
 component "html5 client" as HTML5
 ' evidence: bbb-learning-dashboard/src/App.js:314
 component "learning-dashboard" as LD
-' evidence: bbb-graphql-server/metadata/databases/databases.yaml:15
-component "Hasura (graphql-server)" as HASURA
+' evidence: EA/config/settings.json:25-31
+component "export-annotations" as EAC
 ' evidence: MW/config/config.yml:30-35
 component "graphql-middleware" as MWC
 ' evidence: GA:60
@@ -56,8 +58,6 @@ component "graphql-actions" as GAC
 component "bbb-web" as WEB
 ' evidence: SN/config/default.yml:25-34
 component "shared-notes-server" as SNC
-' evidence: EA/config/settings.json:25-31
-component "export-annotations" as EAC
 ' evidence: RAP:138
 component "record-and-playback" as RAPC
 ' evidence: EA/config/settings.json:24 (bbb-pads is outside the repo, bbb-pads.placeholder.sh)
@@ -67,10 +67,6 @@ component "bbb-pads" <<external>> as PADS
 node "Redis" as REDIS {
   ' evidence: GA:58
   queue "to-third-party-redis-channel" as C_3RD
-  ' evidence: CW/SystemConfiguration.scala:13
-  queue "from-bbb-web-redis-channel" as C_FROMWEB
-  ' evidence: SN/config/default.yml:34
-  queue "from-etherpad-redis-channel" as C_ETHER
   ' evidence: AA/SystemConfiguration.scala:86
   queue "to-akka-apps-redis-channel" as C_TOAPPS
   ' evidence: AA/SystemConfiguration.scala:87
@@ -79,8 +75,20 @@ node "Redis" as REDIS {
   queue "from-akka-apps-frontend-redis-channel" as C_FRONT
   ' evidence: AA/SystemConfiguration.scala:96
   queue "from-akka-apps-chat-redis-channel" as C_CHAT
+  ' evidence: RSS:153-167 (recordAndExpire writes recording:<id>:<msgid> hashes and the meeting:<id>:recordings list)
+  rectangle "recording:<id>:* events" <<hash>> as K_EVENTS
+  ' evidence: CW/SystemConfiguration.scala:13
+  queue "from-bbb-web-redis-channel" as C_FROMWEB
+  ' evidence: RSS:95-96 (recordMeetingInfo writes the meeting:info:<id> hash)
+  rectangle "meeting:info:<id>" <<hash>> as K_INFO
   ' evidence: AA/SystemConfiguration.scala:97
   queue "from-akka-apps-pres-redis-channel" as C_PRES
+  ' evidence: SN/config/default.yml:34
+  queue "from-etherpad-redis-channel" as C_ETHER
+  ' evidence: EA/config/settings.json:30
+  queue "exportJobs" <<list>> as L_JOBS
+  ' evidence: RAP:138
+  queue "bigbluebutton:from-rap" as C_RAP
   ' evidence: AA/SystemConfiguration.scala:92
   queue "to-sfu-redis-channel" as C_TOSFU
   ' evidence: AA/SystemConfiguration.scala:93
@@ -89,30 +97,20 @@ node "Redis" as REDIS {
   queue "to-voice-conf-redis-channel" as C_TOVOICE
   ' evidence: AA/SystemConfiguration.scala:90
   queue "from-voice-conf-redis-channel" as C_FROMVOICE
-  ' evidence: EA/config/settings.json:30
-  queue "exportJobs" <<list>> as L_JOBS
-  ' evidence: RSS:95-96 (recordMeetingInfo writes the meeting:info:<id> hash)
-  rectangle "meeting:info:<id>" <<hash>> as K_INFO
-  ' evidence: RSS:153-167 (recordAndExpire writes recording:<id>:<msgid> hashes and the meeting:<id>:recordings list)
-  rectangle "recording:<id>:* events" <<hash>> as K_EVENTS
-  ' evidence: RAP:138
-  queue "bigbluebutton:from-rap" as C_RAP
 }
 
-' evidence: akka-bbb-apps/build.sbt:59 mainClass org.bigbluebutton.Boot
-component "akka-apps" as APPS
 ' evidence: akka-bbb-fsesl/build.sbt:60 mainClass org.bigbluebutton.Boot
 component "akka-fsesl" as FSESL
-' evidence: akka-bbb-apps/src/universal/conf/application.conf:46-51; bbb-graphql-server/metadata/databases/databases.yaml:19
-database "PostgreSQL bbb_graphql" as PG
 ' evidence: AF/SystemConfiguration.scala:15-16 (ESL host and port of the FreeSWITCH server); FreeSWITCH itself is outside the repo (freeswitch.placeholder.sh:3)
 component "FreeSWITCH" <<external>> as FS
+' evidence: akka-bbb-apps/src/universal/conf/application.conf:46-51; bbb-graphql-server/metadata/databases/databases.yaml:19
+database "PostgreSQL bbb_graphql" as PG
+' evidence: akka-bbb-apps/build.sbt:59 mainClass org.bigbluebutton.Boot
+component "akka-apps" as APPS
 
 ' --- left side: publish ---
-' evidence: GA:58
-GAC ..> C_3RD : publishes
-' evidence: CW/BbbWebApiGWApp.scala:371
-WEB ..> C_FROMWEB : publishes
+' evidence: EA/workers/notifier.js:42; EA/config/settings.json:31
+EAC ..> C_TOAPPS : publishes
 ' evidence: CW/bus/MsgToAkkaAppsToJsonActor.scala:23; CW/bus/MessageSenderActor.scala:27
 WEB ..> C_TOAPPS : publishes
 ' evidence: MW/internal/websrv/rediscli.go:187
@@ -121,26 +119,26 @@ MWC ..> C_TOAPPS : publishes
 GAC ..> C_TOAPPS : publishes
 ' evidence: SN/src/redis/publisher.ts:38; SN/config/default.yml:31
 SNC ..> C_TOAPPS : publishes
-' evidence: EA/workers/notifier.js:42; EA/config/settings.json:31
-EAC ..> C_TOAPPS : publishes
+' evidence: GA:58
+GAC ..> C_3RD : publishes
 ' evidence: RAP:153
 RAPC ..> C_RAP : publishes
+' evidence: CW/BbbWebApiGWApp.scala:371
+WEB ..> C_FROMWEB : publishes
 
 ' --- left side: subscribe ---
+' evidence: SN/src/redis/subscriber.ts:56; SN/config/default.yml:33
+SNC ..> C_FROMAPPS : subscribes
 ' evidence: CW/BbbWebApiGWApp.scala:89; CW/endpoint/redis/WebRedisSubscriberActor.scala:78
 WEB ..> C_FROMAPPS : subscribes
 ' evidence: MW/internal/websrv/rediscli.go:50
 MWC ..> C_FROMAPPS : subscribes
-' evidence: SN/src/redis/subscriber.ts:56; SN/config/default.yml:33
-SNC ..> C_FROMAPPS : subscribes
 ' evidence: SN/src/redis/subscriber.ts:56; SN/config/default.yml:34
 SNC ..> C_ETHER : subscribes
 
 ' --- right side: publish ---
 ' evidence: SND:78
 C_FROMAPPS <.. APPS : publishes
-' evidence: SND:76
-C_FRONT <.. APPS : publishes
 ' evidence: SND:86
 C_CHAT <.. APPS : publishes
 ' evidence: SND:92
@@ -151,16 +149,8 @@ C_TOSFU <.. APPS : publishes
 C_TOVOICE <.. APPS : publishes
 ' evidence: AF/freeswitch/VoiceConferenceService.scala:42
 C_FROMVOICE <.. FSESL : publishes
-
-' --- right side: subscribe ---
-' evidence: AA/Boot.scala:102-103; AA/endpoint/redis/AkkaAppsRedisSubscriberActor.scala:46
-C_TOAPPS <.. APPS : subscribes
-' evidence: AA/Boot.scala:103
-C_FROMSFU <.. APPS : subscribes
-' evidence: AA/Boot.scala:103
-C_FROMVOICE <.. APPS : subscribes
-' evidence: AF/Boot.scala:53; AF/endpoint/redis/FSESLRedisSubscriberActor.scala:60
-C_TOVOICE <.. FSESL : subscribes
+' evidence: SND:76
+C_FRONT <.. APPS : publishes
 
 ' --- Redis used without pub/sub ---
 ' evidence: AA/endpoint/redis/ExportAnnotationsActor.scala:44; RSS:131
@@ -203,4 +193,14 @@ APPS ..> PG : SQL writes
 HASURA ..> PG : SQL reads
 ' evidence: AF/Boot.scala:9; akka-bbb-fsesl/src/main/java/org/bigbluebutton/freeswitch/voice/freeswitch/ConnectionManager.java:34
 FSESL ..> FS : ESL TCP
+
+' --- right side: subscribe ---
+' evidence: AA/Boot.scala:102-103; AA/endpoint/redis/AkkaAppsRedisSubscriberActor.scala:46
+C_TOAPPS <.. APPS : subscribes
+' evidence: AA/Boot.scala:103
+C_FROMSFU <.. APPS : subscribes
+' evidence: AA/Boot.scala:103
+C_FROMVOICE <.. APPS : subscribes
+' evidence: AF/Boot.scala:53; AF/endpoint/redis/FSESLRedisSubscriberActor.scala:60
+C_TOVOICE <.. FSESL : subscribes
 @enduml

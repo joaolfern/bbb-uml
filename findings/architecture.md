@@ -2,10 +2,7 @@
 
 Part of the BigBlueButton reverse-engineering study. Summary and status: [REVERSE_ENGINEERING_LOG.md](../REVERSE_ENGINEERING_LOG.md). Skill: [`.claude/skills/analyze-architecture-style/SKILL.md`](../.claude/skills/analyze-architecture-style/SKILL.md).
 
-Analyzed 2026-10-26 in the main session (no subagents). Both scopes. Diagrams:
-- [view-system-pubsub.puml](../diagrams/architecture/view-system-pubsub.puml) (system level, reference diagram)
-  - [view-system-pubsub-slide.puml](../diagrams/architecture/view-system-pubsub-slide.puml): alternate simplified version for slides. It groups the channels that share a publisher and a subscriber; it is not a separate finding.
-- [view-module-layers.puml](../diagrams/architecture/view-module-layers.puml) (module level)
+Analyzed 2026-10-26 in the main session (no subagents). Both scopes. Diagrams: [view-system-pubsub.puml](../diagrams/architecture/view-system-pubsub.puml) (system level), [view-module-layers.puml](../diagrams/architecture/view-module-layers.puml) (module level).
 
 ## Summary
 
