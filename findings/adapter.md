@@ -8,7 +8,7 @@ Search mode: **targeted** (2026-10-20). The user asked for one confirmed example
 **`OutMessageGatewayImp`** (akka-bbb-apps) — chosen as the presented example on 2026-10-20 (the targeted search asked for one confirmed example to present). Finding row: see `Presented = yes` below. Diagram: [adapter-OutMessageGatewayImp.puml](../diagrams/design-patterns/adapter-OutMessageGatewayImp.puml). Snippet: [snippets/adapter-OutMessageGatewayImp.md](snippets/adapter-OutMessageGatewayImp.md).
 
 ### SonarGraph checklist (for the user's manual run)
-Status: checklist prepared 2026-10-20; SonarGraph graphs of `OutMessageGateway.scala` and `OutMessageGatewayImp.scala` provided by the user and recorded 2026-10-27 (section E).
+Status: checklist prepared 2026-10-20; SonarGraph graphs of `OutMessageGateway.scala` and `OutMessageGatewayImp.scala` provided by the user and recorded 2026-10-27 (section E). Dependency tables of `OutMessageGateway.scala`, `OutMessageGatewayImp.scala` and `OutEventBus2.scala` (files `03`–`05`) added to section E on 2026-10-28 from the [SonarGraph audit](audit-sonargraph-adapter.md).
 
 **A. Elements to locate**
 
@@ -53,22 +53,29 @@ Status: checklist prepared 2026-10-20; SonarGraph graphs of `OutMessageGateway.s
 | D4 | `RunningMeeting` → `OutMessageGateway` | Forwards the Target to `OutMsgRouter`; does not call it | `akka-bbb-apps/src/main/scala/org/bigbluebutton/core/running/RunningMeeting.scala:19`, `:79` |
 | D5 | Test code: `OutMsgGWSeq` → `OutMessageGateway` (implements); `BigBlueButtonActorTestsSpec` → `OutEventBus2` | A test double of the Target (supports the claim that clients depend on the Target only); exclude test sources if the check is run on main code | `akka-bbb-apps/src/test/scala/org/bigbluebutton/core/OutMsgGWSeq.scala:4`; `akka-bbb-apps/src/test/scala/org/bigbluebutton/core/BigBlueButtonActorTestsSpec.scala:26` |
 
-**E. Results** (user's SonarGraph run, provided 2026-10-27: graph of `OutMessageGateway.scala` and graph of `OutMessageGatewayImp.scala`)
+**E. Results** (user's SonarGraph run, provided 2026-10-27: graph of `OutMessageGateway.scala`, graph of `OutMessageGatewayImp.scala`, and the incoming and outgoing dependency tables of `OutMessageGateway.scala`, `OutMessageGatewayImp.scala` and `OutEventBus2.scala`, all complete)
 
-Evidence files: [sonargraph/2026-10-27/patterns/adapter-OutMessageGatewayImp/](../sonargraph/2026-10-27/patterns/adapter-OutMessageGatewayImp/manifest.md): `01-graph-in-OutMessageGateway.png`, `02-graph-out-OutMessageGatewayImp.png`. SonarGraph counts per file, so `BbbOutMessage` (declared in `OutEventBus2.scala`) shows up as the `OutEventBus2.scala` edge.
+Evidence files: [sonargraph/2026-10-27/patterns/adapter-OutMessageGatewayImp/](../sonargraph/2026-10-27/patterns/adapter-OutMessageGatewayImp/manifest.md): `01-graph-in-OutMessageGateway.png`, `02-graph-out-OutMessageGatewayImp.png`, `03-deps-in-out-OutMessageGateway.png` (`.tsv`), `04-deps-in-out-OutMessageGatewayImp.png` (`.tsv`), `05-deps-in-out-OutEventBus2.png` (`.tsv`; shows both panes). Tables `03`–`05` were added on 2026-10-28 from the [SonarGraph audit](audit-sonargraph-adapter.md). SonarGraph counts per file, so `BbbOutMessage` (declared in `OutEventBus2.scala`) shows up as the `OutEventBus2.scala` edge.
 
 | # | Observed | Outcome |
 |---|---|---|
-| B1 | `01`: `OutMsgRouter`, `BigBlueButtonActor`, `GraphqlConnectionsActor`, `LearningDashboardActor` → `OutMessageGateway` | convergent |
-| B2 | `01`: `OutMessageGatewayImp` → `OutMessageGateway`; `02`: same edge from the adapter side | convergent |
-| B3, B4 | `02`: `OutMessageGatewayImp` → `OutEventBus2.scala` (which also declares `BbbOutMessage`) | convergent |
-| B5 | `02`: `OutMessageGatewayImp` → `SystemConfiguration.scala` | convergent |
-| B7 (`Boot` → adapter) | `02`: the only incoming file of `OutMessageGatewayImp.scala` is `Boot.scala` | convergent |
-| C1 | `02`: no client → `OutMessageGatewayImp`; all clients point to the Target (`01`), none to the adapter | convergent |
-| C3 | `01`, `02`: no edge from `OutEventBus2.scala` to `OutMessageGateway` or `OutMessageGatewayImp` | convergent |
-| C4 | `01`: `OutMessageGateway` → `CoreMsgs.scala` only; nothing in `core.bus` | convergent |
-| D3, D4 | `01`: 6 incoming files: the 4 clients, the adapter and the forwarder `RunningMeeting` | expected exception |
-| B6, B7 (`Boot` → `OutEventBus2`), C2, D1, D2 | no screenshot of `OutEventBus2.scala`'s edges | not checked |
+| B1 | `01`, `03`: `OutMsgRouter`, `BigBlueButtonActor`, `GraphqlConnectionsActor`, `LearningDashboardActor` → `OutMessageGateway` | convergent |
+| B2 | `03` Incoming, `04` Outgoing: `OutMessageGatewayImp` → `OutMessageGateway`, `Implements 1` (the graphs `01`, `02` show the edge but not its kind) | convergent |
+| B3, B4 | `02`, `04`: `OutMessageGatewayImp` → `OutEventBus2.scala` (`Aggregated 10`; the file also declares `BbbOutMessage`) | convergent |
+| B5 | `02`, `04`: `OutMessageGatewayImp` → `SystemConfiguration.scala` (`Aggregated 2`). `org.bigbluebutton.SystemConfiguration` also exists with the same FQN in `akka-bbb-fsesl/src/main/scala/org/bigbluebutton/SystemConfiguration.scala`; the row shows no path, so which copy it resolves to cannot be read | convergent |
+| B6 | `05` Outgoing: `OutEventBus2` → `EventBus` (`Implements 1`), `LookupClassification` (`Aggregated 6`), both External [Java] | convergent |
+| B7 | `04` Incoming: `Boot` → `OutMessageGatewayImp` (`Aggregated 5`); `05` Incoming: `Boot` → `OutEventBus2` (`Aggregated 11`) | convergent |
+| C1 | `04` Incoming (complete): the only incoming file of `OutMessageGatewayImp.scala` is `Boot.scala`; all clients point to the Target (`01`, `03`), none to the adapter | convergent |
+| C2 | `05` Incoming (complete): only `Boot.scala` and `OutMessageGatewayImp.scala` reach `OutEventBus2.scala`; no client | convergent |
+| C3 | `03`, `04` Incoming (complete): no `OutEventBus2.scala` row; `05` Outgoing: only Core-JVM target is `CoreMsgs.scala` | convergent |
+| C4 | `01`, `03` Outgoing (complete): `OutMessageGateway` → `CoreMsgs.scala` only; nothing in `core.bus` | convergent |
+| D1 | `05` Incoming: `Boot` → `OutEventBus2` (`Aggregated 11`; does not separate creation at `akka-bbb-apps/src/main/scala/org/bigbluebutton/Boot.scala:27` from the `subscribe` calls at `:48`, `:80-82`, `:84`, `:87`) | expected exception |
+| D3, D4 | `01`, `03`: 6 incoming files: the 4 clients, the adapter and the forwarder `RunningMeeting` | expected exception |
+| unlisted | `01`, `03`: `OutMessageGateway` → `CoreMsgs.scala` (`Aggregated 2`) | unlisted, no effect: parameter type `BbbCommonEnvCoreMsg` of `send` / `record` (`akka-bbb-apps/src/main/scala/org/bigbluebutton/core/OutMessageGateway.scala:3`, `:7`, `:9`) |
+| unlisted | `04`: `OutMessageGatewayImp` → `CoreMsgs.scala` (`Aggregated 2`) | unlisted, no effect: same parameter type (`akka-bbb-apps/src/main/scala/org/bigbluebutton/core/OutMessageGatewayImp.scala:4`, `:19`, `:23`) |
+| unlisted | `05`: `OutEventBus2` → `CoreMsgs.scala` (`Aggregated 12`) | unlisted, no effect: payload type of `BbbOutMessage` (`akka-bbb-apps/src/main/scala/org/bigbluebutton/core/bus/OutEventBus2.scala:5`, `:7`) |
+| unlisted | `02`: self-loop on `OutMessageGatewayImp.scala` | unlisted, no effect: the companion `object`'s `apply` creates the class in the same file (`akka-bbb-apps/src/main/scala/org/bigbluebutton/core/OutMessageGatewayImp.scala:7-11`) |
+| D2 | no screenshot of `BigBlueButtonActor.scala`'s outgoing edges (`05` shows only that it does not reach `OutEventBus2.scala`) | not checked |
 | D5 | test sources not loaded in Core-JVM | not checked |
 
 **Verdict and confidence unchanged: Adapter, confirmed.**

@@ -2,7 +2,7 @@
 
 - Date: 2026-10-28 (fresh session, not the one that wrote the manifest).
 - Input folder: [sonargraph/2026-10-27/patterns/adapter-OutMessageGatewayImp/](../sonargraph/2026-10-27/patterns/adapter-OutMessageGatewayImp/manifest.md)
-- Files read: `01-graph-in-OutMessageGateway.png`, `02-graph-out-OutMessageGatewayImp.png`, `03-deps-in-out-OutMessageGateway.png`, `04-deps-in-out-OutMessageGatewayImp.png`, `05-deps-in-OutEventBus2.png`, `manifest.md`; [adapter.md](adapter.md) (checklist A–D, section E); [sonargraph-session-2026-10-27.md](sonargraph-session-2026-10-27.md) (§2.3, §5 row); [adapter-OutMessageGatewayImp.puml](../diagrams/design-patterns/adapter-OutMessageGatewayImp.puml); [sonargraph/README.md](../sonargraph/README.md); [sonargraph/2026-10-27/session.md](../sonargraph/2026-10-27/session.md); CLAUDE.md diagram rules; [detect-adapter](../.claude/skills/detect-adapter/SKILL.md) (roles); source files `OutMessageGateway.scala`, `OutMessageGatewayImp.scala`, `OutEventBus2.scala`, `Boot.scala`, `RunningMeeting.scala`, `SystemConfiguration.scala`.
+- Files read: `01-graph-in-OutMessageGateway.png`, `02-graph-out-OutMessageGatewayImp.png`, `03-deps-in-out-OutMessageGateway.png`, `04-deps-in-out-OutMessageGatewayImp.png`, `05-deps-in-out-OutEventBus2.png`, `manifest.md`; [adapter.md](adapter.md) (checklist A–D, section E); [sonargraph-session-2026-10-27.md](sonargraph-session-2026-10-27.md) (§2.3, §5 row); [adapter-OutMessageGatewayImp.puml](../diagrams/design-patterns/adapter-OutMessageGatewayImp.puml); [sonargraph/README.md](../sonargraph/README.md); [sonargraph/2026-10-27/session.md](../sonargraph/2026-10-27/session.md); CLAUDE.md diagram rules; [detect-adapter](../.claude/skills/detect-adapter/SKILL.md) (roles); source files `OutMessageGateway.scala`, `OutMessageGatewayImp.scala`, `OutEventBus2.scala`, `Boot.scala`, `RunningMeeting.scala`, `SystemConfiguration.scala`.
 - Transcription: 3 blind subagents, one per table, given only the image path (dispatch prompts: `prompts/2026-10-28_08-48-46/agents/2026-10-28_08-48-46_dispatch-transcribe-*.md`; this input had no hook-written `prompts/<stamp>/prompt.md`, so the folder holds `agents/` only). Each `.tsv` keeps a `pane` column; for Incoming rows the `to_scope` column holds the pane's "From scope" value (all `Core-JVM`). All rows were checked against the images in this session.
 - Unlisted-edge rule: the project copy of the skill (`.claude/skills/audit-sonargraph/SKILL.md`): an edge in no checklist item is divergent only if it contradicts the pattern, otherwise `unlisted, no effect`.
 
@@ -16,8 +16,8 @@ Note: the manifest, section E, session plan §5 and `session.md` ("2 screenshots
 | `03-deps-in-out-OutMessageGateway.tsv` | Outgoing | 2 | 2 | yes |
 | `04-deps-in-out-OutMessageGatewayImp.tsv` | Incoming | 1 | 1 | yes |
 | `04-deps-in-out-OutMessageGatewayImp.tsv` | Outgoing | 7 | 7 | yes |
-| `05-deps-in-OutEventBus2.tsv` | Incoming | 2 | 2 | yes |
-| `05-deps-in-OutEventBus2.tsv` | Outgoing | 19 | 19 | yes |
+| `05-deps-in-out-OutEventBus2.tsv` | Incoming | 2 | 2 | yes |
+| `05-deps-in-out-OutEventBus2.tsv` | Outgoing | 19 | 19 | yes |
 
 Core-JVM rows:
 - `03` Incoming: `BigBlueButtonActor` (Aggregated 6), `GraphqlConnectionsActor` (Aggregated 6), `LearningDashboardActor` (Aggregated 5), `OutMessageGatewayImp` (**Implements** 1), `OutMsgRouter` (Aggregated 5), `RunningMeeting` (Aggregated 3). Outgoing: `CoreMsgs.scala` (Aggregated 2); external: `ScalaSignature`.
@@ -96,6 +96,6 @@ Diagram: 3 confirmed, 8 kind-not-shown, 1 not-verifiable, 1 out-of-scope, 0 miss
 4. **Section E (`adapter.md`):** add `03`–`05` to "Evidence files" and to the run description. Replace the "B6, B7 (`Boot` → `OutEventBus2`), C2, D1, D2 not checked" row with B6 / B7 / C2 convergent, D1 expected exception, D2 not checked. Add the unlisted rows. Optionally note the `SystemConfiguration` FQN homonym against B5. Update the checklist "Status" line.
 5. **Session plan §5:** Adapter row → 11 / 0 / 0 / 3 / 2. Notes: B7 fully checked via `05`; drop "B7 partially checked".
 6. **`sonargraph/2026-10-27/session.md`:** adapter Contents → "5 screenshots, 3 transcribed tables".
-7. **File names:** either rename `05-deps-in-OutEventBus2.png` / `.tsv` to `05-deps-in-out-OutEventBus2.*`, or add `deps-in-out` to the README view vocabulary (and the `pane` column to the `.tsv` format). The same decision is open from the Factory Method audit.
+7. **File names:** either rename `05-deps-in-OutEventBus2.png` / `.tsv` to `05-deps-in-out-OutEventBus2.*`, or add `deps-in-out` to the README view vocabulary (and the `pane` column to the `.tsv` format). The same decision is open from the Factory Method audit. Done 2026-10-28: both, the files renamed with `git mv` and `deps-in-out` added to the README.
 8. **Log:** update the Adapter line of the Patterns Summary (B6, C2 now convergent; D1 expected exception) and mark Next Steps item 8's optional `OutEventBus2.scala` request as done.
 9. **Diagram:** no change required (0 missing, 0 kind-mismatch, 0 should-draw). The one not-verifiable arrow (`OutEventBus2 ..> BbbOutMessage`, same file) could only be checked from the Internal pane of `05`; this is optional.

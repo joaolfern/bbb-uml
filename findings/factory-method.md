@@ -10,7 +10,7 @@ Second pass (2026-10-21, user request): look for a presentable example in the **
 **`ValidationService`** (bbb-common-web) — chosen as the presented example on 2026-10-21 (the targeted search asked for one confirmed example to present). Finding row: see `Presented = yes` below. Diagram: [factory-method-ValidationService.puml](../diagrams/design-patterns/factory-method-ValidationService.puml). Snippet: [snippets/factory-method-ValidationService.md](snippets/factory-method-ValidationService.md). Kept as presented after the 2026-10-21 GoF-form search found no presentable GoF-form example (see Screening Candidates, second pass); it is the parameterized variant, so the slide shows one Creator without ConcreteCreator subclasses. The best GoF-form alternative is the `AbstractOutboundPipelineFactory` finding below, which lacks production use and project ownership.
 
 ### SonarGraph checklist (for the user's manual run)
-Status: checklist prepared 2026-10-21; SonarGraph graph of `ValidationService.java` (all edges and "New" filter) provided by the user and recorded 2026-10-27 (section E). One unlisted incoming edge (`GetChecksumValidator`) re-checked in source.
+Status: checklist prepared 2026-10-21; SonarGraph graph of `ValidationService.java` (all edges and "New" filter) provided by the user and recorded 2026-10-27 (section E). Dependency tables of `ValidationService.java`, `Request.java`, `RequestWithChecksum.java` and `RequestWithSession.java` (files `03`–`07`) added to section E on 2026-10-28 from the [SonarGraph audit](audit-sonargraph-factory-method.md). Unlisted incoming edges (`GetChecksumValidator`, `BbbWebApiGWApp`) re-checked in source: no effect.
 
 **A. Elements to locate**
 
@@ -52,28 +52,35 @@ Status: checklist prepared 2026-10-21; SonarGraph graph of `ValidationService.ja
 | D4 | Spring `resources.xml` → `ValidationService` | The DI container creates the Creator, not the products | `bigbluebutton-web/grails-app/conf/spring/resources.xml:180` |
 | D5 | `ValidationService` → `api.model.request.*` as a wildcard import | Needed to name the concrete products inside the factory method | `bbb-common-web/src/main/java/org/bigbluebutton/api/service/ValidationService.java:3` |
 
-**E. Results** (user's SonarGraph run, provided 2026-10-27: graph of `ValidationService.java`, all edges and with the "New" filter)
+**E. Results** (user's SonarGraph run, provided 2026-10-27: graph of `ValidationService.java`, all edges and with the "New" filter; dependency tables of `ValidationService.java` (outgoing, incoming) and of `Request.java`, `RequestWithChecksum.java`, `RequestWithSession.java` (incoming and outgoing), all complete)
 
-Evidence files: [sonargraph/2026-10-27/patterns/factory-method-ValidationService/](../sonargraph/2026-10-27/patterns/factory-method-ValidationService/manifest.md): `01-graph-ValidationService.png`, `02-graph-new-ValidationService.png`.
+Evidence files: [sonargraph/2026-10-27/patterns/factory-method-ValidationService/](../sonargraph/2026-10-27/patterns/factory-method-ValidationService/manifest.md): `01-graph-ValidationService.png`, `02-graph-new-ValidationService.png`, `03-deps-out-ValidationService-1.png`, `-2.png` (`.tsv`), `04-deps-in-ValidationService.png` (`.tsv`), `05-deps-in-out-Request.png` (`.tsv`), `06-deps-in-out-RequestWithChecksum.png` (`.tsv`), `07-deps-in-out-RequestWithSession.png` (`.tsv`). Tables `03`–`07` were added on 2026-10-28 from the [SonarGraph audit](audit-sonargraph-factory-method.md).
 
 | # | Observed | Outcome |
 |---|---|---|
-| B1 | `01`: `ApiController.groovy` → `ValidationService` | convergent |
-| B2 | `01`: `ValidationService` → `Request.java` | convergent |
-| B3 | `01`, `02` ("New" filter): `ValidationService` creates the 14 concrete products (`CreateMeeting`, `EndMeeting`, `Feedback`, `GetJoinUrl`, `GuestWait`, `InsertDocument`, `JoinMeeting`, `LearningDashboard`, `MeetingInfo`, `MeetingRunning`, `SendChatMessage`, `SignOut`, `SimpleRequest`, `Stuns`) | convergent |
-| D2 | `01`, `02`: `ValidationService` → `GetChecksum` (created, the only non-product in the "New" view) | expected exception |
-| D3 | `01`: `ServiceUtils` → `ValidationService` | expected exception |
-| unlisted | `01`: `GetChecksumValidator` → `ValidationService` | divergent (not in the checklist); does not contradict the finding, see below |
-| unlisted | `01`: `BbbWebApiGWApp.scala` → `ValidationService` | divergent (not in the checklist); does not contradict the finding, see below |
-| unlisted (outgoing) | `01`: `ValidationService` → `ChecksumValidationGroup`, `ParamsUtil` | not a checklist item: validation group passed to Bean Validation (`bbb-common-web/src/main/java/org/bigbluebutton/api/service/ValidationService.java:146`) and parameter sanitizing (`:189`, `:193`) |
-| B4, B5, C1, C2, C3, D1 | no screenshot of the products' incoming edges or of `ApiController`'s outgoing edges | not checked |
+| B1 | `01`, `04`: `ApiController.groovy` → `ValidationService` (`Aggregated 20`) | convergent |
+| B2 | `01`, `03`, `05`: `ValidationService` → `Request.java` (`Aggregated 7`) | convergent |
+| B3 | `01`, `03`, `02` ("New" filter): `ValidationService` creates the 14 concrete products (`CreateMeeting`, `EndMeeting`, `Feedback`, `GetJoinUrl`, `GuestWait`, `InsertDocument`, `JoinMeeting`, `LearningDashboard`, `MeetingInfo`, `MeetingRunning`, `SendChatMessage`, `SignOut`, `SimpleRequest`, `Stuns`) | convergent |
+| B4 | `05`, `06`, `07`: `RequestWithChecksum`, `RequestWithSession` → `Request` (`Implements 1`); 8 products → `RequestWithChecksum` and 6 → `RequestWithSession` (`Aggregated 2` each: the `Extends` kind is hidden; it is in code, e.g. `bbb-common-web/src/main/java/org/bigbluebutton/api/model/request/CreateMeeting.java:13`) | partially checked |
+| B5 | `05` Incoming: `ContentTypeValidator` → `Request` (`Aggregated 4`) | convergent |
+| C1 | `05`, `06`, `07` Incoming: only `ContentTypeValidator`, `ValidationService` and the two abstract products reach `Request`; only concrete products reach the abstract products; no `ApiController`. The incoming edges of the 14 concrete products and of `RequestParameters` are not shown | partially checked |
+| C3 | `04` Incoming (complete, 4 rows): `ApiController`, `BbbWebApiGWApp`, `GetChecksumValidator`, `ServiceUtils`; no `Request` or product | convergent |
+| D2 | `01`, `02`, `03`: `ValidationService` → `GetChecksum` (created, the only non-product in the "New" view). `Checksum` does not show up in the complete table `03` (local variable at `bbb-common-web/src/main/java/org/bigbluebutton/api/service/ValidationService.java:115` not counted); recorded, not a divergence | expected exception |
+| D3 | `01`, `04`: `ServiceUtils` → `ValidationService` (`Aggregated 3`) | expected exception |
+| unlisted | `01`, `04`: `GetChecksumValidator` → `ValidationService` (`Aggregated 2`) | unlisted, no effect: reads configuration via `ServiceUtils`, not the factory method (see below) |
+| unlisted | `01`, `04`: `BbbWebApiGWApp.scala` → `ValidationService` (`Virtual Method Call 1`) | unlisted, no effect: calls `isValidURL` only (see below) |
+| unlisted (outgoing) | `01`, `03`: `ValidationService` → `ChecksumValidationGroup`, `ParamsUtil` | unlisted, no effect: validation group passed to Bean Validation (`bbb-common-web/src/main/java/org/bigbluebutton/api/service/ValidationService.java:146`) and parameter sanitizing (`:189`, `:193`) |
+| unlisted | `06` Outgoing: `RequestWithChecksum` → `Checksum` (`Aggregated 4`) | unlisted, no effect: type of the checksum field and constructor parameter (`bbb-common-web/src/main/java/org/bigbluebutton/api/model/request/RequestWithChecksum.java:15`, `:19`); not a participant |
+| unlisted | `05`, `06`, `07` Outgoing: `Request`, `RequestWithChecksum`, `RequestWithSession` → `RequestParameters` (`Interface Bound [On Type] 1` each) | unlisted, no effect: type-parameter bound `P extends Enum<P> & RequestParameters` (`bbb-common-web/src/main/java/org/bigbluebutton/api/model/request/Request.java:7`); not a participant |
+| C2 | no screenshot of the concrete products' incoming edges | not checked |
+| D1 | no table shows fully qualified names or the homonyms' users | not checked |
 | D4 | Spring XML not parsed | not checked |
 | D5 | wildcard import not visible in a graph | not checked |
 
 Re-check of the two unlisted incoming edges (source, 2026-10-27). Neither calls the factory method `initializeRequest` or `validate`; both reach the Creator through the static holder `ServiceUtils`, the same shape as D3:
 - `GetChecksumValidator` is the Bean Validation `ConstraintValidator` for `GetChecksum` (`bbb-common-web/src/main/java/org/bigbluebutton/api/model/validator/GetChecksumValidator.java:13`). It reads configuration from the Creator: `ServiceUtils.getValidationService().getSecuritySalt()` and `.getSupportedChecksumAlgorithms()` (`:22-23`). It runs when `ValidationService` validates a product (`bbb-common-web/src/main/java/org/bigbluebutton/api/service/ValidationService.java:146`), so it closes a file cycle `ValidationService` → `GetChecksum` → (constraint) → `GetChecksumValidator` → `ValidationService`. It is not a product and not a client of the factory method.
 - `BbbWebApiGWApp` calls `ServiceUtils.getValidationService().isValidURL(logoutUrl)` (`bbb-common-web/src/main/scala/org/bigbluebutton/api2/BbbWebApiGWApp.scala:324`), already recorded in the Facade outcome ([facade.md](facade.md), D4).
-- Not shown in `01` although the source has the same call: `MsgBuilder.scala` (`bbb-common-web/src/main/scala/org/bigbluebutton/api2/MsgBuilder.scala:66`, `isValidURL`). Not investigated further.
+- Absent in the complete incoming table `04` although the source has the same call: `MsgBuilder.scala` (`bbb-common-web/src/main/scala/org/bigbluebutton/api2/MsgBuilder.scala:66`, `isValidURL`, inside a Scala lambda). Cause unknown.
 
 **Verdict and confidence unchanged: Factory Method (parameterized), confirmed.** The checklist's D3 should have listed every `ServiceUtils.getValidationService()` caller.
 

@@ -1,6 +1,6 @@
 # SonarGraph session plan — 2026-10-27 (completed)
 
-**Status: completed 2026-10-27.** This file is the session plan. Sections 1–4 are kept unchanged as the record of what was predicted before the run (only the three blanks now known are filled in, marked "Result"). Section 5 summarises the outcome per subject; the per-item results are in each subject's manifest and in the findings files.
+**Status: completed 2026-10-27.** This file is the session plan. Sections 1–4 are kept unchanged as the record of what was predicted before the run (only the three blanks now known are filled in, marked "Result"). Section 5 summarises the outcome per subject; the per-item results are in each subject's manifest and in the findings files. In §2.1 and §2.3–2.6 (updated 2026-10-28: §2.1 from the Facade manifest, §2.3–2.6 from the SonarGraph audits `findings/audit-sonargraph-*.md`), `[x]` marks an item with a SonarGraph outcome (convergent, partially checked, divergent); unticked items were not checked. The other sections are left unticked.
 
 Screenshots of this session are stored in [../sonargraph/2026-10-27/](../sonargraph/2026-10-27/session.md), named as in [../sonargraph/README.md](../sonargraph/README.md). These names replace the `sg-NN-*.png` names planned below.
 
@@ -31,19 +31,20 @@ Legend: **Present** = the dependency must exist. **Absent** = it must not exist.
 ### 2.1 Facade — `BbbWebApiGWApp` ([facade.md](facade.md#presented-example))
 Locate: `org.bigbluebutton.api2.BbbWebApiGWApp`, `api2.IBbbWebApiGWApp`. Subsystem: package `api2.bus`, `api2.endpoint.redis.WebRedisSubscriberActor`, `api2.meeting.OldMeetingMsgHdlrActor`, `api2.MsgBuilder`, `common2.redis` (`RedisPublisher`, `MessageSender` (Scala; not `common2.redis.pubsub.MessageSender`), `RedisStorageService`), `common2.bus.*`. Clients: `api.MeetingService`, `web.services.KeepAliveService`, `presentation.DocumentConversionServiceImp`, `presentation.SupportedDocumentFilter`, `presentation.OfficeToPdfConversionSuccessFilter`, `presentation.imp.SlidesGenerationProgressNotifier`, `api2.util.RecMetaXmlHelper`.
 
-- [ ] Present B1: 6 clients → `IBbbWebApiGWApp` (the interface, not the class)
+- [x] Present B1: 6 clients → `IBbbWebApiGWApp` (the interface, not the class)
 - [ ] Present B2: `RecMetaXmlHelper` → `BbbWebApiGWApp`
-- [ ] Present B3: `BbbWebApiGWApp` → `IBbbWebApiGWApp` (implements)
-- [ ] Present B4: `BbbWebApiGWApp` → package `api2.bus`
-- [ ] Present B5: `BbbWebApiGWApp` → `WebRedisSubscriberActor`, `OldMeetingMsgHdlrActor`
-- [ ] Present B6: `BbbWebApiGWApp` → `MsgBuilder`
-- [ ] Present B7: `BbbWebApiGWApp` → `common2.redis` (`MessageSender`, `RedisPublisher`, `RedisStorageService`) and `common2.bus`
-- [ ] Present B8: high efferent coupling into `api2.bus`/`common2`; afferent coupling only from the B1–B2 clients
-- [ ] Absent C1: `api2.bus`, `api2.endpoint`, `api2.meeting`, `MsgBuilder`, any bbb-common-message class → `BbbWebApiGWApp` / `IBbbWebApiGWApp`
+- [x] Present B3: `BbbWebApiGWApp` → `IBbbWebApiGWApp` (implements)
+- [x] Present B4: `BbbWebApiGWApp` → package `api2.bus`
+- [x] Present B5: `BbbWebApiGWApp` → `WebRedisSubscriberActor`, `OldMeetingMsgHdlrActor`
+- [x] Present B6: `BbbWebApiGWApp` → `MsgBuilder`
+- [x] Present B7: `BbbWebApiGWApp` → `common2.redis` (`MessageSender`, `RedisPublisher`, `RedisStorageService`) and `common2.bus`
+- [x] Present B8: high efferent coupling into `api2.bus`/`common2`; afferent coupling only from the B1–B2 clients
+- [x] Absent C1: `api2.bus`, `api2.endpoint`, `api2.meeting`, `MsgBuilder`, any bbb-common-message class → `BbbWebApiGWApp` / `IBbbWebApiGWApp`
 - [ ] Absent C2: clients outside `api2` → `api2.bus.*`, `MsgBuilder`, `RedisPublisher`, `MessageSenderActor`
 - Ignore: D1 `MeetingService` → `RedisStorageService`; D2 `MeetingsManagerActor` / `ToAkkaAppsSendersTrait` → `MsgToAkkaAppsEventBus` (dead code); D3 package cycles `api` ↔ `api2`, `presentation` ↔ `api2` (shared DTO types); D4 → `api.service.ServiceUtils`; D5 no edge from Spring XML.
 
 Screenshots: `sg-10-facade-deps.png` (incoming and outgoing of `BbbWebApiGWApp`), `sg-11-facade-iface-incoming.png` (incoming of `IBbbWebApiGWApp`).
+  - **Result (2026-10-27):** filed as `01`–`03` in [patterns/facade-BbbWebApiGWApp/](../sonargraph/2026-10-27/patterns/facade-BbbWebApiGWApp/manifest.md): incoming graph of `IBbbWebApiGWApp.java`, outgoing table of `BbbWebApiGWApp.scala` (2 parts) and its metrics view (2 parts). No screenshot names the incoming file of `BbbWebApiGWApp.scala` (B2 not checked).
 
 ### 2.2 Chain of Responsibility — `BaseWorker` ([chain-of-responsibility.md](chain-of-responsibility.md#presented-example)) — expected not checkable (Ruby unsupported); only if S2 = yes
 Locate (all under `record-and-playback/core/`): `BigBlueButton::Resque::BaseWorker`; handlers `ArchiveWorker`, `SanityWorker`, `CaptionsWorker`, `ProcessWorker`, `PublishWorker`; independent `EventsWorker`; loader `workers.rb`; clients `scripts/rap-starter.rb`, `scripts/rap-enqueue.rb`; Resque gem.
@@ -63,63 +64,67 @@ Screenshot: `sg-20-cor-deps.png`.
 ### 2.3 Adapter — `OutMessageGatewayImp` ([adapter.md](adapter.md#presented-example))
 Locate (akka-bbb-apps, `org.bigbluebutton`): Target `core.OutMessageGateway`; Adapter `core.OutMessageGatewayImp` (and its companion object); Adaptee `core.bus.OutEventBus2` and `BbbOutMessage`; Pekko `EventBus`, `LookupClassification`. Clients: `core.running.OutMsgRouter`, `core.BigBlueButtonActor`, `endpoint.redis.GraphqlConnectionsActor`, `endpoint.redis.LearningDashboardActor`. Forwarder `core.running.RunningMeeting`; root `Boot`. Caution: `Boot` and `SystemConfiguration` exist with the same FQN in akka-bbb-fsesl; use the akka-bbb-apps copy.
 
-- [ ] Present B1: 4 clients → `OutMessageGateway` (the Target, not the adapter)
-- [ ] Present B2: `OutMessageGatewayImp` → `OutMessageGateway` (implements)
-- [ ] Present B3: `OutMessageGatewayImp` → `OutEventBus2`
-- [ ] Present B4: `OutMessageGatewayImp` → `BbbOutMessage`
-- [ ] Present B5: `OutMessageGatewayImp` → `SystemConfiguration`
-- [ ] Present B6: `OutEventBus2` → Pekko `EventBus`, `LookupClassification`
-- [ ] Present B7: `Boot` → `OutEventBus2`, `Boot` → `OutMessageGatewayImp`
-- [ ] Absent C1: any B1 client → `OutMessageGatewayImp`
-- [ ] Absent C2: any B1 client → `OutEventBus2`
-- [ ] Absent C3: `OutEventBus2` → `OutMessageGateway` / `OutMessageGatewayImp`
-- [ ] Absent C4: `OutMessageGateway` → `core.bus`
+- [x] Present B1: 4 clients → `OutMessageGateway` (the Target, not the adapter)
+- [x] Present B2: `OutMessageGatewayImp` → `OutMessageGateway` (implements)
+- [x] Present B3: `OutMessageGatewayImp` → `OutEventBus2`
+- [x] Present B4: `OutMessageGatewayImp` → `BbbOutMessage`
+- [x] Present B5: `OutMessageGatewayImp` → `SystemConfiguration`
+- [x] Present B6: `OutEventBus2` → Pekko `EventBus`, `LookupClassification`
+- [x] Present B7: `Boot` → `OutEventBus2`, `Boot` → `OutMessageGatewayImp`
+- [x] Absent C1: any B1 client → `OutMessageGatewayImp`
+- [x] Absent C2: any B1 client → `OutEventBus2`
+- [x] Absent C3: `OutEventBus2` → `OutMessageGateway` / `OutMessageGatewayImp`
+- [x] Absent C4: `OutMessageGateway` → `core.bus`
 - Ignore: D1 `Boot` → `OutEventBus2` (subscribe calls); D2 `BigBlueButtonActor` → package `core.bus` (wildcard import); D3 low afferent coupling of `OutMessageGateway` (5 classes) despite ~300 `outGW.send` calls; D4 `RunningMeeting` → `OutMessageGateway`; D5 test edges.
 
 Screenshot: `sg-30-adapter-deps.png` (incoming and outgoing of `OutMessageGateway`, `OutMessageGatewayImp`, `OutEventBus2`).
+  - **Result (2026-10-27):** filed as `01`–`05` in [patterns/adapter-OutMessageGatewayImp/](../sonargraph/2026-10-27/patterns/adapter-OutMessageGatewayImp/manifest.md): two graphs and the dependency tables of `OutMessageGateway.scala`, `OutMessageGatewayImp.scala`, `OutEventBus2.scala`.
 
 ### 2.4 Singleton — `DataStore` ([singleton.md](singleton.md#presented-example))
 Locate: `org.bigbluebutton.api.util.DataStore` (bbb-common-web); Hibernate `SessionFactory`, `Configuration`. Clients: `org.bigbluebutton.RecordingImportHandler`, `org.bigbluebutton.RecordingExportHandler` (bbb-recording-imex); `api.service.impl.RecordingServiceDbImpl` (dormant).
 
-- [ ] Present B1: `RecordingImportHandler`, `RecordingExportHandler` (and `RecordingServiceDbImpl`) → `DataStore`
-- [ ] Present B2: `DataStore` → `DataStore` (self-dependency)
-- [ ] Present B3: `DataStore` → Hibernate `SessionFactory`, `Configuration`
+- [x] Present B1: `RecordingImportHandler`, `RecordingExportHandler` (and `RecordingServiceDbImpl`) → `DataStore`
+- [x] Present B2: `DataStore` → `DataStore` (self-dependency)
+- [x] Present B3: `DataStore` → Hibernate `SessionFactory`, `Configuration`
 - [ ] Present B4: module bbb-recording-imex → module bbb-common-web
-- [ ] Absent C1: any other type → `DataStore` constructor
-- [ ] Absent C2: `DataStore` → any client
+- [x] Absent C1: any other type → `DataStore` constructor
+- [x] Absent C2: `DataStore` → any client
 - C3 (no Spring bean for `DataStore`) is in XML: not checkable in SonarGraph, skip.
 - Ignore: D1 `RecordingServiceDbImpl` → `DataStore`; D2 `RecordingStoreTest` → `DataStore` (test); D3 self-dependencies of `RecordingImportHandler` and `RecordingExportHandler`.
 
 Screenshot: `sg-40-singleton-deps.png` (incoming and outgoing of `DataStore`).
+  - **Result (2026-10-27):** filed as `01`–`03` in [patterns/singleton-DataStore/](../sonargraph/2026-10-27/patterns/singleton-DataStore/manifest.md): graph, "New"-filtered graph and the dependency table of `DataStore.java`.
 
 ### 2.5 Factory Method — `ValidationService` ([factory-method.md](factory-method.md#presented-example))
 Locate: Creator `org.bigbluebutton.api.service.ValidationService` (method `initializeRequest`); Product `api.model.request.Request`; abstract products `RequestWithChecksum`, `RequestWithSession`; 14 concrete products in `api.model.request` (`CreateMeeting`, `JoinMeeting`, `MeetingRunning`, `EndMeeting`, `MeetingInfo`, `SimpleRequest`, `InsertDocument`, `SendChatMessage`, `GuestWait`, `Stuns`, `SignOut`, `LearningDashboard`, `GetJoinUrl`, `Feedback`). Clients: `web.controllers.ApiController` (Groovy, `grails-app/controllers`), `api.model.validator.ContentTypeValidator`.
 
-- [ ] Present B1: `ApiController` → `ValidationService`
-- [ ] Present B2: `ValidationService` → `Request`
-- [ ] Present B3: `ValidationService` → each of the 14 concrete products
-- [ ] Present B4: concrete products → `RequestWithChecksum` / `RequestWithSession` → `Request` (inheritance)
-- [ ] Present B5: `ContentTypeValidator` → `Request`
-- [ ] Absent C1: `ApiController` and any type outside `api.model.request` (except `ValidationService`, `ContentTypeValidator`) → any type in `api.model.request`
+- [x] Present B1: `ApiController` → `ValidationService`
+- [x] Present B2: `ValidationService` → `Request`
+- [x] Present B3: `ValidationService` → each of the 14 concrete products
+- [x] Present B4: concrete products → `RequestWithChecksum` / `RequestWithSession` → `Request` (inheritance)
+- [x] Present B5: `ContentTypeValidator` → `Request`
+- [x] Absent C1: `ApiController` and any type outside `api.model.request` (except `ValidationService`, `ContentTypeValidator`) → any type in `api.model.request`
 - [ ] Absent C2: any type other than `ValidationService` → the 14 concrete products' constructors
-- [ ] Absent C3: `Request` / products → `ValidationService`
+- [x] Absent C3: `Request` / products → `ValidationService`
 - Ignore: D1 homonyms `CreateMeeting`, `EndMeeting`, `LearningDashboard`, `MeetingInfo` in `api.messaging.messages` / `api.domain` (check the FQN); D2 `ValidationService` → `GetChecksum`, `Checksum`; D3 `ServiceUtils` → `ValidationService`; D4 Spring XML; D5 wildcard import of `api.model.request.*`.
 
 Screenshot: `sg-50-factory-deps.png` (incoming and outgoing of package `api.model.request`).
+  - **Result (2026-10-27):** no package-level screenshot. Filed as `01`–`07` in [patterns/factory-method-ValidationService/](../sonargraph/2026-10-27/patterns/factory-method-ValidationService/manifest.md): graph and "New"-filtered graph of `ValidationService.java`, its outgoing and incoming tables, and the tables of `Request.java`, `RequestWithChecksum.java`, `RequestWithSession.java`.
 
 ### 2.6 Strategy — `RecordingService` ([strategy.md](strategy.md#presented-example))
 Locate: Context `org.bigbluebutton.api.MeetingService`; Strategy `api.RecordingService`; concrete strategies `api.service.impl.RecordingServiceFileImpl` (wired), `api.service.impl.RecordingServiceDbImpl`. The chooser is Spring `resources.xml`, which is not a type.
 
-- [ ] Present B1: `MeetingService` → `RecordingService`
-- [ ] Present B2: `RecordingServiceFileImpl` → `RecordingService` (implements)
-- [ ] Present B3: `RecordingServiceDbImpl` → `RecordingService` (implements)
-- [ ] Absent C1: `MeetingService` → `RecordingServiceFileImpl` / `RecordingServiceDbImpl`
-- [ ] Absent C2: any code type → `RecordingServiceFileImpl` / `RecordingServiceDbImpl`
-- [ ] Absent C3: any type other than `MeetingService` and the two implementations → `RecordingService`
-- [ ] Absent C4: `RecordingService` / implementations → `MeetingService`
+- [x] Present B1: `MeetingService` → `RecordingService`
+- [x] Present B2: `RecordingServiceFileImpl` → `RecordingService` (implements)
+- [x] Present B3: `RecordingServiceDbImpl` → `RecordingService` (implements)
+- [x] Absent C1: `MeetingService` → `RecordingServiceFileImpl` / `RecordingServiceDbImpl`
+- [x] Absent C2: any code type → `RecordingServiceFileImpl` / `RecordingServiceDbImpl`
+- [x] Absent C3: any type other than `MeetingService` and the two implementations → `RecordingService`
+- [x] Absent C4: `RecordingService` / implementations → `MeetingService`
 - Ignore: D1 no edge from configuration; D2 `RecordingServiceDbImpl` → `DataStore`; D3 `RecordingServiceDbImpl` has no incoming dependency; D4 package cycle `api` ↔ `api.service.impl` (redirect validators).
 
 Screenshot: `sg-60-strategy-deps.png` (incoming and outgoing of `RecordingService`).
+  - **Result (2026-10-27):** filed as `01`–`04` in [patterns/strategy-RecordingService/](../sonargraph/2026-10-27/patterns/strategy-RecordingService/manifest.md): graph of `RecordingService.java` and the dependency tables of `RecordingService.java`, `RecordingServiceDbImpl.java`, `RecordingServiceFileImpl.java`.
 
 ## 3. Architecture ([architecture.md](architecture.md#sonargraph-checklist-for-the-users-manual-run))
 
@@ -152,10 +157,10 @@ Counts are per checklist item. An item of which only one part could be checked i
 | Setup (S1, S2) | [setup](../sonargraph/2026-10-27/setup/manifest.md) | 0 | 0 | 0 | 0 | 2 | User's statement only: 13 expected + 3 extra roots loaded; Ruby not parsed. |
 | Facade `BbbWebApiGWApp` | [facade-BbbWebApiGWApp](../sonargraph/2026-10-27/patterns/facade-BbbWebApiGWApp/manifest.md) | 8 | 1 | 0 | 1 | 5 | C1 partially checked (interface side only). Confidence unchanged ([facade.md](facade.md)). |
 | Chain of Responsibility `BaseWorker` | — | 0 | 0 | 0 | 0 | 13 | Not checkable: Ruby not parsed. |
-| Adapter `OutMessageGatewayImp` | [adapter-OutMessageGatewayImp](../sonargraph/2026-10-27/patterns/adapter-OutMessageGatewayImp/manifest.md) | 8 | 1 | 0 | 2 | 5 | All clients point to the Target, none to the adapter. B7 partially checked (`Boot` → adapter only; `Boot` → `OutEventBus2` not shown). Confidence unchanged ([adapter.md](adapter.md)). |
-| Singleton `DataStore` | [singleton-DataStore](../sonargraph/2026-10-27/patterns/singleton-DataStore/manifest.md) | 4 | 0 | 0 | 1 | 5 | "New" filter: only `DataStore` creates itself; 3 clients. Confidence unchanged ([singleton.md](singleton.md)). |
-| Factory Method `ValidationService` | [factory-method-ValidationService](../sonargraph/2026-10-27/patterns/factory-method-ValidationService/manifest.md) | 3 | 0 | 0 (+2 unlisted) | 2 | 8 | "New" filter: the 14 products + `GetChecksum`. 2 incoming edges not in the checklist (`GetChecksumValidator`, `BbbWebApiGWApp`): re-checked in source, both reach the Creator via `ServiceUtils`, not the factory method. Confidence unchanged ([factory-method.md](factory-method.md)). |
-| Strategy `RecordingService` | [strategy-RecordingService](../sonargraph/2026-10-27/patterns/strategy-RecordingService/manifest.md) | 4 | 1 | 0 | 1 | 5 | Context + 2 implementations (edge kind not shown; implements confirmed in code). C4 partially checked (interface side only). Runtime wiring not visible (D1). Confidence unchanged ([strategy.md](strategy.md)). |
+| Adapter `OutMessageGatewayImp` | [adapter-OutMessageGatewayImp](../sonargraph/2026-10-27/patterns/adapter-OutMessageGatewayImp/manifest.md) | 11 | 0 | 0 | 3 | 2 | All clients point to the Target, none to the adapter. Complete tables `03`–`05` (added 2026-10-28 from the [SonarGraph audit](audit-sonargraph-adapter.md)): B6, C2 convergent; B7 fully checked via `05` (`Boot` → `OutEventBus2`); D1 expected exception; B2's `Implements` kind shown. 4 unlisted edges, all no effect (3 × `CoreMsgs.scala`, adapter self-loop). Not checked: D2, D5. Confidence unchanged ([adapter.md](adapter.md)). |
+| Singleton `DataStore` | [singleton-DataStore](../sonargraph/2026-10-27/patterns/singleton-DataStore/manifest.md) | 5 | 0 | 0 | 1 | 4 | "New" filter: only `DataStore` creates itself; 3 clients. B3 checked via complete table `03` (added 2026-10-28 from the [SonarGraph audit](audit-sonargraph-singleton.md)): `SessionFactory`, `Configuration`. 1 unlisted edge group, no effect (5 Hibernate entities). Not checked: B4, C3, D2, D3. Confidence unchanged ([singleton.md](singleton.md)). |
+| Factory Method `ValidationService` | [factory-method-ValidationService](../sonargraph/2026-10-27/patterns/factory-method-ValidationService/manifest.md) | 5 | 2 | 0 | 2 | 4 | "New" filter: the 14 products + `GetChecksum`. Complete tables `03`–`07` (added 2026-10-28 from the [SonarGraph audit](audit-sonargraph-factory-method.md)): B5, C3 convergent; B4 (`Extends` kind hidden) and C1 (concrete products' incoming not shown) partially checked. 8 unlisted edges, all no effect: incoming `GetChecksumValidator`, `BbbWebApiGWApp` (reach the Creator via `ServiceUtils`, not the factory method); outgoing `ChecksumValidationGroup`, `ParamsUtil`; `RequestWithChecksum` → `Checksum`; 3 × → `RequestParameters`. `MsgBuilder.scala` → `ValidationService` absent in complete `04` (cause unknown). Not checked: C2, D1, D4, D5. Confidence unchanged ([factory-method.md](factory-method.md)). |
+| Strategy `RecordingService` | [strategy-RecordingService](../sonargraph/2026-10-27/patterns/strategy-RecordingService/manifest.md) | 5 | 2 | 0 | 3 | 1 | Context + 2 implementations. B2, B3 partially checked (`Implements` kind hidden by `Aggregated`; implements confirmed in code). Complete tables `02`–`04` (added 2026-10-28 from the [SonarGraph audit](audit-sonargraph-strategy.md)): C1, C2 convergent (both implementations have no incoming dependency), C4 convergent (no edge back to `MeetingService`); D2, D3 expected exception. Runtime wiring not visible (D1). Unlisted edges (data classes, helpers) all no effect. Not checked: D4. Confidence unchanged ([strategy.md](strategy.md)). |
 | Observer `ObservableStorage` | — | — | — | — | — | — | Not checkable in the Core-JVM module (TypeScript). |
 | Composite | — | — | — | — | — | — | No presented example. |
 | Architecture (A1–A3, C1–C3) | [architecture](../sonargraph/2026-10-27/architecture/manifest.md) | 6 | 0 | 2 | 0 | 1 | Convergent: A2/C2a, C3a, C3c, C3d, C3e, C3f. Divergent: C1 level count (6, not 5, because of the `target/` roots), C2b (one way only). Not checked: A3/C3b. A1 recorded without an expected value (cycle B = akka-bbb-apps `src/main/scala` + `target/scala-2.13/classes`). See [architecture.md](architecture.md#sonargraph-outcome-session-2026-10-27). |

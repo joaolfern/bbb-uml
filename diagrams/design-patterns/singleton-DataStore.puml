@@ -47,12 +47,12 @@ DataStore --> DataStore
 
 ' evidence: IMX/RecordingImportHandler.java:35 DataStore.getInstance(); :57 findRecordingByRecordId, :89 save
 ' kind: association, field `dataStore: DataStore` (IMX/RecordingImportHandler.java:31)
-RecordingImportHandler -down-> DataStore : getInstance()
+RecordingImportHandler -down-> DataStore
 ' evidence: IMX/RecordingExportHandler.java:39 DataStore.getInstance(); :51 findAll, :61 findRecordingByRecordId
 ' kind: association, field `dataStore: DataStore` (IMX/RecordingExportHandler.java:35)
-RecordingExportHandler -down-> DataStore : getInstance()
+RecordingExportHandler -down-> DataStore
 ' evidence: RSD:42 DataStore.getInstance(); :72 findRecordingByRecordId, :81 findAll, :89 findRecordingsByMeetingId
 ' kind: association, field `dataStore: DataStore` (RSD:38)
-RecordingServiceDbImpl -down-> DataStore : getInstance()
+RecordingServiceDbImpl -down-> DataStore
 
 @enduml

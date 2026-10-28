@@ -8,7 +8,7 @@ Part of the BigBlueButton reverse-engineering study. Summary and status: [REVERS
 The user asked to verify two existing candidates first, `AudioManager` bridges and `RedirectValidator`, and to stop at the first one confirmed. Both came out **probable**, not confirmed (see their rows under Findings), so screening continued and rank 3 `RecordingService` was confirmed. Neither seeded candidate is rejected: each still has a Strategy shape, but each misses one item that `confirmed` requires. `AudioManager` names a concrete strategy in its own behaviour code. `RedirectValidator`'s delegating class takes the strategy as a method parameter, not a field.
 
 ### SonarGraph checklist (for the user's manual run)
-Status: checklist prepared 2026-10-21; SonarGraph graph of `RecordingService.java` provided by the user and recorded 2026-10-27 (section E).
+Status: checklist prepared 2026-10-21; SonarGraph graph of `RecordingService.java` provided by the user and recorded 2026-10-27 (section E). Dependency tables of `RecordingService.java`, `RecordingServiceDbImpl.java` and `RecordingServiceFileImpl.java` (files `02`–`04`) added to section E on 2026-10-28 from the [SonarGraph audit](audit-sonargraph-strategy.md).
 
 **A. Elements to locate**
 
@@ -43,21 +43,27 @@ Status: checklist prepared 2026-10-21; SonarGraph graph of `RecordingService.jav
 |---|---|---|---|
 | D1 | No edge from the configuration to `RecordingServiceFileImpl` or `MeetingService` | The point of choice is Spring XML, which a Java dependency model does not parse; it is verified in the source only | `bigbluebutton-web/grails-app/conf/spring/resources.xml:56`, `:163` |
 | D2 | `RecordingServiceDbImpl` → `DataStore` | Its storage back end (the presented Singleton), not a pattern participant | `bbb-common-web/src/main/java/org/bigbluebutton/api/service/impl/RecordingServiceDbImpl.java:42` |
-| D3 | `RecordingServiceDbImpl` has no incoming dependency at all | Not wired by default: `resources.xml` wires `RecordingServiceFileImpl`; switching the bean class is a documented manual step. Its status does not remove it from the family | `bigbluebutton-web/grails-app/conf/spring/resources.xml:163`; `bbb-recording-imex/README.md:53-54` |
+| D3 | `RecordingServiceDbImpl` has no incoming dependency at all | Not wired by default: `resources.xml` wires `RecordingServiceFileImpl`; switching the bean class is a documented manual step. Its status does not remove it from the family. (SonarGraph, 2026-10-27: the wired `RecordingServiceFileImpl` has no incoming dependency either, because Spring XML is not modelled (D1); "not wired by default" is not the only reason.) | `bigbluebutton-web/grails-app/conf/spring/resources.xml:163`; `bbb-recording-imex/README.md:53-54` |
 | D4 | Package cycle `org.bigbluebutton.api` ↔ `org.bigbluebutton.api.service.impl` | Caused by the redirect validators, not by `RecordingService`: `MeetingService` and `ParamsProcessorUtil` import concrete validator classes | `bbb-common-web/src/main/java/org/bigbluebutton/api/MeetingService.java:49`; `bbb-common-web/src/main/java/org/bigbluebutton/api/ParamsProcessorUtil.java:46` |
 
-**E. Results** (user's SonarGraph run, provided 2026-10-27: graph of `RecordingService.java`)
+**E. Results** (user's SonarGraph run, provided 2026-10-27: graph of `RecordingService.java`, and the incoming and outgoing dependency tables of `RecordingService.java`, `RecordingServiceDbImpl.java` and `RecordingServiceFileImpl.java`, all complete)
 
-Evidence files: [sonargraph/2026-10-27/patterns/strategy-RecordingService/](../sonargraph/2026-10-27/patterns/strategy-RecordingService/manifest.md): `01-graph-RecordingService.png`.
+Evidence files: [sonargraph/2026-10-27/patterns/strategy-RecordingService/](../sonargraph/2026-10-27/patterns/strategy-RecordingService/manifest.md): `01-graph-RecordingService.png`, `02-deps-in-out-RecordingService.png` (`.tsv`), `03-deps-in-out-RecordingServiceDbImpl.png` (`.tsv`), `04-deps-in-out-RecordingServiceFileImpl.png` (`.tsv`). Tables `02`–`04` were added on 2026-10-28 from the [SonarGraph audit](audit-sonargraph-strategy.md).
 
 | # | Observed | Outcome |
 |---|---|---|
-| B1 | `01`: `MeetingService` (Context) → `RecordingService` | convergent |
-| B2, B3 | `01`: `RecordingServiceFileImpl` → `RecordingService`, `RecordingServiceDbImpl` → `RecordingService` (edge kind not shown; implements confirmed in code: `bbb-common-web/src/main/java/org/bigbluebutton/api/service/impl/RecordingServiceFileImpl.java:53`, `bbb-common-web/src/main/java/org/bigbluebutton/api/service/impl/RecordingServiceDbImpl.java:21`) | convergent |
-| C3 | `01`: only those 3 files reach `RecordingService` | convergent |
-| C4 | `01`, interface side: outgoing edges only to `MakePresentationDownloadableMsg.java` and `TextTracks.scala`; none to `MeetingService`. Implementations' outgoing edges not shown | partially checked (interface side only) |
-| D1 | `01`: no edge shows which implementation is wired; the choice is in Spring XML | expected exception (runtime wiring not visible) |
-| C1, C2, D2, D3 | no screenshot of `MeetingService`'s outgoing edges or of the implementations' incoming edges | not checked |
+| B1 | `01`, `02` Incoming: `MeetingService` (Context) → `RecordingService` (`Aggregated 19`) | convergent |
+| B2, B3 | `01`, `02` Incoming, `03` / `04` Outgoing: `RecordingServiceFileImpl` → `RecordingService`, `RecordingServiceDbImpl` → `RecordingService` (`Aggregated 2` each: the `Implements` kind is hidden; implements confirmed in code: `bbb-common-web/src/main/java/org/bigbluebutton/api/service/impl/RecordingServiceFileImpl.java:53`, `bbb-common-web/src/main/java/org/bigbluebutton/api/service/impl/RecordingServiceDbImpl.java:21`) | partially checked |
+| C1 | `03`, `04` Incoming: `[0 elements]` (complete): `MeetingService` reaches neither concrete strategy | convergent |
+| C2 | `03`, `04` Incoming: `[0 elements]` (complete): no code type reaches either implementation | convergent |
+| C3 | `01`, `02` Incoming (complete, 3 rows): only `MeetingService` and the two implementations reach `RecordingService` | convergent |
+| C4 | `02`, `03`, `04` Outgoing (complete: 11, 24, 37 rows): no `MeetingService.java` row | convergent |
+| D1 | `01`: no edge shows which implementation is wired; the choice is in Spring XML. `04` Incoming: the wired `RecordingServiceFileImpl` has no incoming dependency | expected exception (runtime wiring not visible) |
+| D2 | `03` Outgoing: `RecordingServiceDbImpl` → `DataStore.java` (`Aggregated 13`) | expected exception |
+| D3 | `03` Incoming: `[0 elements]` | expected exception |
+| unlisted | `01`, `02` Outgoing: `RecordingService` → `MakePresentationDownloadableMsg`, `TextTracks` (`Parameter 1` each) | unlisted, no effect: parameter data types of strategy operations (`bbb-common-web/src/main/java/org/bigbluebutton/api/RecordingService.java:36`, `:47`) |
+| unlisted | `03`, `04` Outgoing: the implementations → `Metadata`, `Recording` (two homonyms), `RecordingMetadata`, `RecordingMetadataReaderHelper`, `XmlService`, `Util`, `MakePresentationDownloadableMsg`, `TextTracks`, `Recording.scala` | unlisted, no effect: data classes and helpers used inside each concrete strategy; none is the Context and none points back at the family |
+| unlisted | `04` Incoming: `RecordingServiceFileImpl` has no incoming dependency | unlisted, no effect: the wiring is Spring XML (D1); follows from C2 and D1 |
 | D4 | no package-cycle screenshot | not checked |
 
 **Verdict and confidence unchanged: Strategy, confirmed.**

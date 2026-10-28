@@ -47,10 +47,10 @@ A file name in a dependency table stands for every type declared in that file. F
 |---|---|---|
 | `setup/` | [manifest](setup/manifest.md) | none |
 | `patterns/facade-BbbWebApiGWApp/` | [manifest](patterns/facade-BbbWebApiGWApp/manifest.md) | 5 screenshots, 1 transcribed table |
-| `patterns/adapter-OutMessageGatewayImp/` | [manifest](patterns/adapter-OutMessageGatewayImp/manifest.md) | 2 screenshots |
-| `patterns/singleton-DataStore/` | [manifest](patterns/singleton-DataStore/manifest.md) | 2 screenshots |
-| `patterns/factory-method-ValidationService/` | [manifest](patterns/factory-method-ValidationService/manifest.md) | 2 screenshots |
-| `patterns/strategy-RecordingService/` | [manifest](patterns/strategy-RecordingService/manifest.md) | 1 screenshot |
+| `patterns/adapter-OutMessageGatewayImp/` | [manifest](patterns/adapter-OutMessageGatewayImp/manifest.md) | 5 screenshots, 3 transcribed tables |
+| `patterns/singleton-DataStore/` | [manifest](patterns/singleton-DataStore/manifest.md) | 3 screenshots, 1 transcribed table |
+| `patterns/factory-method-ValidationService/` | [manifest](patterns/factory-method-ValidationService/manifest.md) | 8 screenshots (one table in 2 parts), 5 transcribed tables |
+| `patterns/strategy-RecordingService/` | [manifest](patterns/strategy-RecordingService/manifest.md) | 4 screenshots, 3 transcribed tables |
 | `architecture/` | [manifest](architecture/manifest.md) | 3 screenshots |
 | `metrics/` | [manifest](metrics/manifest.md) | 8 screenshots (3 dashboard, 3 package I/A/D, 2 LCOM4), 1 transcribed table (100/100 rows), 2 derived charts, 2 photos of the user's hand LCOO calculation |
 

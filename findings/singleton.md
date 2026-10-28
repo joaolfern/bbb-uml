@@ -6,7 +6,7 @@ Part of the BigBlueButton reverse-engineering study. Summary and status: [REVERS
 **`DataStore`** (bbb-common-web, used by bbb-recording-imex) — chosen as the presented example on 2026-10-20 (targeted search: the user asked to re-verify the pre-existing row against the rewritten `detect-singleton` skill first and present it if it held). Finding row: see `Presented = yes` below. Diagram: [singleton-DataStore.puml](../diagrams/design-patterns/singleton-DataStore.puml). Snippet: [snippets/singleton-DataStore.md](snippets/singleton-DataStore.md).
 
 ### SonarGraph checklist (for the user's manual run)
-Status: checklist prepared 2026-10-20; SonarGraph graph of `DataStore.java` (all edges and "New" filter) provided by the user and recorded 2026-10-27 (section E).
+Status: checklist prepared 2026-10-20; SonarGraph graph of `DataStore.java` (all edges and "New" filter) provided by the user and recorded 2026-10-27 (section E). Dependency table of `DataStore.java` (file `03`) added to section E on 2026-10-28 from the [SonarGraph audit](audit-sonargraph-singleton.md).
 
 **A. Elements to locate**
 
@@ -43,20 +43,22 @@ Status: checklist prepared 2026-10-20; SonarGraph graph of `DataStore.java` (all
 | D2 | `RecordingStoreTest` → `DataStore` | Test client; also uses `getInstance()` only | `bbb-recording-imex/src/test/java/org/bigbluebutton/RecordingStoreTest.java:27`, `:34` |
 | D3 | `RecordingImportHandler` → `RecordingImportHandler` and `RecordingExportHandler` → `RecordingExportHandler` self-dependencies | The two clients are themselves lazy singletons (unverified, see Screening Candidates); not part of this finding | `bbb-recording-imex/src/main/java/org/bigbluebutton/RecordingImportHandler.java:30`, `:39-43`; `bbb-recording-imex/src/main/java/org/bigbluebutton/RecordingExportHandler.java:34`, `:43` |
 
-**E. Results** (user's SonarGraph run, provided 2026-10-27: graph of `DataStore.java`, all edges and with the "New" filter)
+**E. Results** (user's SonarGraph run, provided 2026-10-27: graph of `DataStore.java`, all edges and with the "New" filter, and its incoming and outgoing dependency tables, complete)
 
-Evidence files: [sonargraph/2026-10-27/patterns/singleton-DataStore/](../sonargraph/2026-10-27/patterns/singleton-DataStore/manifest.md): `01-graph-DataStore.png`, `02-graph-new-DataStore.png`.
+Evidence files: [sonargraph/2026-10-27/patterns/singleton-DataStore/](../sonargraph/2026-10-27/patterns/singleton-DataStore/manifest.md): `01-graph-DataStore.png`, `02-graph-new-DataStore.png`, `03-deps-in-out-DataStore.png` (`.tsv`). Table `03` was added on 2026-10-28 from the [SonarGraph audit](audit-sonargraph-singleton.md).
 
 | # | Observed | Outcome |
 |---|---|---|
-| B1, D1 | `01`: 3 clients → `DataStore`: `RecordingExportHandler`, `RecordingImportHandler`, `RecordingServiceDbImpl` (the D1 client) | convergent |
+| B1 | `01`, `03` Incoming (complete): 3 clients → `DataStore`: `RecordingExportHandler`, `RecordingImportHandler`, `RecordingServiceDbImpl` | convergent |
 | B2 | `01`: self-loop on `DataStore.java`; `02`: the self-loop is the only instantiation edge | convergent |
-| C1 | `02` ("New" filter): only `DataStore` creates `DataStore` | convergent |
-| C2 | `01`: outgoing edges only to the entities `CallbackData`, `Metadata`, `PlaybackFormat`, `Recording`, `Thumbnail`; none to a client | convergent |
-| B3 | Hibernate (external) is not shown in `01` | not checked |
-| B4 | no module-level screenshot | not checked |
+| B3 | `03` Outgoing: `DataStore` → `SessionFactory`, `Configuration` (`Aggregated 9` each, External [Java]; FQNs from the imports `bbb-common-web/src/main/java/org/bigbluebutton/api/util/DataStore.java:5`, `:7`) | convergent |
+| C1 | `02` ("New" filter): only `DataStore` creates `DataStore`; `03` limits the incoming files to the 3 clients | convergent |
+| C2 | `01`, `03` Outgoing (complete): Core-JVM outgoing edges only to the entities `CallbackData`, `Metadata`, `PlaybackFormat`, `Recording`, `Thumbnail`; none to a client | convergent |
+| D1 | `01`, `03`: `RecordingServiceDbImpl` → `DataStore` (`Aggregated 13`) | expected exception |
+| unlisted | `01`, `03`: `DataStore` → `Recording`, `Metadata`, `PlaybackFormat`, `Thumbnail`, `CallbackData` | unlisted, no effect: Hibernate entity classes (`bbb-common-web/src/main/java/org/bigbluebutton/api/util/DataStore.java:33-37`), not clients |
+| B4 | no module-level screenshot. In this model bbb-recording-imex and bbb-common-web are source roots of the one module Core-JVM, not modules, and `03` does not show which root a file belongs to | not checked |
 | C3 | Spring XML not parsed | not checked (verified in source only) |
-| D2 | test sources not loaded in Core-JVM | not checked |
+| D2 | test sources not loaded in Core-JVM (`03` Incoming has no `RecordingStoreTest` row) | not checked |
 | D3 | clients' own self-loops not shown | not checked |
 
 **Verdict and confidence unchanged: Singleton, confirmed.**

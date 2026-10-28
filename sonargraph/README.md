@@ -35,6 +35,7 @@ Each subject folder (`setup/`, every `patterns/<pattern>-<Class>/`, `architectur
 | `graph-out` | Graph view of the outgoing dependencies of the element |
 | `deps-in` | Dependency table, incoming ("Incoming – To [N elements]") |
 | `deps-out` | Dependency table, outgoing ("Outgoing – From [N elements]") |
+| `deps-in-out` | Dependency table with both the Incoming and the Outgoing pane visible |
 | `metrics` | Metrics table of one element |
 | `cycle` | An expanded cycle group |
 | `dashboard` | System dashboard |
@@ -45,11 +46,12 @@ If a screenshot's content or its centred element cannot be identified, it is not
 
 ## Transcribed tables
 
-Every `deps-in` / `deps-out` table is transcribed into a `.tsv` next to its screenshots. The `.tsv` has the same name without the part suffix (e.g. `02-deps-out-BbbWebApiGWApp.tsv`).
+Every `deps-in` / `deps-out` / `deps-in-out` table is transcribed into a `.tsv` next to its screenshots. The `.tsv` has the same name without the part suffix (e.g. `02-deps-out-BbbWebApiGWApp.tsv`).
 
-- Columns: `from`, `dependency_type`, `to`, `to_scope`, `number_of_dependencies`. One row per target, as SonarGraph lists it.
+- Columns: `pane`, `from`, `dependency_type`, `to`, `to_scope`, `number_of_dependencies`. One row per target, as SonarGraph lists it.
+- `pane` is `Incoming` or `Outgoing`. For Incoming rows, `to_scope` holds the pane's "From scope" value. Tables transcribed before this column was added (`patterns/facade-BbbWebApiGWApp/02-deps-out-BbbWebApiGWApp.tsv`) have no `pane` column; they hold one pane only.
 - Parts are merged in row order. Rows repeated because screenshots overlap are dropped. Rows that look alike but differ in dependency type or count are distinct SonarGraph rows and are kept.
-- The row count is checked against the element count in the table header. Any mismatch is reported in the manifest.
+- The row count is checked against the element count in each pane header. Any mismatch is reported in the manifest. A pane whose row count matches its header is complete: it can show that an edge is absent.
 - Text truncated in the screenshot is transcribed as shown (with `...`).
 - The "Internal" section is not transcribed.
 - In the manifest, a transcribed table is marked "transcribed from screenshot".
@@ -67,6 +69,12 @@ SonarGraph counts dependencies per file, not per class. A `to` file stands for e
 - **Checklist items:** IDs from the matching findings file's SonarGraph checklist (`findings/<pattern>.md`: B1, C1, D2, …; `findings/architecture.md`: A1, C1, …; session checklist: S1, S2).
 - **Prediction:** the statement of each item, copied verbatim from the session plan (`findings/sonargraph-session-<date>.md`, sections 1–4); several items are joined with `; `. Rows with no checklist item read `— (not predicted)`.
 - **Observed:** only what the screenshot shows. Where a findings file's section E already records the result, cite it instead of repeating it.
-- **Outcome:** `convergent`, `divergent` or `not checked`. Checklist items with no screenshot get a row with File `—` and `not checked`.
+- **Outcome:** one of
+  - `convergent`: a Present item's edge is found, or an Absent item's edge is missing from complete evidence;
+  - `divergent`: a Present item's edge is missing from complete evidence, an Absent item's edge is found, or an unlisted edge contradicts the pattern;
+  - `partially checked`: only part of the item is covered (e.g. the edge is shown but its kind is hidden by `Aggregated`);
+  - `expected exception`: an Ignore item that shows up as predicted;
+  - `unlisted, no effect`: an edge in no checklist item that does not contradict the pattern, followed by the reason (e.g. a message parameter type, an entity class);
+  - `not checked`. Checklist items with no screenshot get a row with File `—` and `not checked`.
 
 Results are then recorded in the findings file's section **E. Results**. Every result there must point to a file listed in a manifest.
