@@ -1,0 +1,4 @@
+<!-- session: 0fd32007-51f5-4f8c-a4f0-e8da75c136bc -->
+
+2. Write manifest.md for sonargraph/2026-10-27/patterns/adapter-OutMessageGatewayImp, singleton-DataStore, factory-method-ValidationService and strategy-RecordingService, with each screenshot's checklist items and outcome (Adapter: all clients point to the Target, none to the adapter, convergent; Singleton: New filter shows only DataStore creates itself, 3 clients, convergent; Factory Method: New filter shows ValidationService creates the 14 products + GetChecksum, unexpected incoming GetChecksumValidator to check; Strategy: Context + 2 implementations, convergent, runtime wiring not visible). Record the same outcomes in each findings file's section E.
+3. Fix the duplicate 06 numbering in metrics/ (main-sequence-zone-of-pain vs metrics-lcom4) and update the manifest.

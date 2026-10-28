@@ -1,6 +1,10 @@
-# SonarGraph session — 2026-10-27
+# SonarGraph session plan — 2026-10-27 (completed)
 
-One checklist for the user's manual SonarGraph run, in the order to do it. It is consolidated from the SonarGraph checklists in the findings files as they stood on 2026-10-26. Item IDs (B1, C2, D3, …) match those files, which hold the `path:line` evidence for every item. No SonarGraph result is recorded here yet. After the session, each outcome goes into its source file (pattern files: section **E. Results**; [architecture.md](architecture.md#sonargraph-outcome-users-graph-view-screenshot-2026-10-26)) and into the log's Patterns Summary / Architectural Findings.
+**Status: completed 2026-10-27.** This file is the session plan. Sections 1–4 are kept unchanged as the record of what was predicted before the run (only the three blanks now known are filled in, marked "Result"). Section 5 summarises the outcome per subject; the per-item results are in each subject's manifest and in the findings files.
+
+Screenshots of this session are stored in [../sonargraph/2026-10-27/](../sonargraph/2026-10-27/session.md), named as in [../sonargraph/README.md](../sonargraph/README.md). These names replace the `sg-NN-*.png` names planned below.
+
+One checklist for the user's manual SonarGraph run, in the order to do it. It is consolidated from the SonarGraph checklists in the findings files as they stood on 2026-10-26. Item IDs (B1, C2, D3, …) match those files, which hold the `path:line` evidence for every item. After the session, each outcome goes into its source file (pattern files: section **E. Results**; [architecture.md](architecture.md#sonargraph-outcome-users-graph-view-screenshot-2026-10-26)) and into the log's Patterns Summary / Architectural Findings.
 
 Legend: **Present** = the dependency must exist. **Absent** = it must not exist. **Ignore** = a known exception that will show up; it is not a divergence.
 
@@ -120,6 +124,7 @@ Screenshot: `sg-60-strategy-deps.png` (incoming and outgoing of `RecordingServic
 ## 3. Architecture ([architecture.md](architecture.md#sonargraph-checklist-for-the-users-manual-run))
 
 - [ ] **A1** Expand the level-3 "Cycle of 2" (cycle B) and write down its two members. Inferred so far: `akka-bbb-apps/src/main/scala` plus one unknown element. Screenshot `sg-70-arch-cycleB.png`.
+  - **Result (2026-10-27):** members `akka-bbb-apps/src/main/scala` and `akka-bbb-apps/target/scala-2.13/classes` ([architecture/03-cycle-akka-bbb-apps.png](../sonargraph/2026-10-27/architecture/manifest.md)).
 - [ ] **A2** Expand the level-4 "Cycle of 2" (cycle A). Expected: `bbb-common-web/src/main/java` + `bbb-common-web/src/main/scala` (C2a; members not seen yet). Screenshot `sg-71-arch-cycleA.png`.
 - [ ] **A3 (C3b)** In the outgoing dependency list of `akka-bbb-fsesl/src/main/scala`, check whether `bbb-fsesl-client/src/main/java` appears (expected: yes, 1 reference). Screenshot `sg-72-arch-fsesl-scala-out.png`.
 - [ ] **C1** Level split. Expected from the code: 5 levels (L5 controllers; L4 services, groovy, recording-imex; L3 both cycles; L2 common-message/scala, fsesl/java; L1 common-message/java, fsesl-client, init). On 2026-10-26 SonarGraph showed 6 because of the `target/` root (see S1). Screenshot `sg-73-arch-graph-view.png`.
@@ -134,66 +139,24 @@ Screenshot: `sg-60-strategy-deps.png` (incoming and outgoing of `RecordingServic
 
   Screenshots `sg-80-metrics-modules.png`, `sg-81-metrics-packages.png`.
 - [ ] **ML** (system, Core-JVM). Screenshot `sg-82-metrics-ml.png`.
+  - **Result (2026-10-27):** Maintainability level 56.26 ([metrics/02-dashboard-structure.png](../sonargraph/2026-10-27/metrics/manifest.md)).
 - [ ] **LCOO** for class `____________` (not chosen yet; must be a Java class, not Scala or Groovy). By hand: ______; SonarGraph: ______. Screenshot `sg-83-metrics-lcoo.png`.
+  - **Result (2026-10-27):** class `SessionService` (`bbb-common-web/src/main/java/org/bigbluebutton/api/service/SessionService.java:6`). By hand (user): LCOO = 0, percentage 5/10 = 0.50 ([metrics/09-metrics-lcoo-SessionService-1/2.png](../sonargraph/2026-10-27/metrics/manifest.md)). SonarGraph: no LCOO metric; LCOM4 = 1 ([metrics/07-metrics-lcom4-SessionService-sonargraph.png](../sonargraph/2026-10-27/metrics/manifest.md)).
 
 ## 5. Results
 
-| Item | Observed value | Convergent / divergent | Screenshot |
-|---|---|---|---|
-| S1 Core-JVM roots loaded (`target/` root?) | | — | `sg-01-setup-roots.png` |
-| S2 Ruby parsed | | — | `sg-02-setup-ruby.png` |
-| Facade B1 | | | `sg-11-facade-iface-incoming.png` |
-| Facade B2 | | | `sg-10-facade-deps.png` |
-| Facade B3 | | | `sg-10-facade-deps.png` |
-| Facade B4 | | | `sg-10-facade-deps.png` |
-| Facade B5 | | | `sg-10-facade-deps.png` |
-| Facade B6 | | | `sg-10-facade-deps.png` |
-| Facade B7 | | | `sg-10-facade-deps.png` |
-| Facade B8 | | | `sg-10-facade-deps.png` |
-| Facade C1 | | | `sg-10-facade-deps.png` |
-| Facade C2 | | | `sg-10-facade-deps.png` |
-| CoR B1–B5 / C1–C3 (expected: "not checkable: Ruby not supported") | | | `sg-20-cor-deps.png` |
-| Adapter B1 | | | `sg-30-adapter-deps.png` |
-| Adapter B2 | | | `sg-30-adapter-deps.png` |
-| Adapter B3 | | | `sg-30-adapter-deps.png` |
-| Adapter B4 | | | `sg-30-adapter-deps.png` |
-| Adapter B5 | | | `sg-30-adapter-deps.png` |
-| Adapter B6 | | | `sg-30-adapter-deps.png` |
-| Adapter B7 | | | `sg-30-adapter-deps.png` |
-| Adapter C1 | | | `sg-30-adapter-deps.png` |
-| Adapter C2 | | | `sg-30-adapter-deps.png` |
-| Adapter C3 | | | `sg-30-adapter-deps.png` |
-| Adapter C4 | | | `sg-30-adapter-deps.png` |
-| Singleton B1 | | | `sg-40-singleton-deps.png` |
-| Singleton B2 | | | `sg-40-singleton-deps.png` |
-| Singleton B3 | | | `sg-40-singleton-deps.png` |
-| Singleton B4 | | | `sg-40-singleton-deps.png` |
-| Singleton C1 | | | `sg-40-singleton-deps.png` |
-| Singleton C2 | | | `sg-40-singleton-deps.png` |
-| Factory Method B1 | | | `sg-50-factory-deps.png` |
-| Factory Method B2 | | | `sg-50-factory-deps.png` |
-| Factory Method B3 | | | `sg-50-factory-deps.png` |
-| Factory Method B4 | | | `sg-50-factory-deps.png` |
-| Factory Method B5 | | | `sg-50-factory-deps.png` |
-| Factory Method C1 | | | `sg-50-factory-deps.png` |
-| Factory Method C2 | | | `sg-50-factory-deps.png` |
-| Factory Method C3 | | | `sg-50-factory-deps.png` |
-| Strategy B1 | | | `sg-60-strategy-deps.png` |
-| Strategy B2 | | | `sg-60-strategy-deps.png` |
-| Strategy B3 | | | `sg-60-strategy-deps.png` |
-| Strategy C1 | | | `sg-60-strategy-deps.png` |
-| Strategy C2 | | | `sg-60-strategy-deps.png` |
-| Strategy C3 | | | `sg-60-strategy-deps.png` |
-| Strategy C4 | | | `sg-60-strategy-deps.png` |
-| Observer | not checkable in the Core-JVM module (TypeScript) | — | — |
-| Composite | no presented example | — | — |
-| Arch A1 cycle B members | | — | `sg-70-arch-cycleB.png` |
-| Arch A2 / C2a cycle A members | | | `sg-71-arch-cycleA.png` |
-| Arch A3 / C3b fsesl/scala → fsesl-client | | | `sg-72-arch-fsesl-scala-out.png` |
-| Arch C1 level count and split | | | `sg-73-arch-graph-view.png` |
-| Arch C2b | | | `sg-73-arch-graph-view.png` |
-| Arch C3a, C3c–C3f | | | `sg-73-arch-graph-view.png` |
-| Metrics I / A / D, modules | | — | `sg-80-metrics-modules.png` |
-| Metrics I / A / D, packages | | — | `sg-81-metrics-packages.png` |
-| Metric ML | | — | `sg-82-metrics-ml.png` |
-| Metric LCOO, Java class `____________` (by hand vs SonarGraph) | | | `sg-83-metrics-lcoo.png` |
+Counts are per checklist item. An item of which only one part could be checked is counted as "partially checked". "Expected exception" = an Ignore item that showed up as predicted. Per-item outcomes: the linked manifest; verdicts: the findings file.
+
+| Subject | Manifest | Convergent | Partially checked | Divergent | Expected exception | Not checked | Notes |
+|---|---|---|---|---|---|---|---|
+| Setup (S1, S2) | [setup](../sonargraph/2026-10-27/setup/manifest.md) | 0 | 0 | 0 | 0 | 2 | User's statement only: 13 expected + 3 extra roots loaded; Ruby not parsed. |
+| Facade `BbbWebApiGWApp` | [facade-BbbWebApiGWApp](../sonargraph/2026-10-27/patterns/facade-BbbWebApiGWApp/manifest.md) | 8 | 1 | 0 | 1 | 5 | C1 partially checked (interface side only). Confidence unchanged ([facade.md](facade.md)). |
+| Chain of Responsibility `BaseWorker` | — | 0 | 0 | 0 | 0 | 13 | Not checkable: Ruby not parsed. |
+| Adapter `OutMessageGatewayImp` | [adapter-OutMessageGatewayImp](../sonargraph/2026-10-27/patterns/adapter-OutMessageGatewayImp/manifest.md) | 8 | 1 | 0 | 2 | 5 | All clients point to the Target, none to the adapter. B7 partially checked (`Boot` → adapter only; `Boot` → `OutEventBus2` not shown). Confidence unchanged ([adapter.md](adapter.md)). |
+| Singleton `DataStore` | [singleton-DataStore](../sonargraph/2026-10-27/patterns/singleton-DataStore/manifest.md) | 4 | 0 | 0 | 1 | 5 | "New" filter: only `DataStore` creates itself; 3 clients. Confidence unchanged ([singleton.md](singleton.md)). |
+| Factory Method `ValidationService` | [factory-method-ValidationService](../sonargraph/2026-10-27/patterns/factory-method-ValidationService/manifest.md) | 3 | 0 | 0 (+2 unlisted) | 2 | 8 | "New" filter: the 14 products + `GetChecksum`. 2 incoming edges not in the checklist (`GetChecksumValidator`, `BbbWebApiGWApp`): re-checked in source, both reach the Creator via `ServiceUtils`, not the factory method. Confidence unchanged ([factory-method.md](factory-method.md)). |
+| Strategy `RecordingService` | [strategy-RecordingService](../sonargraph/2026-10-27/patterns/strategy-RecordingService/manifest.md) | 4 | 1 | 0 | 1 | 5 | Context + 2 implementations (edge kind not shown; implements confirmed in code). C4 partially checked (interface side only). Runtime wiring not visible (D1). Confidence unchanged ([strategy.md](strategy.md)). |
+| Observer `ObservableStorage` | — | — | — | — | — | — | Not checkable in the Core-JVM module (TypeScript). |
+| Composite | — | — | — | — | — | — | No presented example. |
+| Architecture (A1–A3, C1–C3) | [architecture](../sonargraph/2026-10-27/architecture/manifest.md) | 6 | 0 | 2 | 0 | 1 | Convergent: A2/C2a, C3a, C3c, C3d, C3e, C3f. Divergent: C1 level count (6, not 5, because of the `target/` roots), C2b (one way only). Not checked: A3/C3b. A1 recorded without an expected value (cycle B = akka-bbb-apps `src/main/scala` + `target/scala-2.13/classes`). See [architecture.md](architecture.md#sonargraph-outcome-session-2026-10-27). |
+| Metrics (I/A/D, ML, LCOO) | [metrics](../sonargraph/2026-10-27/metrics/manifest.md) | 0 | 0 | 0 | 0 | 1 | No expected values were set, so package I/A/D, ML and LCOO are recorded, not compared. Not checked: module I/A/D. Package I/A/D: median \|D\| 0.475 ([metrics.md](metrics.md)). ML 56.26. LCOO `SessionService`: by hand 0 (0.50); SonarGraph LCOM4 = 1 (no LCOO metric). |

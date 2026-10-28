@@ -1,0 +1,3 @@
+<!-- session: 0fd32007-51f5-4f8c-a4f0-e8da75c136bc -->
+
+Rank the 5 best Java classes in the Core-JVM source roots for computing LCOO by hand, as in the professor's Point exercise (findings or project docs: "Resolução LCOO na classe Point"). Criteria, in order: Java (not Scala); 5–8 methods including the constructor; 3–5 attributes; no inherited fields; a mixed result (some method pairs share attributes, some don't); bonus if the class appears in our findings (e.g. MessageDistributor, KeepAliveService). For each candidate: path, number of methods and attributes, number of method pairs, and a rough expectation (mostly shared / mixed / mostly disjoint). Do not compute LCOO; I will do it by hand. Do not change any file.

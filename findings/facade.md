@@ -57,20 +57,22 @@ Note: do not confuse `common2.redis.MessageSender` (Scala, used) with the unrefe
 
 **E. Results** (user's SonarGraph run, provided 2026-10-27: full outgoing dependency list of `BbbWebApiGWApp.scala`, 82 targets = 51 Core-JVM + 31 External)
 
+Evidence files: [sonargraph/2026-10-27/patterns/facade-BbbWebApiGWApp/](../sonargraph/2026-10-27/patterns/facade-BbbWebApiGWApp/manifest.md). Outgoing table: `02-deps-out-BbbWebApiGWApp-1.png`, `-2.png`, transcribed in `02-deps-out-BbbWebApiGWApp.tsv`. Incoming graph of the interface: `01-graph-in-IBbbWebApiGWApp.png`. Metrics: `03-metrics-BbbWebApiGWApp-1.png`, `-2.png`.
+
 Per-file counting: SonarGraph aggregates dependencies per source file, not per class. A file name in the list can stand for another class declared in it. Re-checked in the source:
 - `MeetingsManagerActor.scala` (2) is the case class `RegisterUser` (`bbb-common-web/src/main/scala/org/bigbluebutton/api2/meeting/MeetingsManagerActor.scala:18`, used at `bbb-common-web/src/main/scala/org/bigbluebutton/api2/BbbWebApiGWApp.scala:326`). The actor itself appears only in commented-out code (`:71-73`).
 - `Meeting2x.scala` (24) is the `*Props` value classes (`bbb-common-message/src/main/scala/org/bigbluebutton/common2/domain/Meeting2x.scala:5-98`) built in `createMeeting` (`bbb-common-web/src/main/scala/org/bigbluebutton/api2/BbbWebApiGWApp.scala:187-303`), not the `Meeting2x` class.
 - `RedisConnectionHandler.scala` (8) is the case class `RedisConfig` (`bbb-common-message/src/main/scala/org/bigbluebutton/common2/redis/RedisConnectionHandler.scala:10`, used at `bbb-common-web/src/main/scala/org/bigbluebutton/api2/BbbWebApiGWApp.scala:42`).
 - `MsgToAkkaAppsEventBus.scala` (77) and `JsonMsgToAkkaAppsBus.scala` (10) include the message case classes declared in the same files (`bbb-common-web/src/main/scala/org/bigbluebutton/api2/bus/MsgToAkkaAppsEventBus.scala:7`; `bbb-common-web/src/main/scala/org/bigbluebutton/api2/bus/JsonMsgToAkkaAppsBus.scala:6-7`).
 
-Core-JVM targets by group (files · dependency count, 303 in total):
+Core-JVM targets by group (files · dependency count, 305 in total; corrected 2026-10-27 from 303 after transcribing the table, the DTO group was mis-summed):
 
 | Group | Files | Count |
 |---|---|---|
 | Facade arrows in the diagram: `IBbbWebApiGWApp`, `MsgToAkkaAppsEventBus`, `JsonMsgToAkkaAppsBus`, `MessageSender`, `MsgBuilder`, `RedisStorageService`, `WebRedisSubscriberActor`, `ReceivedJsonMsgHdlrActor` | 8 | 166 |
 | Outbound pipeline created by the facade, no facade arrow: `RedisPublisher`, `MessageSenderActor`, `MsgToAkkaAppsToJsonActor` | 3 | 8 |
 | Inbound path, not drawn: `JsonMsgFromAkkaAppsBus`, `OldMessageEventBus`, `MsgFromAkkaAppsEventBus`, `IncomingJsonMessageBus`, `OldMeetingMsgHdlrActor`, `OldMessageJsonReceiverActor`, `OldMessageReceivedGW` | 7 | 26 |
-| Message / parameter types (26 interface DTOs + `RegisterUser`, `*Props`, `RedisConfig`) | 29 | 93 |
+| Message / parameter types (26 interface DTOs + `RegisterUser`, `*Props`, `RedisConfig`) | 29 | 95 |
 | The facade's own mixin `SystemConfiguration` (channel names, `bbb-common-web/src/main/scala/org/bigbluebutton/api2/BbbWebApiGWApp.scala:31`) | 1 | 2 |
 | Outside the subsystem: `JsonUtil` (serialization helper, `:371`), `ServiceUtils` + `ValidationService` (one URL check, `:324`) | 3 | 8 |
 
@@ -85,7 +87,10 @@ Outcome per checklist item:
 | B7 | `MessageSender` 7, `RedisPublisher` 4, `RedisStorageService` 13; `common2.bus`: `MsgFromAkkaAppsEventBus` 5, `JsonMsgFromAkkaAppsBus` 5, `OldMessageEventBus` 5, `IncomingJsonMessageBus` 4 | convergent |
 | D2 | `MeetingsManagerActor.scala` 2 | expected exception: the count is the `RegisterUser` case class (see per-file note), not the dead actor |
 | D4 | `ServiceUtils` 1 (Static Method Call), plus `ValidationService` 1 (Virtual Method Call) from the same line `:324` | convergent (`ValidationService` was not listed in D4; same call) |
-| B1, B2, B8, C1, C2, D1, D3, D5 | not covered: the list shows only the facade file's outgoing dependencies | not checked |
+| B1 | `01-graph-in-IBbbWebApiGWApp.png`: `MeetingService`, `DocumentConversionServiceImp`, `OfficeToPdfConversionSuccessFilter`, `SupportedDocumentFilter`, `SlidesGenerationProgressNotifier`, `KeepAliveService` → `IBbbWebApiGWApp` | convergent |
+| C1 (interface side) | `01-graph-in-IBbbWebApiGWApp.png`: the only incoming edges are the 6 B1 clients and `BbbWebApiGWApp.scala` (B3); none from `api2.bus`, `api2.endpoint`, `api2.meeting`, `MsgBuilder` or bbb-common-message | convergent |
+| B8 | `03-metrics-BbbWebApiGWApp-1.png`: Number of Outgoing Dependencies (Module) 51, Number of Incoming Dependencies (Module) 1, Instability (Module) 0.98 | convergent (the 1 incoming file is not named) |
+| B2, C1 (class side), C2, D1, D3, D5 | no screenshot names the incoming file of `BbbWebApiGWApp.scala` or the clients' outgoing edges | not checked |
 
 Diagram: all 8 facade arrows drawn in [facade-BbbWebApiGWApp.puml](../diagrams/design-patterns/facade-BbbWebApiGWApp.puml) are convergent. Divergences between the diagram and SonarGraph/source, fixed 2026-10-27:
 - 3 missing arrows: facade «create» `RedisPublisher` (`bbb-common-web/src/main/scala/org/bigbluebutton/api2/BbbWebApiGWApp.scala:56`), `MessageSenderActor` (`:59`), `MsgToAkkaAppsToJsonActor` (`:80-82`). Added.
@@ -93,7 +98,7 @@ Diagram: all 8 facade arrows drawn in [facade-BbbWebApiGWApp.puml](../diagrams/d
 - Also fixed: the 3 missing operations `registerUserSessionToken` (`:336`), `unpublishedRecording` (`:374`), `sendChatMessage` (`:444`); citation `:377`; range `:90-103`.
 - Inbound actors `WebRedisSubscriberActor` and `ReceivedJsonMsgHdlrActor` removed from the diagram (see the inbound-path note on the finding row).
 
-Reject rule "outgoing dependencies spread across unrelated subsystems": does not apply. 200 of 303 dependencies point into the messaging subsystem and 93 are types carried through it. Only `ServiceUtils`/`ValidationService` (2) reach an unrelated package: a precondition check in the client-side `api.service` layer, not a second coordinated subsystem. **Verdict and confidence unchanged: Facade, confirmed.**
+Reject rule "outgoing dependencies spread across unrelated subsystems": does not apply. 200 of 305 dependencies point into the messaging subsystem and 95 are types carried through it. Only `ServiceUtils`/`ValidationService` (2) reach an unrelated package: a precondition check in the client-side `api.service` layer, not a second coordinated subsystem. **Verdict and confidence unchanged: Facade, confirmed.**
 
 ## Findings
 

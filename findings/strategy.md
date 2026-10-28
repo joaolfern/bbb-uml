@@ -8,7 +8,7 @@ Part of the BigBlueButton reverse-engineering study. Summary and status: [REVERS
 The user asked to verify two existing candidates first, `AudioManager` bridges and `RedirectValidator`, and to stop at the first one confirmed. Both came out **probable**, not confirmed (see their rows under Findings), so screening continued and rank 3 `RecordingService` was confirmed. Neither seeded candidate is rejected: each still has a Strategy shape, but each misses one item that `confirmed` requires. `AudioManager` names a concrete strategy in its own behaviour code. `RedirectValidator`'s delegating class takes the strategy as a method parameter, not a field.
 
 ### SonarGraph checklist (for the user's manual run)
-Status: checklist prepared 2026-10-21; awaiting the user's SonarGraph results. No SonarGraph result has been recorded.
+Status: checklist prepared 2026-10-21; SonarGraph graph of `RecordingService.java` provided by the user and recorded 2026-10-27 (section E).
 
 **A. Elements to locate**
 
@@ -46,7 +46,21 @@ Status: checklist prepared 2026-10-21; awaiting the user's SonarGraph results. N
 | D3 | `RecordingServiceDbImpl` has no incoming dependency at all | Not wired by default: `resources.xml` wires `RecordingServiceFileImpl`; switching the bean class is a documented manual step. Its status does not remove it from the family | `bigbluebutton-web/grails-app/conf/spring/resources.xml:163`; `bbb-recording-imex/README.md:53-54` |
 | D4 | Package cycle `org.bigbluebutton.api` ↔ `org.bigbluebutton.api.service.impl` | Caused by the redirect validators, not by `RecordingService`: `MeetingService` and `ParamsProcessorUtil` import concrete validator classes | `bbb-common-web/src/main/java/org/bigbluebutton/api/MeetingService.java:49`; `bbb-common-web/src/main/java/org/bigbluebutton/api/ParamsProcessorUtil.java:46` |
 
-**E. Results** — to be filled when the user provides SonarGraph screenshots or numbers (per item: observed value, `convergent` / `divergent`).
+**E. Results** (user's SonarGraph run, provided 2026-10-27: graph of `RecordingService.java`)
+
+Evidence files: [sonargraph/2026-10-27/patterns/strategy-RecordingService/](../sonargraph/2026-10-27/patterns/strategy-RecordingService/manifest.md): `01-graph-RecordingService.png`.
+
+| # | Observed | Outcome |
+|---|---|---|
+| B1 | `01`: `MeetingService` (Context) → `RecordingService` | convergent |
+| B2, B3 | `01`: `RecordingServiceFileImpl` → `RecordingService`, `RecordingServiceDbImpl` → `RecordingService` (edge kind not shown; implements confirmed in code: `bbb-common-web/src/main/java/org/bigbluebutton/api/service/impl/RecordingServiceFileImpl.java:53`, `bbb-common-web/src/main/java/org/bigbluebutton/api/service/impl/RecordingServiceDbImpl.java:21`) | convergent |
+| C3 | `01`: only those 3 files reach `RecordingService` | convergent |
+| C4 | `01`, interface side: outgoing edges only to `MakePresentationDownloadableMsg.java` and `TextTracks.scala`; none to `MeetingService`. Implementations' outgoing edges not shown | partially checked (interface side only) |
+| D1 | `01`: no edge shows which implementation is wired; the choice is in Spring XML | expected exception (runtime wiring not visible) |
+| C1, C2, D2, D3 | no screenshot of `MeetingService`'s outgoing edges or of the implementations' incoming edges | not checked |
+| D4 | no package-cycle screenshot | not checked |
+
+**Verdict and confidence unchanged: Strategy, confirmed.**
 
 ## Screening Candidates
 Targeted search of 2026-10-21. Ranks 1–2 are the candidates the user asked to verify first. Ranks 3–8 come from a structural scan of Java/Scala interfaces and abstract classes with two or more production implementations (most turned out to be message or command types: `StandardMsg`, `IMessage`, `FreeswitchCommand`, …), from earlier findings rows, and from name signals (`*Strategy`, `*Policy`, `*Provider`) across all languages. Ranks 1–3 were verified; rank 3 was confirmed, so ranks 4–8 are unverified and are not findings.

@@ -4,6 +4,8 @@ Part of the BigBlueButton reverse-engineering study. Summary and status: [REVERS
 
 Analyzed 2026-10-26 in the main session (no subagents). Both scopes. Diagrams: [view-system-pubsub.puml](../diagrams/architecture/view-system-pubsub.puml) (system level), [view-module-layers.puml](../diagrams/architecture/view-module-layers.puml) (module level).
 
+Package-level I / A / D (SonarGraph, 2026-10-27) and its interpretation: [metrics.md](metrics.md).
+
 ## Summary
 
 | Scope | Question | Verdict | Confidence |
@@ -183,7 +185,7 @@ V8 is **not drawn** in [view-module-layers.puml](../diagrams/architecture/view-m
 | Hasura GraphQL subscriptions are the system's pub/sub broker | Hasura has no topics that publishers write to. Its subscriptions are live queries over tables that akka-apps writes directly, i.e. a shared repository with change notification. | `bbb-graphql-server/bbb_schema.sql:1121`; `akka-bbb-apps/src/main/scala/org/bigbluebutton/core/db/MeetingDAO.scala:107` |
 
 ## SonarGraph checklist (for the user's manual run)
-Status: checklist prepared 2026-10-26. The user's Graph View screenshot of the Core-JVM source roots was compared on 2026-10-26 (outcome below). The cycle groups are collapsed in the screenshot, so their members are inferred from the arrows.
+Status: checklist prepared 2026-10-26. The user's Graph View screenshot of the Core-JVM source roots was compared on 2026-10-26 (outcome below). SonarGraph session 2026-10-27: graph and both cycle groups compared ([outcome below](#sonargraph-outcome-session-2026-10-27); evidence [sonargraph/2026-10-27/architecture/manifest.md](../sonargraph/2026-10-27/architecture/manifest.md)). The cycle groups are collapsed in the screenshot, so their members are inferred from the arrows.
 
 **C1. Expected level split (Graph View, source roots).** Each source directory is one element; L1 = bottom.
 
@@ -253,6 +255,20 @@ Not shown as separate elements: `bbb-common-web/src/main/java`, `bbb-common-web/
 Additional observation: with the 6-level split, `akka-bbb-fsesl/src/main/scala` (level 4) → `akka-bbb-fsesl/src/main/java` and → `bbb-common-message/src/main/scala` (level 2), and cycle A (level 4) → `bbb-common-message/src/main/scala` (level 2), are skip calls in SonarGraph's view. They pass over level 3, which SonarGraph creates for the compiled-classes root and cycle B. In the code-based split (C1) these are adjacent-level dependencies.
 
 Effect on the findings: the module verdict ("mostly layered") and its confidence are unchanged, since every code dependency it rests on was re-checked. V2 now reads as a one-way artefact edge in SonarGraph. One member of cycle B is unexplained until the user expands it.
+
+### SonarGraph outcome (session 2026-10-27)
+Evidence: [sonargraph/2026-10-27/architecture/](../sonargraph/2026-10-27/architecture/manifest.md). The graph (`01-graph-Core-JVM.png`) has the same 6-level split as on 2026-10-26. The two cycle groups were selected with their member tooltips.
+
+| Item | Observed | Outcome | File |
+|---|---|---|---|
+| A2 / C2a cycle A members | `bbb-common-web/src/main/java` + `bbb-common-web/src/main/scala`, level 4 | convergent (members now visible) | `02-cycle-bbb-common-web.png` |
+| A1 cycle B members | `akka-bbb-apps/src/main/scala` + `akka-bbb-apps/target/scala-2.13/classes`, level 3 | recorded. The unknown member of 2026-10-26 is the compiled-classes root of the same module (1401 `.class` files of akka-bbb-apps in this checkout, e.g. `akka-bbb-apps/target/scala-2.13/classes/org/bigbluebutton/Boot.class`). The cycle is between two copies of the same types: a workspace artefact, not a code cycle. | `03-cycle-akka-bbb-apps.png` |
+| C2b akka-apps ↔ akka-fsesl | `akka-bbb-fsesl/src/main/scala` → cycle B, one way only; not a member | divergent (confirms 2026-10-26; duplicate FQNs resolved one way) | `03-cycle-akka-bbb-apps.png` |
+| C1 level count | 6 | divergent. The two `target/` roots add level 3 (`bbb-common-message/target/...`) and hold cycle B together with `akka-bbb-apps/src/main/scala`. | `01-graph-Core-JVM.png` |
+| C1 other placements; C3a, C3c–C3f | as on 2026-10-26 | convergent | `01-graph-Core-JVM.png`, `02-cycle-bbb-common-web.png` |
+| C3b / A3 fsesl/scala → fsesl-client | arrow not visible; no dependency table of the element | not checked | — |
+
+Effect on the findings: unchanged. Both SonarGraph cycles are now explained. Cycle A is the real java ↔ scala cycle of bbb-common-web (C2a). Cycle B is an artefact of loading akka-bbb-apps both as source and as compiled classes. The code cycle C2b is not visible in SonarGraph, because the duplicate FQNs are resolved one way.
 
 ## Confidence
 - System level, **confirmed**: every channel row cites its configuration and, for each in-repo publisher and subscriber, the publish or subscribe call; every bypass cites the call or configuration. The external ends (bbb-webrtc-sfu, Etherpad, bbb-webhooks, bbb-pads) are outside the repo and stated as such, never as verified participants.

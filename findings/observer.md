@@ -56,6 +56,8 @@ All paths below are relative to `bigbluebutton-html5/imports/ui/`. The participa
 
 **E. Results** — to be filled when the user provides SonarGraph screenshots or numbers (per item: observed value, `convergent` / `divergent`).
 
+SonarGraph session 2026-10-27: not checkable: TypeScript is not in the Core-JVM module; see [sonargraph/2026-10-27/session.md](../sonargraph/2026-10-27/session.md). Screenshots for this example go in `sonargraph/<date>/patterns/observer-<Class>/` ([conventions](../sonargraph/README.md)).
+
 ## Screening Candidates
 Targeted search of 2026-10-23. Sources, in order: earlier findings rows (`findings/composite.md` rejected both `MessageDistributor`s with "Observer shape"; the log's Open Threads lists the bbb-web inbound path as an "Observer/Mediator candidate"); name signals (`add*/remove*/register*/subscribe*` + `Listener/Observer/Subscriber` method declarations); structure (observer-collection fields and loops over them) in Java, Scala, TS/JS, Go and Ruby, excluding `node_modules`, vendored `public/compatibility` (SIP.js) and tests. Ranks 1–2 were verified; rank 2 was confirmed, so ranks 3–8 are unverified and are not findings.
 

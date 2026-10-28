@@ -8,7 +8,7 @@ Search mode: **targeted** (2026-10-20). The user asked for one confirmed example
 **`OutMessageGatewayImp`** (akka-bbb-apps) — chosen as the presented example on 2026-10-20 (the targeted search asked for one confirmed example to present). Finding row: see `Presented = yes` below. Diagram: [adapter-OutMessageGatewayImp.puml](../diagrams/design-patterns/adapter-OutMessageGatewayImp.puml). Snippet: [snippets/adapter-OutMessageGatewayImp.md](snippets/adapter-OutMessageGatewayImp.md).
 
 ### SonarGraph checklist (for the user's manual run)
-Status: checklist prepared 2026-10-20; awaiting the user's SonarGraph results. No SonarGraph result has been recorded.
+Status: checklist prepared 2026-10-20; SonarGraph graphs of `OutMessageGateway.scala` and `OutMessageGatewayImp.scala` provided by the user and recorded 2026-10-27 (section E).
 
 **A. Elements to locate**
 
@@ -53,7 +53,25 @@ Status: checklist prepared 2026-10-20; awaiting the user's SonarGraph results. N
 | D4 | `RunningMeeting` → `OutMessageGateway` | Forwards the Target to `OutMsgRouter`; does not call it | `akka-bbb-apps/src/main/scala/org/bigbluebutton/core/running/RunningMeeting.scala:19`, `:79` |
 | D5 | Test code: `OutMsgGWSeq` → `OutMessageGateway` (implements); `BigBlueButtonActorTestsSpec` → `OutEventBus2` | A test double of the Target (supports the claim that clients depend on the Target only); exclude test sources if the check is run on main code | `akka-bbb-apps/src/test/scala/org/bigbluebutton/core/OutMsgGWSeq.scala:4`; `akka-bbb-apps/src/test/scala/org/bigbluebutton/core/BigBlueButtonActorTestsSpec.scala:26` |
 
-**E. Results** — to be filled when the user provides SonarGraph screenshots or numbers (per item: observed value, `convergent` / `divergent`).
+**E. Results** (user's SonarGraph run, provided 2026-10-27: graph of `OutMessageGateway.scala` and graph of `OutMessageGatewayImp.scala`)
+
+Evidence files: [sonargraph/2026-10-27/patterns/adapter-OutMessageGatewayImp/](../sonargraph/2026-10-27/patterns/adapter-OutMessageGatewayImp/manifest.md): `01-graph-in-OutMessageGateway.png`, `02-graph-out-OutMessageGatewayImp.png`. SonarGraph counts per file, so `BbbOutMessage` (declared in `OutEventBus2.scala`) shows up as the `OutEventBus2.scala` edge.
+
+| # | Observed | Outcome |
+|---|---|---|
+| B1 | `01`: `OutMsgRouter`, `BigBlueButtonActor`, `GraphqlConnectionsActor`, `LearningDashboardActor` → `OutMessageGateway` | convergent |
+| B2 | `01`: `OutMessageGatewayImp` → `OutMessageGateway`; `02`: same edge from the adapter side | convergent |
+| B3, B4 | `02`: `OutMessageGatewayImp` → `OutEventBus2.scala` (which also declares `BbbOutMessage`) | convergent |
+| B5 | `02`: `OutMessageGatewayImp` → `SystemConfiguration.scala` | convergent |
+| B7 (`Boot` → adapter) | `02`: the only incoming file of `OutMessageGatewayImp.scala` is `Boot.scala` | convergent |
+| C1 | `02`: no client → `OutMessageGatewayImp`; all clients point to the Target (`01`), none to the adapter | convergent |
+| C3 | `01`, `02`: no edge from `OutEventBus2.scala` to `OutMessageGateway` or `OutMessageGatewayImp` | convergent |
+| C4 | `01`: `OutMessageGateway` → `CoreMsgs.scala` only; nothing in `core.bus` | convergent |
+| D3, D4 | `01`: 6 incoming files: the 4 clients, the adapter and the forwarder `RunningMeeting` | expected exception |
+| B6, B7 (`Boot` → `OutEventBus2`), C2, D1, D2 | no screenshot of `OutEventBus2.scala`'s edges | not checked |
+| D5 | test sources not loaded in Core-JVM | not checked |
+
+**Verdict and confidence unchanged: Adapter, confirmed.**
 
 ## Screening Candidates
 Ranked list built on 2026-10-20 from the Facade rows rejected as single-class wrappers ([facade.md](facade.md), Rejected Candidates), a name search (`Adapter`, `Wrapper`, `Translator` as a class/object/trait name in Scala, Java, Go, Ruby, Groovy, TS/JS; the many `*Wrapper` hits in `bigbluebutton-html5/**/styles.*` are styled-components and were discarded) and the structural signal "implements one type, holds a field of an unrelated type". Project code central to the system ranks higher.

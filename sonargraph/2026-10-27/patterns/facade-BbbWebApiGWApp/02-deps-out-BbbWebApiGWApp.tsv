@@ -1,0 +1,83 @@
+from	dependency_type	to	to_scope	number_of_dependencies
+BbbWebApiGWApp.scala	Aggregated	UploadFileTooLargeMessage.java	Core-JVM	2
+BbbWebApiGWApp.scala	Aggregated	OldMeetingMsgHdlrActor.scala	Core-JVM	2
+BbbWebApiGWApp.scala	Aggregated	ChatMessageFromApi.java	Core-JVM	2
+BbbWebApiGWApp.scala	Aggregated	MessageSenderActor.scala	Core-JVM	2
+BbbWebApiGWApp.scala	Aggregated	Config	External [Java]	3
+BbbWebApiGWApp.scala	Aggregated	Seq	External [Java]	2
+BbbWebApiGWApp.scala	Aggregated	package	External [Java]	2
+BbbWebApiGWApp.scala	Aggregated	OldMessageReceivedGW.scala	Core-JVM	3
+BbbWebApiGWApp.scala	Aggregated	UploadFileScanFailedMessage.java	Core-JVM	2
+BbbWebApiGWApp.scala	Aggregated	JavaConverters	External [Java]	14
+BbbWebApiGWApp.scala	Aggregated	MsgToAkkaAppsToJsonActor.scala	Core-JVM	2
+BbbWebApiGWApp.scala	Aggregated	MsgToAkkaAppsEventBus.scala	Core-JVM	77
+BbbWebApiGWApp.scala	Aggregated	RedisConnectionHandler.scala	Core-JVM	8
+BbbWebApiGWApp.scala	Aggregated	RedisPublisher.scala	Core-JVM	4
+BbbWebApiGWApp.scala	Aggregated	LogSource	External [Java]	2
+BbbWebApiGWApp.scala	Aggregated	MsgFromAkkaAppsEventBus.scala	Core-JVM	5
+BbbWebApiGWApp.scala	Aggregated	WebRedisSubscriberActor.scala	Core-JVM	2
+BbbWebApiGWApp.scala	Aggregated	OldMessageJsonReceiverActor.scala	Core-JVM	2
+BbbWebApiGWApp.scala	Aggregated	OfficeToPdfConversionFailed.java	Core-JVM	2
+BbbWebApiGWApp.scala	Aggregated	RedisStorageService.java	Core-JVM	13
+BbbWebApiGWApp.scala	Aggregated	DocPageCountFailed.java	Core-JVM	2
+BbbWebApiGWApp.scala	Static Method Call	ServiceUtils.java	Core-JVM	1
+BbbWebApiGWApp.scala	Static Method Call	Statics	External [Java]	1
+BbbWebApiGWApp.scala	Has Annotation [On Type]	ScalaSignature	External [Java]	1
+BbbWebApiGWApp.scala	Aggregated	Option	External [Java]	2
+BbbWebApiGWApp.scala	Aggregated	package	External [Java]	5
+BbbWebApiGWApp.scala	Aggregated	OldMessageEventBus.scala	Core-JVM	5
+BbbWebApiGWApp.scala	Parameter	DestroyMeetingMessage.java	Core-JVM	1
+BbbWebApiGWApp.scala	Uses	Function1	External [Java]	1
+BbbWebApiGWApp.scala	Type Argument [On Para...	Group.java	Core-JVM	1
+BbbWebApiGWApp.scala	Parameter	ArrayList	External [Java]	1
+BbbWebApiGWApp.scala	Aggregated	MeetingsManagerActor.scala	Core-JVM	2
+BbbWebApiGWApp.scala	Aggregated	Boolean	External [Java]	31
+BbbWebApiGWApp.scala	Aggregated	RegisterUserSessionToken.java	Core-JVM	2
+BbbWebApiGWApp.scala	Aggregated	DocConversionRequestReceived.java	Core-JVM	2
+BbbWebApiGWApp.scala	Aggregated	$less$colon$less$	External [Java]	4
+BbbWebApiGWApp.scala	Aggregated	DocConversionProgress.java	Core-JVM	2
+BbbWebApiGWApp.scala	Aggregated	Logging	External [Java]	2
+BbbWebApiGWApp.scala	Aggregated	BreakoutRoomsParams.java	Core-JVM	7
+BbbWebApiGWApp.scala	Aggregated	Meeting2x.scala	Core-JVM	24
+BbbWebApiGWApp.scala	Aggregated	ActorSystem	External [Java]	10
+BbbWebApiGWApp.scala	Aggregated	Map	External [Java]	3
+BbbWebApiGWApp.scala	Aggregated	UploadFileVirusMessage.java	Core-JVM	2
+BbbWebApiGWApp.scala	Aggregated	Vector	External [Java]	4
+BbbWebApiGWApp.scala	Aggregated	PdfConversionInvalid.java	Core-JVM	2
+BbbWebApiGWApp.scala	Aggregated	Nil	External [Java]	3
+BbbWebApiGWApp.scala	Implements	IBbbWebApiGWApp.java	Core-JVM	1
+BbbWebApiGWApp.scala	Parameter	PublishedRecordingMessage.java	Core-JVM	1
+BbbWebApiGWApp.scala	Aggregated	IncomingJsonMessageBus.scala	Core-JVM	4
+BbbWebApiGWApp.scala	Aggregated	ReceivedJsonMsgHdlrActor.scala	Core-JVM	2
+BbbWebApiGWApp.scala	Interface Method Call	Map	External [Java]	1
+BbbWebApiGWApp.scala	Aggregated	LockSettingsParams.java	Core-JVM	11
+BbbWebApiGWApp.scala	Aggregated	Timeout	External [Java]	4
+BbbWebApiGWApp.scala	Aggregated	Some	External [Java]	5
+BbbWebApiGWApp.scala	Aggregated	DocConversionStarted.java	Core-JVM	2
+BbbWebApiGWApp.scala	Parameter	UnpublishedRecordingMessage.java	Core-JVM	1
+BbbWebApiGWApp.scala	Parameter	IDocConversionMsg.java	Core-JVM	1
+BbbWebApiGWApp.scala	Virtual Method Call	ValidationService.java	Core-JVM	1
+BbbWebApiGWApp.scala	Aggregated	DocPageCompletedProgress.java	Core-JVM	3
+BbbWebApiGWApp.scala	Aggregated	JsonMsgFromAkkaAppsBus.scala	Core-JVM	5
+BbbWebApiGWApp.scala	Aggregated	JsonMsgToAkkaAppsBus.scala	Core-JVM	10
+BbbWebApiGWApp.scala	Aggregated	LoggingAdapter	External [Java]	3
+BbbWebApiGWApp.scala	Uses	Function0	External [Java]	1
+BbbWebApiGWApp.scala	Aggregated	JsonUtil.scala	Core-JVM	6
+BbbWebApiGWApp.scala	Aggregated	Integer	External [Java]	13
+BbbWebApiGWApp.scala	Aggregated	MessageSender.scala	Core-JVM	7
+BbbWebApiGWApp.scala	Aggregated	UploadFileTimedoutMessage.java	Core-JVM	2
+BbbWebApiGWApp.scala	Aggregated	DocPageGeneratedProgress.java	Core-JVM	3
+BbbWebApiGWApp.scala	Parameter	EndMeetingMessage.java	Core-JVM	1
+BbbWebApiGWApp.scala	Aggregated	IterableOnceOps	External [Java]	8
+BbbWebApiGWApp.scala	Aggregated	Long	External [Java]	5
+BbbWebApiGWApp.scala	Aggregated	ActorRef	External [Java]	12
+BbbWebApiGWApp.scala	Aggregated	Predef	External [Java]	14
+BbbWebApiGWApp.scala	Aggregated	MsgBuilder.scala	Core-JVM	54
+BbbWebApiGWApp.scala	Aggregated	DocPageConversionStarted.java	Core-JVM	2
+BbbWebApiGWApp.scala	Parameter	DeletedRecordingMessage.java	Core-JVM	1
+BbbWebApiGWApp.scala	Aggregated	MatchError	External [Java]	2
+BbbWebApiGWApp.scala	Aggregated	DocPageCountExceeded.java	Core-JVM	2
+BbbWebApiGWApp.scala	Aggregated	$colon$colon	External [Java]	2
+BbbWebApiGWApp.scala	Aggregated	DocInvalidMimeType.java	Core-JVM	2
+BbbWebApiGWApp.scala	Aggregated	SystemConfiguration.scala	Core-JVM	2
+BbbWebApiGWApp.scala	Aggregated	None	External [Java]	2

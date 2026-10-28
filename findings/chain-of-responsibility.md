@@ -52,6 +52,8 @@ Caution: the chain is written in Ruby. Check first that your SonarGraph edition 
 
 **E. Results** — to be filled when the user provides SonarGraph screenshots or numbers (per item: observed value, `convergent` / `divergent`).
 
+SonarGraph session 2026-10-27: not checkable: Ruby is not parsed (user's statement); see [sonargraph/2026-10-27/session.md](../sonargraph/2026-10-27/session.md). Screenshots for this example go in `sonargraph/<date>/patterns/chain-of-responsibility-<Class>/` ([conventions](../sonargraph/README.md)).
+
 ## Screening Candidates (Phase 1)
 Chain of Responsibility search of 2026-10-19, Phase 1. This is a ranked list built from structural signals only (shared handler type with one handler method, `next`/successor links, handler lists iterated in order, `next()` / `forward(...)` / "schedule next" calls, chain assembly in one place), not verified in depth. Project-owned chains central to the system rank higher than framework-provided chains. Ranks 1–5 were verified in Phase 2 (2026-10-19); the early stop (2 confirmed) was not reached because only rank 1 is a confirmed deliberate chain (ranks 3, 4 and 5 are confirmed but framework-imposed, so they do not count; rank 3 was raised from probable after the 2026-10-19 audit). Ranks 6–9 are unverified and are not findings.
 

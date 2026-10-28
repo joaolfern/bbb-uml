@@ -6,7 +6,7 @@ Part of the BigBlueButton reverse-engineering study. Summary and status: [REVERS
 **`DataStore`** (bbb-common-web, used by bbb-recording-imex) — chosen as the presented example on 2026-10-20 (targeted search: the user asked to re-verify the pre-existing row against the rewritten `detect-singleton` skill first and present it if it held). Finding row: see `Presented = yes` below. Diagram: [singleton-DataStore.puml](../diagrams/design-patterns/singleton-DataStore.puml). Snippet: [snippets/singleton-DataStore.md](snippets/singleton-DataStore.md).
 
 ### SonarGraph checklist (for the user's manual run)
-Status: checklist prepared 2026-10-20; awaiting the user's SonarGraph results. No SonarGraph result has been recorded.
+Status: checklist prepared 2026-10-20; SonarGraph graph of `DataStore.java` (all edges and "New" filter) provided by the user and recorded 2026-10-27 (section E).
 
 **A. Elements to locate**
 
@@ -43,7 +43,23 @@ Status: checklist prepared 2026-10-20; awaiting the user's SonarGraph results. N
 | D2 | `RecordingStoreTest` → `DataStore` | Test client; also uses `getInstance()` only | `bbb-recording-imex/src/test/java/org/bigbluebutton/RecordingStoreTest.java:27`, `:34` |
 | D3 | `RecordingImportHandler` → `RecordingImportHandler` and `RecordingExportHandler` → `RecordingExportHandler` self-dependencies | The two clients are themselves lazy singletons (unverified, see Screening Candidates); not part of this finding | `bbb-recording-imex/src/main/java/org/bigbluebutton/RecordingImportHandler.java:30`, `:39-43`; `bbb-recording-imex/src/main/java/org/bigbluebutton/RecordingExportHandler.java:34`, `:43` |
 
-**E. Results** — to be filled when the user provides SonarGraph screenshots or numbers (per item: observed value, `convergent` / `divergent`).
+**E. Results** (user's SonarGraph run, provided 2026-10-27: graph of `DataStore.java`, all edges and with the "New" filter)
+
+Evidence files: [sonargraph/2026-10-27/patterns/singleton-DataStore/](../sonargraph/2026-10-27/patterns/singleton-DataStore/manifest.md): `01-graph-DataStore.png`, `02-graph-new-DataStore.png`.
+
+| # | Observed | Outcome |
+|---|---|---|
+| B1, D1 | `01`: 3 clients → `DataStore`: `RecordingExportHandler`, `RecordingImportHandler`, `RecordingServiceDbImpl` (the D1 client) | convergent |
+| B2 | `01`: self-loop on `DataStore.java`; `02`: the self-loop is the only instantiation edge | convergent |
+| C1 | `02` ("New" filter): only `DataStore` creates `DataStore` | convergent |
+| C2 | `01`: outgoing edges only to the entities `CallbackData`, `Metadata`, `PlaybackFormat`, `Recording`, `Thumbnail`; none to a client | convergent |
+| B3 | Hibernate (external) is not shown in `01` | not checked |
+| B4 | no module-level screenshot | not checked |
+| C3 | Spring XML not parsed | not checked (verified in source only) |
+| D2 | test sources not loaded in Core-JVM | not checked |
+| D3 | clients' own self-loops not shown | not checked |
+
+**Verdict and confidence unchanged: Singleton, confirmed.**
 
 ## Screening Candidates
 Screening was not run: per the user's instruction (2026-10-20), the pre-existing `DataStore` row was re-verified first and confirmed, so the search stopped there. Candidates noticed while tracing `DataStore`'s clients (unverified, not findings):
