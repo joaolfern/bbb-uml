@@ -21,9 +21,8 @@ skinparam ranksep 110
 package "Clients" as Clients {
   ' evidence: AC:54 class ApiController
   class ApiController
-  ' evidence: SPEC:55 class ValidationServiceChecksumSpec
-  class ValidationServiceChecksumSpec
 }
+' omitted: ValidationServiceChecksumSpec (test code: calls validate() at SPEC:102)
 
 ' evidence: CTV:13 class ContentTypeValidator implements ConstraintValidator<ContentTypeConstraint, Request>
 class ContentTypeValidator
@@ -81,9 +80,6 @@ class Feedback
 ' evidence: AC:2300 validationService.validate(apiCall, request)
 ' kind: association, field `ValidationService validationService` (AC:68)
 ApiController --> ValidationService
-' evidence: SPEC:102 validationService.validate(ValidationService.ApiCall.GET_JOIN_URL, request)
-' kind: association, field `ValidationService validationService` (SPEC:66)
-ValidationServiceChecksumSpec --> ValidationService
 ' evidence: CTV:21 isValid(Request request, ...); CTV:22 request.getServletRequest()
 ' kind: dependency, parameter of type Request
 ContentTypeValidator ..> Request

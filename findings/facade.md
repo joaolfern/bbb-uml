@@ -3,7 +3,7 @@
 Part of the BigBlueButton reverse-engineering study. Summary and status: [REVERSE_ENGINEERING_LOG.md](../REVERSE_ENGINEERING_LOG.md). Detection skill: [`.claude/skills/detect-facade/SKILL.md`](../.claude/skills/detect-facade/SKILL.md).
 
 ## Presented Example
-**`BbbWebApiGWApp`** (bbb-common-web) — chosen by the user on 2026-10-16. Finding row: see `Presented = yes` below. Diagram: [facade-BbbWebApiGWApp.puml](../diagrams/design-patterns/facade-BbbWebApiGWApp.puml). Snippet: [snippets/facade-BbbWebApiGWApp.md](snippets/facade-BbbWebApiGWApp.md).
+**`BbbWebApiGWApp`** (bbb-common-web) — chosen by the user on 2026-10-16. Finding row: see `Presented = yes` below. Diagram: [facade-BbbWebApiGWApp.puml](../diagrams/design-patterns/facade-BbbWebApiGWApp.puml) (updated 2026-10-28: the `build*()` label is removed from the `MsgBuilder` arrow; `DocumentConversionServiceImp` is still drawn as a client although it only forwards `gw` to the two filters it creates, `bbb-common-web/src/main/java/org/bigbluebutton/presentation/DocumentConversionServiceImp.java:87`, `:93`; the decision is pending, see the log's Next Steps). Snippet: [snippets/facade-BbbWebApiGWApp.md](snippets/facade-BbbWebApiGWApp.md).
 
 Presented rejected example: **`RunningMeeting`** (akka-bbb-apps) — chosen by the user on 2026-10-19. Rejected-candidate row: `RunningMeeting` under Rejected Candidates. Diagram: [facade-rejected-RunningMeeting.puml](../diagrams/design-patterns/facade-rejected-RunningMeeting.puml). Snippet: [snippets/facade-rejected-RunningMeeting.md](snippets/facade-rejected-RunningMeeting.md). No SonarGraph check (only the presented example is checked).
 

@@ -8,6 +8,8 @@
 ' Relationship kinds are decided from the code: a field of the other type is an association;
 ' a call, import or local variable is a dependency (dashed).
 title Rejected Composite candidate — Frame (bbb-export-annotations)
+' layout only: wider node spacing keeps the «create» label clear of both dashed process arrows
+skinparam nodesep 90
 
 ' --- Component candidate ---
 ' evidence: SH/Shape.js:17 class declaration; draw SH/Shape.js:579
@@ -37,10 +39,7 @@ class "process" as Process <<module>> {
   + overlayAnnotation(..., annotation : Object) : Promise<void>
 }
 
-' evidence: SH/geoFactory.js:27 export function createGeoObject(annotations); switch (annotations.props?.geo) SH/geoFactory.js:28
-class geoFactory <<module>> {
-  + createGeoObject(annotations : Object) : Geo
-}
+' omitted: geoFactory (only constructs Rectangle; the rejection does not depend on it)
 
 ' --- Inheritance ---
 ' evidence: SH/Frame.js:12 (extends Shape)
@@ -54,18 +53,12 @@ Geo <|-- Rectangle
 ' evidence: PR:216-217 case 'frame' -> overlayFrame; PR:165 new Frame(annotation); import PR:21
 ' kind: dependency, local variable frameShape (PR:165)
 Process ..> Frame : <<create>> [type = frame]
-' evidence: PR:197-199 case 'geo' -> overlayGeo; PR:73 createGeoObject(annotation); import PR:20
-' kind: dependency, static call
-Process ..> geoFactory : createGeoObject() [type = geo]
-' evidence: SH/geoFactory.js:29-30 case 'rectangle': return new Rectangle(annotations); import SH/geoFactory.js:2
-' kind: dependency, return value
-geoFactory ..> Rectangle : <<create>> [geo = rectangle]
 ' evidence: PR:74 geo.draw(); PR:166 frameShape.draw()
 ' kind: dependency, local variables geo (PR:73) and frameShape (PR:165)
-Process ..> Shape : draw()
+Process ..> Shape
 
 ' --- Frame forwards children back to the dispatcher ---
 ' evidence: SH/Frame.js:4 import {overlayAnnotation}; SH/Frame.js:83-85 children.forEach -> overlayAnnotation(clipGroup, child)
 ' kind: dependency, imported function call
-Frame ..> Process : overlayAnnotation()
+Frame ..> Process
 @enduml

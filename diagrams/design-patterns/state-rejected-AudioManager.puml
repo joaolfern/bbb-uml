@@ -7,6 +7,8 @@
 '   BR  = bigbluebutton-html5/imports/api/audio/client/bridge
 '   AC  = bigbluebutton-html5/imports/ui/components/audio/container.jsx
 '   AS  = bigbluebutton-html5/imports/ui/components/audio/service.js
+'   MSA = bigbluebutton-html5/imports/ui/core/hooks/useMuteSoundAlert.ts
+'   NM  = bigbluebutton-html5/imports/ui/components/settings/submenus/notification/component.jsx
 ' Relationship kinds are decided from the code: a field or constructor parameter of the other type
 ' is an association (solid, open arrow, role = field name); a static call, local variable,
 ' parameter use or subscription is a dependency (dashed). Each "kind:" comment cites the deciding line.
@@ -16,9 +18,16 @@ skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
 skinparam nodesep 110
 
-' --- Configuration source ---
-' evidence: AC:112 component declaration; AC:171-174 bridges object built from meeting.audioBridge
-class AudioContainer <<React component>>
+' omitted: AudioContainer (calls Service.init, never AudioManager; AC:183)
+' evidence: all 3 files that call an operation drawn on AudioManager (grep "AudioManager.(init|loadBridges|bridge|joinAudio|exitAudio)" 2026-10-28: AS:102, :197; MSA:21; NM:72)
+package "Clients" as Clients {
+  ' evidence: AS:2 import AudioManager; AS:77 const init; AS:193 export default
+  class "audio service" as AudioService <<module>>
+  ' evidence: MSA:2 import AudioManager; MSA:11 const useMuteSoundAlert = () => ...
+  class useMuteSoundAlert <<function>>
+  ' evidence: NM:4 import AudioManager; NM:51 class NotificationMenu extends BaseMenu
+  class NotificationMenu <<React component>>
+}
 
 ' --- Context candidate ---
 ' evidence: AM:71 class declaration; AM:1632 single module instance
@@ -72,10 +81,16 @@ BaseAudioBridge <|-- SIPBridge
 SFUAudioBridge -[hidden]right- LiveKitAudioBridge
 LiveKitAudioBridge -[hidden]right- SIPBridge
 
-' --- Configuration flows in once ---
-' evidence: AC:183, :190 Service.init(..., bridges); AS:102 AudioManager.init(..., bridges); AM:369 init calls loadBridges
-' kind: dependency, parameter flow through audio/service.js; the container holds no AudioManager field (AS:102)
-AudioContainer ..> AudioManager : init(bridges)
+' --- Clients → Context candidate ---
+' evidence: AS:102 AudioManager.init(userData, audioEventHandler(toggleVoice), bridges); AS:197 exitAudio: () => AudioManager.exitAudio(); AM:369 init calls loadBridges
+' kind: dependency, calls on the imported module instance; no field (AS:2)
+AudioService ..> AudioManager
+' evidence: MSA:21 AudioManager.bridge?.bridgeName === 'livekit'
+' kind: dependency, getter call on the imported module instance; no field (MSA:2)
+useMuteSoundAlert ..> AudioManager
+' evidence: NM:72 AudioManager.bridge?.bridgeName === 'livekit'
+' kind: dependency, getter call on the imported module instance; no field (NM:4)
+NotificationMenu ..> AudioManager
 
 ' --- loadBridges: switch on the configured name picks the class ---
 ' evidence: AM:396 switch (fullAudioBridge), AM:397-399 case 'bbb-webrtc-sfu'; AM:416 switch (listenOnlyBridge); AM:436, :441 new

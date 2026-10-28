@@ -24,14 +24,10 @@ package "Clients" as Clients {
   class LearningDashboardActor
 }
 
-' evidence: AB/core/running/RunningMeeting.scala:19 class declaration; holds the Target only to forward it to OutMsgRouter (:79)
-class RunningMeeting
+' omitted: RunningMeeting (forwarder: receives the Target and passes it to OutMsgRouter without calling it, AB/core/running/RunningMeeting.scala:19, :79)
+' omitted: OutMsgGWSeq (test code: second Target implementation, akka-bbb-apps/src/test/scala/org/bigbluebutton/core/OutMsgGWSeq.scala:4)
 
-' evidence: AB/Boot.scala:17 object Boot extends App
-class Boot <<object>>
-
-' evidence: akka-bbb-apps/src/test/scala/org/bigbluebutton/core/OutMsgGWSeq.scala:4 class declaration
-class OutMsgGWSeq
+' omitted: Boot (creates and wires the adapter at startup; runtime wiring is not part of the pattern structure)
 
 ' evidence: AB/core/OutMessageGateway.scala:5 (trait with abstract methods only)
 ' evidence: operations: send AB/core/OutMessageGateway.scala:7; record AB/core/OutMessageGateway.scala:9
@@ -81,7 +77,7 @@ LearningDashboardActor -down-> OutMessageGateway
 
 ' --- Adapter ---
 ' evidence: GW:16 extends OutMessageGateway
-OutMessageGateway <|.. OutMessageGatewayImp
+OutMessageGateway <|.down. OutMessageGatewayImp
 ' evidence: GW:20 outBus2.publish(...) in send; GW:24 outBus2.publish(...) in record
 ' kind: association, constructor parameter `outBus2: OutEventBus2` used by its methods (GW:15)
 OutMessageGatewayImp -right-> "adaptee" OutEventBus2
@@ -95,16 +91,5 @@ EventBus <|.. OutEventBus2
 ' evidence: BUS:10 type Event = BbbOutMessage; BUS:15 classify(event) = event.topic
 ' kind: dependency, BbbOutMessage is the bus's event type (BUS:10)
 OutEventBus2 .down.> BbbOutMessage
-
-' --- Forwarder, creator, second Target implementation ---
-' evidence: AB/core/running/RunningMeeting.scala:19 constructor parameter `outGW: OutMessageGateway`; :79 new OutMsgRouter(recordEvents, outGW)
-' kind: dependency, constructor parameter passed on, never called
-RunningMeeting .down.> OutMessageGateway
-' evidence: AB/Boot.scala:27 new OutEventBus2; AB/Boot.scala:48, :80-82, :84, :87 outBus2.subscribe(...)
-OutEventBus2 <.left. Boot : <<create>>, subscribe()
-' evidence: AB/Boot.scala:30 new OutMessageGatewayImp(outBus2)
-Boot .down.> OutMessageGatewayImp : <<create>>
-' evidence: akka-bbb-apps/src/test/scala/org/bigbluebutton/core/OutMsgGWSeq.scala:4 extends OutMessageGateway
-OutMessageGateway <|.. OutMsgGWSeq
 
 @enduml

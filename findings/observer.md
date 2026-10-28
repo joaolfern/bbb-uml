@@ -3,7 +3,7 @@
 Part of the BigBlueButton reverse-engineering study. Summary and status: [REVERSE_ENGINEERING_LOG.md](../REVERSE_ENGINEERING_LOG.md). Detection skill: [`.claude/skills/detect-observer/SKILL.md`](../.claude/skills/detect-observer/SKILL.md).
 
 ## Presented Example
-**`ObservableStorage`** (bigbluebutton-html5) — chosen as the presented example on 2026-10-23 (targeted search: one confirmed example to present). Finding row: see `Presented = yes` below. Diagram: [observer-ObservableStorage.puml](../diagrams/design-patterns/observer-ObservableStorage.puml). Snippet: [snippets/observer-ObservableStorage.md](snippets/observer-ObservableStorage.md).
+**`ObservableStorage`** (bigbluebutton-html5) — chosen as the presented example on 2026-10-23 (targeted search: one confirmed example to present). Finding row: see `Presented = yes` below. Diagram: [observer-ObservableStorage.puml](../diagrams/design-patterns/observer-ObservableStorage.puml) (updated 2026-10-28: the method-name labels `setItem()` (twice) and `registerObserver()`/`revokeObserver()` are removed. The `subscribes` and «create» labels and all elements are unchanged). Snippet: [snippets/observer-ObservableStorage.md](snippets/observer-ObservableStorage.md).
 
 Rank 1, `MessageDistributor` (bbb-common-web), was verified first and came out **probable**, not confirmed: it has the observer set, the notify loop and two different observers, but no detach, and its only attach is a setter that Spring calls once with the whole set. Rank 2 `ObservableStorage` was then confirmed, and the search stopped.
 

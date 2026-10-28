@@ -65,10 +65,10 @@ class WebcamContainer
 ' --- State changes on the Subject ---
 ' evidence: CMP/audio/container.jsx:199 Session.setItem('audioModalIsOpen', true)
 ' kind: dependency, call on the imported module instance
-AudioContainer ..> ObservableStorage : setItem()
+AudioContainer ..> ObservableStorage
 ' evidence: CMP/audio/audio-modal/component.jsx:709 Session.setItem('audioModalIsOpen', false)
 ' kind: dependency, call on the imported module instance
-AudioModal ..> ObservableStorage : setItem()
+AudioModal ..> ObservableStorage
 
 ' --- Subject holds its observers and notifies them ---
 ' evidence: ST/observable.ts:9 private readonly observers: Record<string, Set<(value: StorageData) => void>>
@@ -87,7 +87,7 @@ HookObserver .up.|> ObserverFn
 useStorageKey .right.> HookObserver : <<create>>
 ' evidence: ST/hooks.ts:46 source.registerObserver(key, observer); ST/hooks.ts:48 source.revokeObserver(key, observer)
 ' kind: dependency, call on the selected instance (local `source`, ST/hooks.ts:22-40)
-useStorageKey .up.> ObservableStorage : registerObserver()\nrevokeObserver()
+useStorageKey .up.> ObservableStorage
 
 ' --- Components register through the hook ---
 ' evidence: CMP/livekit/autoplay-modal/container.tsx:15 useStorageKey('audioModalIsOpen')

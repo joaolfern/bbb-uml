@@ -132,7 +132,7 @@ OfficeToPdfConversionSuccessFilter -down-> IBbbWebApiGWApp
 ' --- Facade → subsystem ---
 ' evidence: GW:307, :354, :359, :364, :369, :381 MsgBuilder.build*(...)
 ' kind: dependency, static calls on the singleton object MsgBuilder (GW:307)
-BbbWebApiGWApp .down.> MsgBuilder : build*()
+BbbWebApiGWApp .down.> MsgBuilder
 ' evidence: GW:308, :355, :360, :365 msgToAkkaAppsEventBus.publish(MsgToAkkaApps(toAkkaAppsChannel, event))
 ' kind: association, field `private val msgToAkkaAppsEventBus` (GW:66)
 BbbWebApiGWApp -down-> MsgToAkkaAppsEventBus : publishes to

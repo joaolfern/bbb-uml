@@ -3,7 +3,7 @@
 Part of the BigBlueButton reverse-engineering study. Summary and status: [REVERSE_ENGINEERING_LOG.md](../REVERSE_ENGINEERING_LOG.md). Detection skill: [`.claude/skills/detect-chain-of-responsibility/SKILL.md`](../.claude/skills/detect-chain-of-responsibility/SKILL.md).
 
 ## Presented Example
-**`BaseWorker`** (record-and-playback) — chosen by the user on 2026-10-19. Finding row: see `Presented = yes` below. Diagram: [chain-of-responsibility-BaseWorker.puml](../diagrams/design-patterns/chain-of-responsibility-BaseWorker.puml). Snippet: [snippets/chain-of-responsibility-BaseWorker.md](snippets/chain-of-responsibility-BaseWorker.md).
+**`BaseWorker`** (record-and-playback) — chosen by the user on 2026-10-19. Finding row: see `Presented = yes` below. Diagram: [chain-of-responsibility-BaseWorker.puml](../diagrams/design-patterns/chain-of-responsibility-BaseWorker.puml) (updated 2026-10-28: `EventsWorker`, a `BaseWorker` subclass outside the chain, and its `rap-starter` arrow are omitted with an `' omitted:` comment; the three enqueue labels read `enqueues`; the `perform(*args)` label is removed). Snippet: [snippets/chain-of-responsibility-BaseWorker.md](snippets/chain-of-responsibility-BaseWorker.md).
 
 ### SonarGraph checklist (for the user's manual run)
 Status: checklist prepared 2026-10-19; awaiting the user's SonarGraph results. No SonarGraph result has been recorded.
