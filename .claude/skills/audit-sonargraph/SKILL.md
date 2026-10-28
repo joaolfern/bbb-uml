@@ -44,7 +44,8 @@ Record in the audit file, per table: rows transcribed, header count, complete or
 - `out-of-scope`: an end is test code, XML or an element SonarGraph does not model.
 
 **2b. Every SonarGraph edge the diagram does not draw.** For each Core-JVM edge in the evidence that touches a class on the diagram, but is not drawn:
-- `should-draw`: both ends are on the diagram, or the other end is a pattern participant or client as defined in CLAUDE.md and the detection skill.
+- `should-draw`: the other end is a pattern participant or client as defined in CLAUDE.md and the detection skill, or both ends are on the diagram with no arrow between them.
+- `covered`: both ends are on the diagram and an arrow already connects them (one arrow per pair). Name the arrow that covers it. Do not propose a new arrow.
 - `omitted-ok`: the other end is not a participant or client. Open the source and give the reason with `path:line` (e.g. "never calls the factory method").
 - `unclear`: you cannot decide from the code. Say what is missing.
 

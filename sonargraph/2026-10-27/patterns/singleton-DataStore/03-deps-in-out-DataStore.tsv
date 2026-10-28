@@ -1,0 +1,25 @@
+pane	from	dependency_type	to	to_scope	number_of_dependencies
+Incoming	RecordingExportHandler.java	Aggregated	DataStore.java	Core-JVM	4
+Incoming	RecordingImportHandler.java	Aggregated	DataStore.java	Core-JVM	4
+Incoming	RecordingServiceDbImpl.java	Aggregated	DataStore.java	Core-JVM	13
+Outgoing	DataStore.java	Aggregated	Exception	External [Java]	16
+Outgoing	DataStore.java	Aggregated	Configuration	External [Java]	9
+Outgoing	DataStore.java	Aggregated	List	External [Java]	5
+Outgoing	DataStore.java	Aggregated	Iterator	External [Java]	2
+Outgoing	DataStore.java	Static Method Call	LoggerFactory	External [Java]	1
+Outgoing	DataStore.java	Aggregated	Root	External [Java]	5
+Outgoing	DataStore.java	Aggregated	Query	External [Java]	5
+Outgoing	DataStore.java	Aggregated	NoResultException	External [Java]	6
+Outgoing	DataStore.java	Aggregated	Transaction	External [Java]	15
+Outgoing	DataStore.java	Aggregated	PlaybackFormat.java	Core-JVM	2
+Outgoing	DataStore.java	Aggregated	Class	External [Java]	4
+Outgoing	DataStore.java	Aggregated	CriteriaQuery	External [Java]	10
+Outgoing	DataStore.java	Aggregated	CriteriaBuilder	External [Java]	11
+Outgoing	DataStore.java	Aggregated	Logger	External [Java]	16
+Outgoing	DataStore.java	Aggregated	Metadata.java	Core-JVM	7
+Outgoing	DataStore.java	Aggregated	Thumbnail.java	Core-JVM	2
+Outgoing	DataStore.java	Aggregated	Session	External [Java]	29
+Outgoing	DataStore.java	Aggregated	Long	External [Java]	2
+Outgoing	DataStore.java	Aggregated	CallbackData.java	Core-JVM	2
+Outgoing	DataStore.java	Aggregated	Recording.java	Core-JVM	21
+Outgoing	DataStore.java	Aggregated	SessionFactory	External [Java]	9
