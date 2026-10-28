@@ -1,0 +1,22 @@
+pane	from	dependency_type	to	to_scope	number_of_dependencies
+Incoming	Boot.scala	Aggregated	OutEventBus2.scala	Core-JVM	11
+Incoming	OutMessageGatewayImp.scala	Aggregated	OutEventBus2.scala	Core-JVM	10
+Outgoing	OutEventBus2.scala	Aggregated	Some	External [Java]	2
+Outgoing	OutEventBus2.scala	Aggregated	MurmurHash3	External [Java]	2
+Outgoing	OutEventBus2.scala	Aggregated	ActorRef	External [Java]	8
+Outgoing	OutEventBus2.scala	Aggregated	Index	External [Java]	3
+Outgoing	OutEventBus2.scala	Aggregated	LookupClassification	External [Java]	6
+Outgoing	OutEventBus2.scala	Aggregated	AbstractFunction2	External [Java]	2
+Outgoing	OutEventBus2.scala	Aggregated	ModuleSerializationProxy	External [Java]	2
+Outgoing	OutEventBus2.scala	Aggregated	Iterator	External [Java]	2
+Outgoing	OutEventBus2.scala	Aggregated	ScalaSignature	External [Java]	2
+Outgoing	OutEventBus2.scala	Read Field	None	External [Java]	1
+Outgoing	OutEventBus2.scala	Aggregated	Serializable	External [Java]	2
+Outgoing	OutEventBus2.scala	Aggregated	Tuple2	External [Java]	5
+Outgoing	OutEventBus2.scala	Aggregated	Option	External [Java]	2
+Outgoing	OutEventBus2.scala	Implements	EventBus	External [Java]	1
+Outgoing	OutEventBus2.scala	Aggregated	Function1	External [Java]	3
+Outgoing	OutEventBus2.scala	Aggregated	CoreMsgs.scala	Core-JVM	12
+Outgoing	OutEventBus2.scala	Aggregated	ScalaRunTime	External [Java]	4
+Outgoing	OutEventBus2.scala	Aggregated	Statics	External [Java]	3
+Outgoing	OutEventBus2.scala	Aggregated	Product	External [Java]	3

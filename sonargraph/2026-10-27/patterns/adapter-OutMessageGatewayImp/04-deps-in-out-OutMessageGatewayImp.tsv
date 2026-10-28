@@ -1,0 +1,9 @@
+pane	from	dependency_type	to	to_scope	number_of_dependencies
+Incoming	Boot.scala	Aggregated	OutMessageGatewayImp.scala	Core-JVM	5
+Outgoing	OutMessageGatewayImp.scala	Aggregated	CoreMsgs.scala	Core-JVM	2
+Outgoing	OutMessageGatewayImp.scala	Aggregated	Config	External [Java]	3
+Outgoing	OutMessageGatewayImp.scala	Aggregated	SystemConfiguration.scala	Core-JVM	2
+Outgoing	OutMessageGatewayImp.scala	Implements	OutMessageGateway.scala	Core-JVM	1
+Outgoing	OutMessageGatewayImp.scala	Aggregated	OutEventBus2.scala	Core-JVM	10
+Outgoing	OutMessageGatewayImp.scala	Has Annotation [On Type]	ScalaSignature	External [Java]	1
+Outgoing	OutMessageGatewayImp.scala	Static Method Call	Statics	External [Java]	1

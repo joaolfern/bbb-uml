@@ -1,0 +1,9 @@
+pane	from	dependency_type	to	to_scope	number_of_dependencies
+Incoming	BigBlueButtonActor.scala	Aggregated	OutMessageGateway.scala	Core-JVM	6
+Incoming	GraphqlConnectionsActor.scala	Aggregated	OutMessageGateway.scala	Core-JVM	6
+Incoming	LearningDashboardActor.scala	Aggregated	OutMessageGateway.scala	Core-JVM	5
+Incoming	OutMessageGatewayImp.scala	Implements	OutMessageGateway.scala	Core-JVM	1
+Incoming	OutMsgRouter.scala	Aggregated	OutMessageGateway.scala	Core-JVM	5
+Incoming	RunningMeeting.scala	Aggregated	OutMessageGateway.scala	Core-JVM	3
+Outgoing	OutMessageGateway.scala	Has Annotation [On Type]	ScalaSignature	External [Java]	1
+Outgoing	OutMessageGateway.scala	Aggregated	CoreMsgs.scala	Core-JVM	2

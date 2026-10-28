@@ -1,0 +1,1 @@
+/audit-sonargraph sonargraph/2026-10-27/patterns/adapter-OutMessageGatewayImp
