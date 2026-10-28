@@ -1,0 +1,10 @@
+pane	from	dependency_type	to	to_scope	number_of_dependencies
+Incoming	ContentTypeValidator.java	Aggregated	Request.java	Core-JVM	4
+Incoming	RequestWithChecksum.java	Implements	Request.java	Core-JVM	1
+Incoming	RequestWithSession.java	Implements	Request.java	Core-JVM	1
+Incoming	ValidationService.java	Aggregated	Request.java	Core-JVM	7
+Outgoing	Request.java	Returns	HttpServletRequest	External [Java]	1
+Outgoing	Request.java	Class Bound [On Type]	Enum	External [Java]	1
+Outgoing	Request.java	Returns	Set	External [Java]	1
+Outgoing	Request.java	Interface Bound [On Type]	RequestParameters.java	Core-JVM	1
+Outgoing	Request.java	Parameter	Map	External [Java]	1

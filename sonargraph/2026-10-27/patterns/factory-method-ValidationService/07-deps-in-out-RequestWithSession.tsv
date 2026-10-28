@@ -1,0 +1,12 @@
+pane	from	dependency_type	to	to_scope	number_of_dependencies
+Incoming	Feedback.java	Aggregated	RequestWithSession.java	Core-JVM	2
+Incoming	GetJoinUrl.java	Aggregated	RequestWithSession.java	Core-JVM	2
+Incoming	GuestWait.java	Aggregated	RequestWithSession.java	Core-JVM	2
+Incoming	LearningDashboard.java	Aggregated	RequestWithSession.java	Core-JVM	2
+Incoming	SignOut.java	Aggregated	RequestWithSession.java	Core-JVM	2
+Incoming	Stuns.java	Aggregated	RequestWithSession.java	Core-JVM	2
+Outgoing	RequestWithSession.java	Implements	Request.java	Core-JVM	1
+Outgoing	RequestWithSession.java	Class Bound [On Type]	Enum	External [Java]	1
+Outgoing	RequestWithSession.java	Aggregated	HttpServletRequest	External [Java]	3
+Outgoing	RequestWithSession.java	Aggregated	Set	External [Java]	2
+Outgoing	RequestWithSession.java	Interface Bound [On Type]	RequestParameters.java	Core-JVM	1

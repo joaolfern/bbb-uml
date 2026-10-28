@@ -1,0 +1,5 @@
+pane	from	dependency_type	to	to_scope	number_of_dependencies
+Incoming	ApiController.groovy	Aggregated	ValidationService.java	Core-JVM	20
+Incoming	BbbWebApiGWApp.scala	Virtual Method Call	ValidationService.java	Core-JVM	1
+Incoming	GetChecksumValidator.java	Aggregated	ValidationService.java	Core-JVM	2
+Incoming	ServiceUtils.java	Aggregated	ValidationService.java	Core-JVM	3

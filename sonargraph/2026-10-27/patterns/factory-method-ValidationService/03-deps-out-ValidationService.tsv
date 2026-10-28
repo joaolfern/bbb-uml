@@ -1,0 +1,47 @@
+pane	from	dependency_type	to	to_scope	number_of_dependencies
+Outgoing	ValidationService.java	Catch	MalformedURLException	External [Java]	1
+Outgoing	ValidationService.java	Aggregated	LearningDashboard.java	Core-JVM	2
+Outgoing	ValidationService.java	Aggregated	Feedback.java	Core-JVM	2
+Outgoing	ValidationService.java	Aggregated	Enum	External [Java]	2
+Outgoing	ValidationService.java	Aggregated	MeetingInfo.java	Core-JVM	2
+Outgoing	ValidationService.java	Aggregated	HttpServletRequest	External [Java]	4
+Outgoing	ValidationService.java	Aggregated	MatchException	External [Java]	2
+Outgoing	ValidationService.java	Aggregated	Class	External [Java]	2
+Outgoing	ValidationService.java	Aggregated	TreeSet	External [Java]	2
+Outgoing	ValidationService.java	Static Method Call	Validation	External [Java]	1
+Outgoing	ValidationService.java	Static Method Call	URLEncoder	External [Java]	1
+Outgoing	ValidationService.java	Aggregated	Validator	External [Java]	3
+Outgoing	ValidationService.java	Aggregated	ChecksumValidationGroup.java	Core-JVM	2
+Outgoing	ValidationService.java	Catch	UnsupportedEncodingException	External [Java]	1
+Outgoing	ValidationService.java	Aggregated	Logger	External [Java]	2
+Outgoing	ValidationService.java	Static Method Call	Objects	External [Java]	1
+Outgoing	ValidationService.java	Static Method Call	LoggerFactory	External [Java]	1
+Outgoing	ValidationService.java	Aggregated	InsertDocument.java	Core-JVM	2
+Outgoing	ValidationService.java	Aggregated	GetJoinUrl.java	Core-JVM	2
+Outgoing	ValidationService.java	Aggregated	Set	External [Java]	5
+Outgoing	ValidationService.java	Aggregated	JoinMeeting.java	Core-JVM	2
+Outgoing	ValidationService.java	Virtual Method Call	Charset	External [Java]	1
+Outgoing	ValidationService.java	Aggregated	MeetingRunning.java	Core-JVM	2
+Outgoing	ValidationService.java	Aggregated	SendChatMessage.java	Core-JVM	2
+Outgoing	ValidationService.java	Aggregated	ParamsUtil.java	Core-JVM	2
+Outgoing	ValidationService.java	Aggregated	Map	External [Java]	35
+Outgoing	ValidationService.java	Interface Method Call	ConstraintDescriptor	External [Java]	1
+Outgoing	ValidationService.java	Aggregated	StringBuilder	External [Java]	17
+Outgoing	ValidationService.java	Aggregated	GetChecksum.java	Core-JVM	2
+Outgoing	ValidationService.java	Read Field	StandardCharsets	External [Java]	1
+Outgoing	ValidationService.java	Aggregated	GuestWait.java	Core-JVM	2
+Outgoing	ValidationService.java	Aggregated	ConstraintViolation	External [Java]	3
+Outgoing	ValidationService.java	Aggregated	LinkedHashMap	External [Java]	2
+Outgoing	ValidationService.java	Aggregated	Request.java	Core-JVM	7
+Outgoing	ValidationService.java	Aggregated	CreateMeeting.java	Core-JVM	2
+Outgoing	ValidationService.java	Aggregated	HashMap	External [Java]	6
+Outgoing	ValidationService.java	Aggregated	Boolean	External [Java]	3
+Outgoing	ValidationService.java	Aggregated	URL	External [Java]	3
+Outgoing	ValidationService.java	Aggregated	Stuns.java	Core-JVM	2
+Outgoing	ValidationService.java	Interface Method Call	SortedSet	External [Java]	1
+Outgoing	ValidationService.java	Aggregated	SimpleRequest.java	Core-JVM	2
+Outgoing	ValidationService.java	Aggregated	Iterator	External [Java]	8
+Outgoing	ValidationService.java	Aggregated	EndMeeting.java	Core-JVM	2
+Outgoing	ValidationService.java	Catch	URISyntaxException	External [Java]	1
+Outgoing	ValidationService.java	Aggregated	SignOut.java	Core-JVM	2
+Outgoing	ValidationService.java	Aggregated	ValidatorFactory	External [Java]	2

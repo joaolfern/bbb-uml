@@ -1,0 +1,17 @@
+pane	from	dependency_type	to	to_scope	number_of_dependencies
+Incoming	CreateMeeting.java	Aggregated	RequestWithChecksum.java	Core-JVM	2
+Incoming	EndMeeting.java	Aggregated	RequestWithChecksum.java	Core-JVM	2
+Incoming	InsertDocument.java	Aggregated	RequestWithChecksum.java	Core-JVM	2
+Incoming	JoinMeeting.java	Aggregated	RequestWithChecksum.java	Core-JVM	2
+Incoming	MeetingInfo.java	Aggregated	RequestWithChecksum.java	Core-JVM	2
+Incoming	MeetingRunning.java	Aggregated	RequestWithChecksum.java	Core-JVM	2
+Incoming	SendChatMessage.java	Aggregated	RequestWithChecksum.java	Core-JVM	2
+Incoming	SimpleRequest.java	Aggregated	RequestWithChecksum.java	Core-JVM	2
+Outgoing	RequestWithChecksum.java	Aggregated	Checksum.java	Core-JVM	4
+Outgoing	RequestWithChecksum.java	Class Bound [On Type]	Enum	External [Java]	1
+Outgoing	RequestWithChecksum.java	Parameter	Map	External [Java]	1
+Outgoing	RequestWithChecksum.java	Aggregated	Set	External [Java]	2
+Outgoing	RequestWithChecksum.java	Interface Bound [On Type]	RequestParameters.java	Core-JVM	1
+Outgoing	RequestWithChecksum.java	Aggregated	HttpServletRequest	External [Java]	3
+Outgoing	RequestWithChecksum.java	Aggregated	Valid	External [Java]	2
+Outgoing	RequestWithChecksum.java	Implements	Request.java	Core-JVM	1
