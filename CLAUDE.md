@@ -108,7 +108,7 @@ Scope: only (a) the one example per pattern chosen for the presentation and (b) 
    - Deferring work is expected, but never silent. A search is only complete when every subsystem has been checked or explicitly ruled out with a reason.
 
 ## Project Dir
-The BigBlueButton source code is in the parent directory (`..`). This folder (`docs-llm/`) contains only the analysis: write all outputs here, never modify files outside it.
+The BigBlueButton source code is in the parent directory (`..`), pinned at commit `4c3a477fe3e34a7da6854c491be2c8d02e83c083` (setup in README "Workspace setup"). This folder (`docs-llm/`) is its own git repository and contains only the analysis: write all outputs here, never modify files outside it.
 
 ## Execution Strategy
 For any repository-wide task (e.g. a pattern search):
