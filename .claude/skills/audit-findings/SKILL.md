@@ -24,7 +24,7 @@ Run `python3 scripts/check_citations.py findings/<pattern>.md <diagram of the pr
 For each sampled row, launch a fresh subagent. Give it only:
 - the row, copied verbatim;
 - the path of the detection skill;
-- read access to the repository (`..`).
+- read access to the BigBlueButton source (`bbb-source/`).
 Do not give it the original subagent reports, the log, or your own opinion of the row.
 For the presented row's diagram, launch one more fresh subagent and give it only: the row, the `.puml` path, the detection skill path and read access to the repository.
 

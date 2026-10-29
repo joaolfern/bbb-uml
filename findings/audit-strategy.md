@@ -29,8 +29,8 @@ Each sampled item was given to a fresh `general-purpose` subagent with only thre
 
 Auditor verification (opened by the auditor after each subagent returned):
 - F1: `RecordingService.java:32-54` (15 abstract declarations plus the `default` `listToPage` at `:51-54`); `grep -c "recordingService\."` on `MeetingService.java` (17); `MeetingService.java:91`, `:1636-1637`; a repo-wide grep for `setRecordingService(` in `*.java`/`*.groovy`/`*.scala` outside `docs-llm` (only the declaration at `:1636`); `resources.xml:56`, `:163`.
-- F2: `bigbluebutton-html5/imports/ui/services/audio-manager/index.js:141`, `:886`, `:389`, `:436-441` (including the shared instance at `:438-439`), `:1227-1229`, and the `isListenOnly` assignments at `:526`, `:543`, `:671`; the `probable` definition in the detection skill (`docs-llm/.claude/skills/detect-strategy/SKILL.md:38`).
-- F3: `RedirectFollowerService.java:23-27`, `:36`; `ParamsProcessorUtil.java:171-172`, `:511-512`; `CallbackUrlService.java:189`; a grep for `isRedirectValid` (only `RedirectValidator.java:4` and `BaseUrlRedirectValidator.java:37`); the `confirmed`/`probable` definitions in the detection skill (`docs-llm/.claude/skills/detect-strategy/SKILL.md:37-38`).
+- F2: `bigbluebutton-html5/imports/ui/services/audio-manager/index.js:141`, `:886`, `:389`, `:436-441` (including the shared instance at `:438-439`), `:1227-1229`, and the `isListenOnly` assignments at `:526`, `:543`, `:671`; the `probable` definition in the detection skill (`.claude/skills/detect-strategy/SKILL.md:38`).
+- F3: `RedirectFollowerService.java:23-27`, `:36`; `ParamsProcessorUtil.java:171-172`, `:511-512`; `CallbackUrlService.java:189`; a grep for `isRedirectValid` (only `RedirectValidator.java:4` and `BaseUrlRedirectValidator.java:37`); the `confirmed`/`probable` definitions in the detection skill (`.claude/skills/detect-strategy/SKILL.md:37-38`).
 - F1 diagram: the class and operation lines of the `.puml` (lines 20-57) against `RecordingService.java:32-42` and the cited `MeetingService` lines; `lint_puml.py` on the diagram (0 problems).
 
 ## Summary

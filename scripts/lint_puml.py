@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Lint PlantUML diagrams against the Diagram Output Standard in CLAUDE.md. Reports only; never edits.
-Usage (from docs-llm/):  python3 scripts/lint_puml.py [diagrams/design-patterns/x.puml ...]
+Usage (from the repo root):  python3 scripts/lint_puml.py [diagrams/design-patterns/x.puml ...]
 With no arguments, lints every .puml under diagrams/.
 
 Checks, reported as path:line:

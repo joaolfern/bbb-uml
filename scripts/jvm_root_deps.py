@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Count dependencies between the JVM source roots of SonarGraph's Core-JVM module, from the source code.
-Usage (from docs-llm/):  python3 scripts/jvm_root_deps.py [--split] [--lang java,scala,groovy]
+Usage (from the repo root):  python3 scripts/jvm_root_deps.py [--split] [--lang java,scala,groovy]
                                                        [--no-dup] [--detail FROM TO] [--inherit]
 
 Elements: one per module (default) or one per source directory (--split: src/main/java and src/main/scala
@@ -20,7 +20,7 @@ import os
 import re
 import sys
 
-REPO = os.path.abspath("..")
+REPO = os.path.abspath("bbb-source")
 args = sys.argv[1:]
 langs = set(args[args.index("--lang") + 1].split(",")) if "--lang" in args else {"java", "scala", "groovy"}
 detail = (args[args.index("--detail") + 1], args[args.index("--detail") + 2]) if "--detail" in args else None

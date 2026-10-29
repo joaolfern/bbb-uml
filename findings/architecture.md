@@ -101,7 +101,7 @@ Inside akka-apps and bbb-web, Pekko event buses (`OutEventBus2`, `IncomingJsonMe
 ## Module level
 
 ### Method (recorded commands)
-Counts come from `docs-llm/scripts/jvm_root_deps.py`, run from `docs-llm/` on 2026-10-26. It resolves each import, wildcard import (counted only if a type of the target is used), inline FQN and same-package simple name against the top-level types declared in each element.
+Counts come from `scripts/jvm_root_deps.py`, run from `docs-llm/` on 2026-10-26. It resolves each import, wildcard import (counted only if a type of the target is used), inline FQN and same-package simple name against the top-level types declared in each element.
 - `python3 scripts/jvm_root_deps.py`: one element per module.
 - `python3 scripts/jvm_root_deps.py --split`: one element per source directory (`src/main/java` and `src/main/scala` separate), which is the granularity at which SonarGraph lists source roots.
 - `--no-dup`: drops references whose FQN is declared in both elements.

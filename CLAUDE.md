@@ -28,7 +28,7 @@ Diagrams contain only UML: nothing that explains UML or argues the finding. The 
 - `python3 scripts/lint_puml.py` checks these rules (it also runs from the Stop hook) and only reports; fix what it finds by hand.
 
 Diagrams must be auditable:
-- Every element and relationship in a `.puml` must have a `' evidence: path:line` comment directly above it. Paths are repo-relative; a header comment may declare abbreviations (`'   GW = path/to/File.scala`, or a directory `'   CMR = path/to/dir` used as `CMR/File.scala:12`).
+- Every element and relationship in a `.puml` must have a `' evidence: path:line` comment directly above it. Paths are relative to `bbb-source/` (the BigBlueButton repository root); a header comment may declare abbreviations (`'   GW = path/to/File.scala`, or a directory `'   CMR = path/to/dir` used as `CMR/File.scala:12`).
 - When a finding row changes, update its diagram in the same step.
 
 ## Code Snippets
@@ -108,7 +108,7 @@ Scope: only (a) the one example per pattern chosen for the presentation and (b) 
    - Deferring work is expected, but never silent. A search is only complete when every subsystem has been checked or explicitly ruled out with a reason.
 
 ## Project Dir
-The BigBlueButton source code is in the parent directory (`..`), pinned at commit `4c3a477fe3e34a7da6854c491be2c8d02e83c083` (setup in README "Workspace setup"). This folder (`docs-llm/`) is its own git repository and contains only the analysis: write all outputs here, never modify files outside it.
+The BigBlueButton source code is in `bbb-source/` (git-ignored clone of https://github.com/bigbluebutton/bigbluebutton.git, pinned at commit `4c3a477fe3e34a7da6854c491be2c8d02e83c083`; setup in README "Workspace setup"). Everything else in this repository is the analysis: write all outputs outside `bbb-source/`, never modify files inside it.
 
 ## Execution Strategy
 For any repository-wide task (e.g. a pattern search):

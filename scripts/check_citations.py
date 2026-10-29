@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Check that every `path:line` citation in findings/*.md and diagrams/**/*.puml points to a real file and line.
-Usage (from docs-llm/):  python3 scripts/check_citations.py [findings/facade.md diagrams/design-patterns/x.puml ...]
+Usage (from the repo root):  python3 scripts/check_citations.py [findings/facade.md diagrams/design-patterns/x.puml ...]
 
 Markdown: citations in backticks, checked per table cell.
 Understands: `path/File.java:42`, ranges `:42-58`, comma lists `:42,57,89`,
@@ -14,7 +14,7 @@ import os
 import re
 import sys
 
-REPO = os.path.abspath("..")
+REPO = os.path.abspath("bbb-source")
 CITE = re.compile(r"`([\w./@-]+\.\w+)?:(\d+(?:-\d+)?\+?(?:,\s*\d+(?:-\d+)?\+?)*)`")
 PUML_CITE = re.compile(r"(?<![\w/.@-])([\w./@-]+)?:(\d+(?:-\d+)?\+?(?:,\s*\d+(?:-\d+)?\+?)*)(?![\w:])")
 PUML_ALIAS = re.compile(r"^\s*'\s+([A-Z][A-Z0-9]{1,5})\s*=\s*(\S+)\s*$")
@@ -35,6 +35,9 @@ def resolve(path):
     result = None
     if os.path.isfile(os.path.join(REPO, path)):
         result = path
+    elif os.path.isfile(path):
+        # a file of this analysis repo (diagram, skill) rather than of the BBB source
+        result = os.path.abspath(path)
     else:
         # citations sometimes omit the leading subsystem dirs or use "..." — try a suffix match
         tail = path.replace(".../", "").lstrip("./")

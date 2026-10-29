@@ -20,14 +20,14 @@ title Module layers — Core-JVM source roots
 skinparam nodesep 90
 skinparam ranksep 70
 
-' evidence: level L5 computed by docs-llm/scripts/jvm_root_deps.py:203-207 (run with --split, 2026-10-26)
+' evidence: level L5 computed by scripts/jvm_root_deps.py:203-207 (run with --split, 2026-10-26)
 frame "L5" as L5 {
   ' evidence: WEB/grails-app/controllers/org/bigbluebutton/web/controllers/ApiController.groovy:1
   package "bigbluebutton-web/grails-app/controllers" as CTRL {
   }
 }
 
-' evidence: level L4 computed by docs-llm/scripts/jvm_root_deps.py:203-207 (run with --split, 2026-10-26)
+' evidence: level L4 computed by scripts/jvm_root_deps.py:203-207 (run with --split, 2026-10-26)
 frame "L4" as L4 {
   ' evidence: WEB/grails-app/services/org/bigbluebutton/web/services/PresentationService.groovy:1
   package "bigbluebutton-web/grails-app/services" as SVC {
@@ -40,7 +40,7 @@ frame "L4" as L4 {
   }
 }
 
-' evidence: level L3 computed by docs-llm/scripts/jvm_root_deps.py:203-207 (run with --split, 2026-10-26; two cycle groups)
+' evidence: level L3 computed by scripts/jvm_root_deps.py:203-207 (run with --split, 2026-10-26; two cycle groups)
 frame "L3" as L3 {
   ' evidence: CWJ/api/MeetingService.java:1
   package "bbb-common-web/src/main/java" as CWJAVA {
@@ -56,7 +56,7 @@ frame "L3" as L3 {
   }
 }
 
-' evidence: level L2 computed by docs-llm/scripts/jvm_root_deps.py:203-207 (run with --split, 2026-10-26)
+' evidence: level L2 computed by scripts/jvm_root_deps.py:203-207 (run with --split, 2026-10-26)
 frame "L2" as L2 {
   ' evidence: AFJ/freeswitch/voice/freeswitch/ConnectionManager.java:1
   package "akka-bbb-fsesl/src/main/java" as AFJAVA {
@@ -66,7 +66,7 @@ frame "L2" as L2 {
   }
 }
 
-' evidence: level L1 computed by docs-llm/scripts/jvm_root_deps.py:203-207 (run with --split, 2026-10-26)
+' evidence: level L1 computed by scripts/jvm_root_deps.py:203-207 (run with --split, 2026-10-26)
 frame "L1" as L1 {
   ' evidence: CMJ/common2/redis/RedisStorageService.java:1
   package "bbb-common-message/src/main/java" as CMJAVA {

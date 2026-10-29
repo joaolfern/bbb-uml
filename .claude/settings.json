@@ -1,7 +1,4 @@
 {
-  "permissions": {
-    "additionalDirectories": [".."]
-  },
   "hooks": {
     "UserPromptSubmit": [
       {
