@@ -17,37 +17,28 @@ Every `path:line` citation is relative to the BigBlueButton repository root, and
 └── ...
 ```
 
+On Ubuntu / WSL (needs `make`: `sudo apt install -y make`):
+
 ```sh
 git clone <this-repo-url> bbb-uml
 cd bbb-uml
-./scripts/clone_bbb_source.sh
+make setup
 ```
 
-`scripts/clone_bbb_source.sh` does a shallow fetch of only the pinned commit into `bbb-source/`. 
+`make setup` installs the system packages (Java, Graphviz, Python 3, curl, git), downloads the PlantUML jar to `~/tools/plantuml.jar`, and runs `scripts/clone_bbb_source.sh`, which does a shallow fetch of only the pinned commit into `bbb-source/`. Each step is also its own target: `make deps`, `make plantuml`, `make bbb-source`.
 
-Pass `--full` to the script (or drop `--depth 1`) if you want BigBlueButton's full history (around 1 GB). Start Claude Code from the repository root so the hooks run.
+For BigBlueButton's full history (around 1 GB), run `./scripts/clone_bbb_source.sh --full` instead of `make bbb-source`. Start Claude Code from the repository root so the hooks run.
 
 ## Rendering the diagrams
 
 Diagrams are PlantUML sources in `diagrams/architecture/` and `diagrams/design-patterns/`, rendered to SVG in `diagrams/rendered/`.
 
-### Setup (Ubuntu / WSL)
+`make setup` installs PlantUML (see [Workspace setup](#workspace-setup)). The jar must be at `~/tools/plantuml.jar`: the render hook looks for it there.
 
 ```sh
-sudo apt install -y default-jre graphviz
-mkdir -p ~/tools
-curl -L -o ~/tools/plantuml.jar https://github.com/plantuml/plantuml/releases/latest/download/plantuml.jar
-java -jar ~/tools/plantuml.jar -version   # check
+make render
 ```
 
-The jar must be at `~/tools/plantuml.jar`: the render hook looks for it there.
-
-### Render
-
-```sh
-./scripts/render_diagrams.sh
-```
-
-It renders every diagram to `diagrams/rendered/`, then runs `scripts/lint_puml.py` to check the Diagram Output Standard (reports only).
+It runs `scripts/render_diagrams.sh`, which renders every diagram to `diagrams/rendered/`, then runs `scripts/lint_puml.py` to check the Diagram Output Standard (reports only).
 
 When Claude Code is started from this folder, the Stop hook (`.claude/hooks/render_puml.py`) does this automatically: it re-renders every diagram whose SVG is missing or older than its `.puml`, then lints them. The hook uses `$CLAUDE_PROJECT_DIR`, so it only runs when Claude Code is started from the repository root, not from `bbb-source/`.
