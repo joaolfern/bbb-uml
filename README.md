@@ -23,15 +23,7 @@ cd bbb-uml
 ./scripts/clone_bbb_source.sh
 ```
 
-`scripts/clone_bbb_source.sh` does a shallow fetch of only the pinned commit into `bbb-source/`. The same by hand:
-
-```sh
-git init bbb-source
-cd bbb-source
-git remote add origin https://github.com/bigbluebutton/bigbluebutton.git
-git fetch --depth 1 origin 4c3a477fe3e34a7da6854c491be2c8d02e83c083
-git checkout --detach FETCH_HEAD
-```
+`scripts/clone_bbb_source.sh` does a shallow fetch of only the pinned commit into `bbb-source/`. 
 
 Pass `--full` to the script (or drop `--depth 1`) if you want BigBlueButton's full history (around 1 GB). Start Claude Code from the repository root so the hooks run.
 
@@ -52,13 +44,10 @@ The jar must be at `~/tools/plantuml.jar`: the render hook looks for it there.
 
 ### Render
 
-Run from the repository root:
-
 ```sh
-for f in diagrams/*/*.puml; do
-  java -jar ~/tools/plantuml.jar -tsvg -o "$PWD/diagrams/rendered" "$f"
-done
-python3 scripts/lint_puml.py   # check the Diagram Output Standard (reports only)
+./scripts/render_diagrams.sh
 ```
+
+It renders every diagram to `diagrams/rendered/`, then runs `scripts/lint_puml.py` to check the Diagram Output Standard (reports only).
 
 When Claude Code is started from this folder, the Stop hook (`.claude/hooks/render_puml.py`) does this automatically: it re-renders every diagram whose SVG is missing or older than its `.puml`, then lints them. The hook uses `$CLAUDE_PROJECT_DIR`, so it only runs when Claude Code is started from the repository root, not from `bbb-source/`.
