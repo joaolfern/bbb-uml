@@ -125,6 +125,13 @@ For any repository-wide task (e.g. a pattern search):
 5. Tick off each milestone in the log as it completes. Accepted and rejected candidates go to `findings/<pattern>.md`; findings crossing subsystem boundaries go to the log's Open Threads.
 6. After completing a pattern search (exhaustive or targeted), run `python3 scripts/check_citations.py findings/<pattern>.md diagrams/design-patterns/<pattern>-*.puml` and fix any reported problem. Then run the audit-findings skill on that pattern file. Never audit findings in the same context that produced them.
 
+## Session Handoff
+Every session that changes the repository ends with a handoff, written before the final commit and included in it:
+- Write `plans/handoffs/<YYYY-MM-DD_HH-MM>_<kebab-summary>.md` (local time). Never edit or overwrite an earlier handoff; write a new one.
+- Contents: **Where things stand** (what was done, with commit hashes; decisions pending from the user; what is not audited yet); **How it ran** (deviations from the plan and lessons the next session must repeat or avoid); **Next session prompts**: one ready-to-paste prompt per next task and account, based on the "Session handoff template" in the current plan in `plans/`, each naming the account, the latest handoff file, and ending with "Then write the handoff and commit."
+- Link the new handoff from the first bullet of Current Status in `REVERSE_ENGINEERING_LOG.md` ("Latest handoff: ...").
+- End the final reply to the user with the next-session prompt(s).
+
 ## Git
 - Commit messages are a single line (`type[scope]: summary`, e.g. `feat[docs]: detect state`), with no body.
 - Do not add a Claude `Co-Authored-By` trailer or any other AI attribution to commits.

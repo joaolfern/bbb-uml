@@ -98,10 +98,10 @@ The account is not detectable: state it at the start of every session ("this is 
 ## Session handoff template
 
 ```
-This is account <1/2/3>. Final-week plan: see Current Status in REVERSE_ENGINEERING_LOG.md and plans/2026-12-05-final-week.md.
+This is account <1/2/3>. Final-week plan: see Current Status in REVERSE_ENGINEERING_LOG.md and plans/2026-12-05-final-week.md. Latest handoff: plans/handoffs/<latest>.md.
 
 Task: full repo-wide <Pattern> search, using the Facade method (log section "Milestones — Facade search").
-- Use a workflow. Same 7 subsystem milestones M1–M7 with the same SCOPE hints; reuse the M8 ruled-out list.
+- Use a workflow (if no Workflow tool is available, 7 parallel background Agent calls). Same 7 subsystem milestones M1–M7 with the same SCOPE hints; reuse the M8 ruled-out list.
 - Every agent runs on Opus (set model explicitly). Each one reads .claude/skills/detect-<pattern>/SKILL.md and returns rows in its evidence/confidence format.
 - Before dispatching: add "Milestones — <Pattern> search (full)" to the log, with a Model column.
 - Save each dispatch prompt (header: agent-type, model, effort, account, workflow run ID) under this session's prompts/<session>/agents/.
@@ -110,8 +110,10 @@ Task: full repo-wide <Pattern> search, using the Facade method (log section "Mil
 - Keep <PresentedExample> as the presented example unless a clearly better one appears; flag it to me if one does.
 - Finish with: findings/<pattern>.md rows, the Patterns Summary line updated, and
   python3 scripts/check_citations.py findings/<pattern>.md diagrams/design-patterns/<pattern>-*.puml
-- Then commit. Do not audit in this session.
+- Then write the handoff and commit. Do not audit in this session.
 ```
+
+Every session ends with a handoff in `plans/handoffs/` (rule in `CLAUDE.md`, Session Handoff); its prompts are filled-in copies of this template.
 
 | Pattern | Presented example | Unverified to re-check |
 |---|---|---|
