@@ -7,7 +7,7 @@
 > - **P6 / D1:** `meeting:info:<id>` is attributed to bbb-web (`MeetingService.java:636`), and the event keys to akka-apps. The diagram draws the two key families separately, and the FreeSWITCH element now cites the ESL host/port configuration.
 > - **D2:** the layer containers carry `path:line` evidence, and V6 is drawn as its own `inherits` dependencies, including fsesl/scala → common-message/scala. V8 is left undrawn, with the reason stated in the findings.
 
-Independent audit of [architecture.md](architecture.md) with the [audit-findings](../.claude/skills/audit-findings/SKILL.md) skill, judged against [analyze-architecture-style](../.claude/skills/analyze-architecture-style/SKILL.md). Each sampled row and each diagram was checked by its own fresh subagent; dispatch prompts are in [prompts/2026-10-26_09-20-21/agents/](../prompts/2026-10-26_09-20-21/agents/).
+Independent audit of [architecture.md](architecture.md) with the [audit-findings](../.claude/skills/audit-findings/SKILL.md) skill, judged against [analyze-architecture-style](../.claude/skills/analyze-architecture-style/SKILL.md). Each sampled row and each diagram was checked by its own fresh subagent; dispatch prompts are in [prompts/2026-10-26_09-20_architecture-audit/agents/](../prompts/2026-10-26_09-20_architecture-audit/agents/).
 
 ## Date
 2026-10-26

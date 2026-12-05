@@ -1,6 +1,6 @@
 # Audit — Observer
 
-Independent audit of [observer.md](observer.md) with the [audit-findings](../.claude/skills/audit-findings/SKILL.md) skill, judged against [detect-observer](../.claude/skills/detect-observer/SKILL.md). Each row and the presented diagram were checked by their own fresh subagent; dispatch prompts are in [prompts/2026-10-23_11-30-00/agents/](../prompts/2026-10-23_11-30-00/agents/).
+Independent audit of [observer.md](observer.md) with the [audit-findings](../.claude/skills/audit-findings/SKILL.md) skill, judged against [detect-observer](../.claude/skills/detect-observer/SKILL.md). Each row and the presented diagram were checked by their own fresh subagent; dispatch prompts are in [prompts/2026-10-23_11-30_observer-audit/agents/](../prompts/2026-10-23_11-30_observer-audit/agents/).
 
 ## Date
 2026-10-23

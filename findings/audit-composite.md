@@ -1,6 +1,6 @@
 # Audit — Composite
 
-Independent audit of [composite.md](composite.md) with the [audit-findings](../.claude/skills/audit-findings/SKILL.md) skill, judged against [detect-composite](../.claude/skills/detect-composite/SKILL.md). Each row was checked by its own fresh subagent; dispatch prompts are in [prompts/2026-10-23_10-50-34/agents/](../prompts/2026-10-23_10-50-34/agents/).
+Independent audit of [composite.md](composite.md) with the [audit-findings](../.claude/skills/audit-findings/SKILL.md) skill, judged against [detect-composite](../.claude/skills/detect-composite/SKILL.md). Each row was checked by its own fresh subagent; dispatch prompts are in [prompts/2026-10-23_10-50_composite-audit/agents/](../prompts/2026-10-23_10-50_composite-audit/agents/).
 
 ## Date
 2026-10-23

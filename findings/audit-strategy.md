@@ -18,7 +18,7 @@ Audited: F1, F2, F3, F1 diagram.
 - The diagram passes `python3 scripts/lint_puml.py diagrams/design-patterns/strategy-RecordingService.puml` with **0 problem(s)**.
 
 ## Independent verification
-Each sampled item was given to a fresh `general-purpose` subagent with only three things: the row copied verbatim (with its table header), the path of the detection skill, and read-only access to the repository. The subagents were told not to read anything under `docs-llm/` except the detection skill. The diagram subagent also got the `.puml` path. Dispatch prompts and reports: [`prompts/2026-10-21_12-58-24/agents/`](../prompts/2026-10-21_12-58-24/agents/). The auditor then checked each result by opening at least one location the subagent cited.
+Each sampled item was given to a fresh `general-purpose` subagent with only three things: the row copied verbatim (with its table header), the path of the detection skill, and read-only access to the repository. The subagents were told not to read anything under `docs-llm/` except the detection skill. The diagram subagent also got the `.puml` path. Dispatch prompts and reports: [`prompts/2026-10-21_12-50_strategy-audit/agents/`](../prompts/2026-10-21_12-50_strategy-audit/agents/). The auditor then checked each result by opening at least one location the subagent cited.
 
 | Row | Class | Section | Result | Explanation | Evidence |
 |---|---|---|---|---|---|

@@ -3,7 +3,7 @@
 - Date: 2026-10-27 (fresh session, not the one that wrote the manifest).
 - Input folder: [sonargraph/2026-10-27/patterns/factory-method-ValidationService/](../sonargraph/2026-10-27/patterns/factory-method-ValidationService/manifest.md)
 - Files read: `01-graph-ValidationService.png`, `02-graph-new-ValidationService.png`, `03-deps-out-ValidationService-1.png`, `-2.png`, `04-deps-in-ValidationService.png`, `05-deps-in-out-Request.png`, `06-deps-in-out-RequestWithChecksum.png`, `07-deps-in-out-RequestWithSession.png`, `manifest.md`; [factory-method.md](factory-method.md) (checklist A–D, section E); [sonargraph-session-2026-10-27.md](sonargraph-session-2026-10-27.md) (§2.5, §5 row); [factory-method-ValidationService.puml](../diagrams/design-patterns/factory-method-ValidationService.puml); [sonargraph/README.md](../sonargraph/README.md); CLAUDE.md diagram rules.
-- Transcription: 5 blind subagents, one per table, given only the image paths (dispatch prompts: `prompts/2026-10-27_22-29-34/agents/2026-10-27_22-30-22_dispatch-transcribe-*.md`). Each `.tsv` keeps a `pane` column; for Incoming rows the `to_scope` column holds the pane's "From scope" value (all `Core-JVM`).
+- Transcription: 5 blind subagents, one per table, given only the image paths (dispatch prompts: `prompts/2026-10-27_22-29_sonargraph-audit-factory-method/agents/2026-10-27_22-30-22_dispatch-transcribe-*.md`). Each `.tsv` keeps a `pane` column; for Incoming rows the `to_scope` column holds the pane's "From scope" value (all `Core-JVM`).
 
 Note: the manifest (written 21:48) predates the five table screenshots (22:10–22:19). Files `03`–`07` are not in the manifest, section E or the session plan.
 

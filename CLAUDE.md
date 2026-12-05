@@ -41,20 +41,26 @@ Produce snippets only for presented examples (including presented rejected candi
 - For a rejected candidate, show the code that proves the rejection reason.
 
 ## Logging System and Prompt History
-Prompts are logged automatically to `prompts/` by a hook (`.claude/hooks/log_prompt.py`). Layout:
+Prompts are logged automatically to `prompts/` by two hooks: `.claude/hooks/log_prompt.py` (UserPromptSubmit) writes the files, `.claude/hooks/session_meta.py` (Stop) titles the session folder and records the models. Layout:
 ```
 prompts/
-  <YYYY-MM-DD_HH-MM-SS>/        one folder per user input (legacy inputs: `<date>_prompt-<n>`)
-    prompt.md                   the user's input, verbatim — written by the hook only
-    agents/                     auto-generated multi-agent traffic produced while serving that input
-      <stamp>_dispatch-<milestone>-<agentId>.md   prompt Claude sent to a subagent — written by Claude
-      <stamp>_report-<agentId>.md                 subagent hand-back — written by the hook
-      <stamp>_notification-<taskId>.md            background-task notification — written by the hook
+  <YYYY-MM-DD_HH-MM>_<title>/   one folder per Claude Code session; `_untitled` until the Stop hook
+                                renames it from Claude Code's own session title (once; a folder
+                                renamed by hand is never touched again)
+    session.md                  title, session id, start, `## Models` (main session + every subagent) — hooks only
+    <NN>_<YYYY-MM-DD_HH-MM-SS>.md   user input NN, verbatim — written by the hook only
+    agents/                     auto-generated multi-agent traffic
+      <NN>_<stamp>_dispatch-<milestone>-<agentId>.md   prompt Claude sent to a subagent while serving input NN — written by Claude
+      <NN>_<stamp>_report-<agentId>.md                 subagent hand-back; header gives agent type and actual model — written by the hook
+      <NN>_<stamp>_notification-<taskId>.md            background-task notification — written by the hook
+  external/                     prompts from outside Claude Code (e.g. claude.ai planning)
+  MIGRATION.md                  old -> new paths of the 2026-12-05 move from per-input folders
 ```
 Rules:
-- Never write, edit or move `prompt.md` files; they must contain only the user's own input.
-- Never put agent output into a user input folder's `prompt.md`; auto-generated content belongs in that input's `agents/` subfolder.
-- When dispatching a subagent, save its full prompt to the current input's `agents/` folder as `<stamp>_dispatch-<milestone>-<agentId>.md` (the current input is the newest `prompts/<stamp>/` folder of this session). Write it right after launching the subagent, once its agent ID is known, using the local time of dispatch as `<stamp>`.
+- Never write, edit or move the input files (`<NN>_<stamp>.md`) or `session.md`; they are written by the hooks only and input files contain only the user's own input.
+- Never put agent output into an input file; auto-generated content belongs in the session's `agents/` subfolder.
+- When dispatching a subagent, save its full prompt to the current session's `agents/` folder as `<NN>_<stamp>_dispatch-<milestone>-<agentId>.md` (the session folder is the one whose `session.md` names this session's id; NN is the number of the newest input file in it). Write it right after launching the subagent, once its agent ID is known, using the local time of dispatch as `<stamp>`.
+- Model traceability (from 2026-12-05 on; earlier records are left as they are): every dispatch file starts with a header block giving `agent-type`, `model` (the model requested, or `inherited`), `effort` (if set) and `account` (which of the user's accounts ran it, as the user names it; ask if unknown). The model the subagent actually ran on is recorded by the hooks (report header and `session.md`); if it differs from the request, the actual model is the one cited. The log's milestone table for each search has a `Model` column, and every audit and verification entry in the log names the model of the session that produced it. For a Workflow run, record the run ID and the model of each agent in the dispatch file.
  
 ## Required Structure for `REVERSE_ENGINEERING_LOG.md` and `findings/`
 Findings live in one file per pattern under `findings/` (kebab-case pattern name, e.g. `findings/facade.md`, `findings/chain-of-responsibility.md`). The main log only summarizes and links to them.
@@ -114,7 +120,7 @@ The BigBlueButton source code is in `bbb-source/` (git-ignored clone of https://
 For any repository-wide task (e.g. a pattern search):
 1. Plan first: enumerate the subsystems and estimate their size. Record them as milestones (a checklist) in `REVERSE_ENGINEERING_LOG.md` before starting.
 2. Decide per milestone whether to analyze it directly or delegate it to a subagent. Prefer subagents for large subsystems, to keep the main context clean.
-3. When delegating, instruct the subagent to read the relevant skill file (e.g. `.claude/skills/detect-facade/SKILL.md`) and return findings in the skill's evidence and confidence format. Save the full dispatched prompt under `prompts/<input>/agents/` (see Logging System) and record in the log a short summary of the instructions plus a link to those files.
+3. When delegating, instruct the subagent to read the relevant skill file (e.g. `.claude/skills/detect-facade/SKILL.md`) and return findings in the skill's evidence and confidence format. Save the full dispatched prompt under `prompts/<session>/agents/` (see Logging System) and record in the log a short summary of the instructions plus a link to those files.
 4. Verify subagent results before accepting them: open at least the cited declaration and one delegating method for each reported finding.
 5. Tick off each milestone in the log as it completes. Accepted and rejected candidates go to `findings/<pattern>.md`; findings crossing subsystem boundaries go to the log's Open Threads.
 6. After completing a pattern search (exhaustive or targeted), run `python3 scripts/check_citations.py findings/<pattern>.md diagrams/design-patterns/<pattern>-*.puml` and fix any reported problem. Then run the audit-findings skill on that pattern file. Never audit findings in the same context that produced them.

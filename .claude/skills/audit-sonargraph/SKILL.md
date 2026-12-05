@@ -82,6 +82,6 @@ Add the summary line and a link to the audit file to the pattern's line in the l
 ## Rules
 - Write only: the audit file, the `.tsv` transcriptions, and the log line. Never edit the diagram, the manifest, the findings files or the session plan. The user decides what to change.
 - Never transcribe with knowledge of the expected result (Step 1).
-- Saving dispatch prompts under `prompts/<input>/agents/` is required and does not violate independence.
+- Saving dispatch prompts under `prompts/<session>/agents/` is required and does not violate independence.
 - Do not commit.
 - Tell the user to run the skill for the next pattern folder in a fresh session.

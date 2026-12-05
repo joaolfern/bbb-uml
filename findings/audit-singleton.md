@@ -18,7 +18,7 @@ Audited: F1, F1 diagram.
 - The diagram passes `python3 scripts/lint_puml.py diagrams/design-patterns/singleton-DataStore.puml` with **0 problem(s)**.
 
 ## Independent verification
-Each sampled item was given to a fresh `general-purpose` subagent with only three things: the row copied verbatim (with its table header), the path of the detection skill, and read-only access to the repository. The subagents were told not to read anything under `docs-llm/` except the detection skill. The diagram subagent also got the `.puml` path. Dispatch prompts: [`prompts/2026-10-20_16-07-09/agents/`](../prompts/2026-10-20_16-07-09/agents/). The auditor then checked each result by opening at least one location the subagent cited.
+Each sampled item was given to a fresh `general-purpose` subagent with only three things: the row copied verbatim (with its table header), the path of the detection skill, and read-only access to the repository. The subagents were told not to read anything under `docs-llm/` except the detection skill. The diagram subagent also got the `.puml` path. Dispatch prompts: [`prompts/2026-10-20_16-07_singleton-audit/agents/`](../prompts/2026-10-20_16-07_singleton-audit/agents/). The auditor then checked each result by opening at least one location the subagent cited.
 
 | Row | Class | Section | Result | Explanation | Evidence |
 |---|---|---|---|---|---|

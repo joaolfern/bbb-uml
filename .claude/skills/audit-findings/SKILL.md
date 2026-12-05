@@ -57,4 +57,4 @@ Add the summary line and a link to the audit file to the pattern's line in the l
 ## Rules
 - Never edit `findings/<pattern>.md`. The user decides what to correct.
 - Never audit rows in the same context that produced them.
-- Saving dispatch prompts under prompts/<input>/agents/ is required and does not violate independence.
+- Saving dispatch prompts under prompts/<session>/agents/ is required and does not violate independence.
