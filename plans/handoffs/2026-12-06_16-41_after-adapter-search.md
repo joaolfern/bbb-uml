@@ -3,7 +3,7 @@
 Written by: session `db11cea9-0db8-400e-9749-238ba62709b9` (account 1 running account 2's Adapter task, claude-opus-5-5), input `02` ("continue, always handoff automatically to next session until i say to stop"). Previous handoff of this session: [2026-12-06_16-08_after-cor-search.md](2026-12-06_16-08_after-cor-search.md).
 
 ## Where things stand
-- **Adapter full search done** (commit `feat[docs]: full adapter search` on branch **`adapter-full-search`**, stacked on `cor-full-search` in the same worktree `.claude/worktrees/cor-full-search`; not merged into `refactor`). Merging `adapter-full-search` fast-forward brings in the CoR search too.
+- **Adapter full search done** (commit `ac599e210b` `feat[docs]: full adapter search` on branch **`adapter-full-search`**, stacked on `cor-full-search` in the same worktree `.claude/worktrees/cor-full-search`; not merged into `refactor`). Merging `adapter-full-search` fast-forward brings in the CoR search too.
 - Result ([findings/adapter.md](../../findings/adapter.md)):
   - **6 new confirmed:**
     - three chained akka-bbb-fsesl adapters on the inbound voice-event path: `ESLEventListener` (ESL `IEslEventListener` → `ConferenceEventListener`), `FreeswitchConferenceEventListener` (→ `IVoiceConferenceService`), `VoiceConferenceService` (→ `RedisPublisher`);
