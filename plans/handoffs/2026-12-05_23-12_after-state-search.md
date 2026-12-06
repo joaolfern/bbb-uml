@@ -1,6 +1,6 @@
 # Handoff — 2026-12-05 23:12, after the State full search
 
-Written by: session `47a3e9e3-0cf8-4bc6-8c32-09ce7414ad21` (account 1 running account 2's State task, claude-opus-5-5). Input `01` is in the main checkout's [prompts/2026-12-05_23-00_untitled/](../../prompts/2026-12-05_23-00_untitled/). The Stop hook may rename that folder from the session title.
+Written by: session `47a3e9e3-0cf8-4bc6-8c32-09ce7414ad21` (account 1 running account 2's State task, claude-opus-5-5). Input `01` is in the main checkout's [prompts/2026-12-05_23-00_state-full-search/](../../prompts/2026-12-05_23-00_state-full-search/). The Stop hook may rename that folder from the session title.
 
 ## Where things stand
 - **State full search done** (commit `f4281dd1bf` `feat[docs]: full state search`, pushed, on branch **`state-full-search`**, a worktree under `.claude/worktrees/state-full-search` based on `refactor` @ `79e60d13a2`). **The branch is not merged into `refactor` yet**; see "How it ran".
@@ -19,7 +19,7 @@ Written by: session `47a3e9e3-0cf8-4bc6-8c32-09ce7414ad21` (account 1 running ac
   - The 7 dispatch files are committed on the branch only.
 - **To merge** (user, from the main checkout):
   1. `git merge --ff-only state-full-search` (on `refactor`).
-  2. If the Stop hook renamed `prompts/2026-12-05_23-00_untitled/`, move the 7 `01_*_dispatch-state-*` files into the renamed folder's `agents/` and fix the link in the log section "Milestones — State search (full)".
+  2. If the Stop hook renamed `prompts/2026-12-05_23-00_state-full-search/`, move the 7 `01_*_dispatch-state-*` files into the renamed folder's `agents/` and fix the link in the log section "Milestones — State search (full)".
   3. Commit the hook-written files together with the earlier untracked input `prompts/2026-12-05_13-29_singleton-search-milestones-m1-m7/04_*.md`.
   4. `git worktree remove .claude/worktrees/state-full-search` (remove the `bbb-source` symlink first, or use `--force`).
 - No Workflow tool, so 7 parallel background `Agent` calls (opus, read-only). The dispatch files were written from the first message of each transcript: 7/7 identical. I first wrote them with an invented time stamp, then corrected it to the real dispatch time (23:03:28, from the transcript timestamps). Next time, take `<stamp>` from the transcript, not from a guess.
