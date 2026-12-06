@@ -3,7 +3,7 @@
 Written by: session `db11cea9-0db8-400e-9749-238ba62709b9` (account 1 running account 2's CoR task, claude-opus-5-5). Input `01`, `session.md` and the 7 `report-*` files were written by the hooks into the **main checkout's** [prompts/2026-12-06_15-57_cor-final-week-handoff/](../../prompts/2026-12-06_15-57_cor-final-week-handoff/) (untracked there). The 7 dispatch files are committed on this branch in the same folder.
 
 ## Where things stand
-- **CoR full search done** (commit `feat[docs]: full cor search` on branch **`cor-full-search`**, a worktree under `.claude/worktrees/cor-full-search` based on `refactor` @ `951c6163a1`; hash recorded in the follow-up commit). **The branch is not merged into `refactor` yet**; see "How it ran".
+- **CoR full search done** (commit `a415433217` `feat[docs]: full cor search` on branch **`cor-full-search`**, a worktree under `.claude/worktrees/cor-full-search` based on `refactor` @ `951c6163a1`). **The branch is not merged into `refactor` yet**; see "How it ran".
 - Result ([findings/chain-of-responsibility.md](../../findings/chain-of-responsibility.md)): no new deliberate chain in any subsystem (RF1–RF7). Two new framework-imposed rows:
   - **probable:** Pekko-HTTP route alternatives `ApiService.routes` (akka-bbb-fsesl). The project assembles the two routes with `~`; the pass-on is inside Pekko.
   - **hypothesis:** tiptap extensions of the html5 shared-notes editor. The project assembles the list; the keymap iteration is in the third-party package, which is not in the repo.
