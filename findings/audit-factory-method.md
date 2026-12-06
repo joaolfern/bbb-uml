@@ -33,3 +33,42 @@ Auditor verification (opened by the auditor after each subagent returned):
 **2 audited (1 row + 1 diagram): 2 holds, 0 reason-imprecise, 0 verdict-wrong, 0 evidence-invalid; 0 grouped rows**
 
 No row is `verdict-wrong` or `evidence-invalid`, so no extra audit is recommended. One optional clarification for the user: name the homonyms in F1's `new <Product>(` grep claim, as checklist item D1 already does.
+
+---
+
+# Audit — Factory Method, full-search rows (2026-12-06)
+
+Re-audit after the GoF second pass of 2026-10-21 and the full search of 2026-12-05 (FF1–FF7), with the [audit-findings](../.claude/skills/audit-findings/SKILL.md) skill, judged against [detect-factory-method](../.claude/skills/detect-factory-method/SKILL.md). Run by session `db11cea9-0db8-400e-9749-238ba62709b9` (main session claude-opus-5-5, account 1), which did not produce the Factory Method rows. 9 fresh subagents (`general-purpose`, model `opus` requested; actual model claude-opus-5-5 for all 9), each given only its row verbatim, the skill path and read access to `bbb-source/`. Dispatch prompts: [prompts/2026-12-06_15-57_cor-final-week-handoff/agents/](../prompts/2026-12-06_15-57_cor-final-week-handoff/agents/) (`02_2026-12-06_16-46-08_dispatch-audit-factory-method-*`).
+
+## Date and sampling
+2026-12-06.
+- Always included: Findings row 1 `ValidationService.initializeRequest` (`Presented: yes`, `confirmed`, with its diagram), row 2 `AbstractOutboundPipelineFactory.makeHandler` (`confirmed`), row 3 `createGeoObject` (`confirmed`).
+- Remaining Findings rows: 2 (`AudioManager.loadBridges`, `createStreamForTarget`, both `probable`), numbered 1–2; fewer than 3, all taken:
+  `python3 -c "import random; random.seed('factory-method-2026-12-06'); print(sorted(random.sample(range(1, 2+1), 2)))"` → `[1, 2]`
+- Rejected Candidates: 66 rows, numbered 1–66 in table order:
+  `python3 -c "import random; random.seed('factory-method-2026-12-06'); print(sorted(random.sample(range(1, 66+1), 3)))"` → `[8, 44, 60]` (checkbox `Base` → `Checkbox`, `Radio`; `PubSubHandler` and other interface-typed object literals; `DefaultManagerConnection`).
+- Grouped: rejected row 44 groups several object literals; `PubSubHandler` (the one named) was audited, and the row is marked `grouped`.
+
+## Citation check
+`python3 scripts/check_citations.py findings/factory-method.md diagrams/design-patterns/factory-method-ValidationService.puml` → `0 problem(s)`.
+
+## Independent verification
+
+| Row | Class | Section | Result | Explanation | Evidence |
+|---|---|---|---|---|---|
+| F1 | `ValidationService.initializeRequest` | Findings (presented) | holds | Private factory method returning the abstract `Request`; hand-written `switch` with one `new` per product (14 classes for 15 constants); polymorphic `populateFromParamsMap`; clients use only `Request` or `ApiCall`; `GUEST_WAIT`/`FEEDBACK` unused. Caveat: a raw `new <Product>(` grep also matches same-name classes from `api.messaging.messages` (`MeetingService`, `OldMeetingMsgHdlrActor`); the row's claim holds for the `model.request` products. | `bbb-common-web/src/main/java/org/bigbluebutton/api/service/ValidationService.java:113`, `:124-139`, `:142`; `bbb-common-web/src/main/java/org/bigbluebutton/api/MeetingService.java:48`, `:608` |
+| F1 diagram | `factory-method-ValidationService.puml` | Diagram | holds | Creator dependency on `Request` (no field), realizations of the two abstract products, 16 inheritance lines, 14 «create» (one per `case`), association `ApiController` → `ValidationService` (field), dependency `ContentTypeValidator` → `Request`, test client omitted with a comment. | `bigbluebutton-web/grails-app/controllers/org/bigbluebutton/web/controllers/ApiController.groovy:68`, `:2300`; `bbb-common-web/src/main/java/org/bigbluebutton/api/model/validator/ContentTypeValidator.java:21-22` |
+| F2 | `AbstractOutboundPipelineFactory.makeHandler` | Findings | holds | GoF form: abstract creator with abstract factory method returning an abstract product, concrete creator overriding it; `makeHandler` is the ESL library's hook, not Netty's; third-party and dormant (grep re-run: all hits inside bbb-fsesl-client; only the test instantiates the concrete creator). | `bbb-fsesl-client/src/main/java/org/freeswitch/esl/client/outbound/AbstractOutboundPipelineFactory.java:31`, `:45`, `:50`; `bbb-fsesl-client/src/main/java/org/freeswitch/esl/client/outbound/example/SimpleHangupPipelineFactory.java:32` |
+| F3 | `createGeoObject` | Findings | holds | JSDoc return type `Geo`, one `case` per product, default `new Geo`; all 17 constructions only in the factory (grep re-run); `overlayGeo` uses only `draw()`; `Poll` built elsewhere. | `bbb-export-annotations/shapes/geoFactory.js:25-28`, `:30-62`; `bbb-export-annotations/workers/process.js:72-75` |
+| Remaining 1 | `AudioManager.loadBridges` | Findings | holds | `probable` fits: creation in a `void` initializer, products stored in fields; JS base class with stubs; client branches on `bridgeName === 'livekit'` and feature-checks optional methods. | `bigbluebutton-html5/imports/ui/services/audio-manager/index.js:387`, `:436`, `:441`, `:141`, `:1227-1228` |
+| Remaining 2 | `createStreamForTarget` | Findings | holds | `probable` fits: no project-owned Product type; the only client annotates concrete types (`ConsoleRawStream`, which the factory never creates, and `ServerLoggerStream`). | `bigbluebutton-html5/imports/startup/client/logger/index.ts:27`, `:42-51`, `:57`, `:65` |
+| Rejected 8 | checkbox `Base` → `Checkbox`, `Radio` | Rejected Candidates | holds | Only React's `render` is overridden, returning React elements; framework-imposed; no project Product hierarchy. | `bigbluebutton-html5/imports/ui/components/common/checkbox/base.jsx:23`, `:59-61`; `bigbluebutton-html5/imports/ui/components/common/checkbox/component.jsx:5-6` |
+| Rejected 44 (grouped) | `PubSubHandler` | Rejected Candidates | holds | One module-level object literal, nothing creates it through a method, one implementation. | `bbb-shared-notes-server/src/redis/handler.ts:321`, `:326`, `:370` |
+| Rejected 60 | `DefaultManagerConnection` | Rejected Candidates | holds | Delegate created in the constructor; no creation method; BBB instantiates the concrete class in `Boot`. | `bbb-fsesl-client/src/main/java/org/freeswitch/esl/client/manager/DefaultManagerConnection.java:16`; `akka-bbb-fsesl/src/main/scala/org/bigbluebutton/Boot.scala:32` |
+
+Each result was checked in the main session by opening at least one cited location (same-name grep in `MeetingService`, diagram «create» count and the `ApiController` field, the `makeHandler` declaration, the geo-subtype grep, audio-manager `:436`, logger `:51` and `:57`, checkbox `render`, the `PubSubHandler` instance, the `DefaultManagerConnection` constructor and its `Boot` call).
+
+## Summary
+9 audited (8 rows + 1 diagram): 9 holds, 0 reason-imprecise, 0 verdict-wrong, 0 evidence-invalid; 1 grouped row.
+
+Optional wording fix for the user (not applied): in the presented row, describe the `new <Product>(` grep as "excluding the same-name classes in `org.bigbluebutton.api.messaging.messages`".

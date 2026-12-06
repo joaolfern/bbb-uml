@@ -30,3 +30,44 @@ Optional fixes for the user (not applied; neither the findings file nor the diag
 - Diagram: give the `useStorageKey` ConcreteObserver the closure's callback operation, or draw the closure as its own element, so that the realization of `ObserverFn` is backed by the element that realizes it.
 - Row 1: mention `getItem` (drawn in the diagram), the immediate call in `registerObserver` (`bigbluebutton-html5/imports/ui/services/storage/observable.ts:25-27`), and re-registration on `source`/`key` change (`bigbluebutton-html5/imports/ui/services/storage/hooks.ts:50`).
 - Row 2: optionally add `bbb-common-web/src/main/java/org/bigbluebutton/api/messaging/ReceivedMessageHandler.java:39-40` to the trigger evidence.
+
+---
+
+# Audit — Observer, full-search rows (2026-12-06)
+
+Second independent audit, after the full search of 2026-12-05 (OF1–OF7), with the [audit-findings](../.claude/skills/audit-findings/SKILL.md) skill, judged against [detect-observer](../.claude/skills/detect-observer/SKILL.md). Run by session `db11cea9-0db8-400e-9749-238ba62709b9` (main session claude-opus-5-5, account 1), which did not produce the Observer rows. 9 fresh subagents (`general-purpose`, model `opus` requested; actual model claude-opus-5-5 for all 9), each given only its row verbatim, the skill path and read access to `bbb-source/`. Dispatch prompts: [prompts/2026-12-06_15-57_cor-final-week-handoff/agents/](../prompts/2026-12-06_15-57_cor-final-week-handoff/agents/) (`02_2026-12-06_16-43-2*_dispatch-audit-observer-*`).
+
+## Date
+2026-12-06
+
+## Sampling
+- Always included: Findings row 1 `ObservableStorage` (`Presented: yes`, `confirmed`, with its diagram) and Findings row 3 `TimerSingleton` (`confirmed`).
+- Remaining Findings rows: 3 (`MessageDistributor` bbb-common-web, `useBreakoutExitObserver`, ESL `Client`, all `probable`), numbered 1–3 in table order. Fewer than or equal to 3, so all were taken; command run for the record:
+  `python3 -c "import random; random.seed('observer-2026-12-06'); print(sorted(random.sample(range(1, 3+1), 3)))"` → `[1, 2, 3]`
+- Rejected Candidates: 48 rows, numbered 1–48 in table order:
+  `python3 -c "import random; random.seed('observer-2026-12-06'); print(sorted(random.sample(range(1, 48+1), 3)))"` → `[1, 30, 32]` (`MessageDistributor` bbb-common-message; `RetransmitSubscriptionStartMessages`; `StartRedisListener` dispatch).
+- No selected row groups several classes.
+
+## Citation check
+`python3 scripts/check_citations.py findings/observer.md diagrams/design-patterns/observer-ObservableStorage.puml` → `0 problem(s)`. `python3 scripts/lint_puml.py diagrams/design-patterns/observer-ObservableStorage.puml` → `0 problem(s)`.
+
+## Results
+
+| Row | Class | Section | Result | Explanation | Evidence |
+|---|---|---|---|---|---|
+| F1 | `ObservableStorage` | Findings (presented) | holds | Subject with per-key callback sets, attach with immediate call, detach, notify loops after `setItem`/`removeItem`; only registration sites `bigbluebutton-html5/imports/ui/services/storage/hooks.ts:46`, `:48` (grep re-run); 32 `useStorageKey` call sites in 23 files; three observers of `audioModalIsOpen` react differently. Single callback body disclosed in the row. | `bigbluebutton-html5/imports/ui/services/storage/observable.ts:9`, `:21-27`, `:30-33`, `:77-82`; `bigbluebutton-html5/imports/ui/services/storage/hooks.ts:43-50` |
+| F1 diagram | `observer-ObservableStorage.puml` | Diagram | holds | Every element and arrow has an evidence comment and matches the code: association `observers` → callback type, «create» by `useStorageKey`, writers and the three subscribers of `audioModalIsOpen` (exactly these three, grep). | `bigbluebutton-html5/imports/ui/services/storage/hooks.ts:42-46`; `bigbluebutton-html5/imports/ui/components/audio/container.jsx:199`; `bigbluebutton-html5/imports/ui/components/webcam/component.tsx:446` |
+| F3 | `TimerSingleton` | Findings | holds | Set of listeners, `subscribe` with immediate call and returned unsubscribe closure, private `notify` loop called after `updateTimerInfo` and every second; 4 `useTimer` callers classified correctly. Wording nit (not a reason problem): the indicator pauses music/alarm on a tick only when `timeRef.current` is null. | `bigbluebutton-html5/imports/ui/core/singletons/timer.ts:11`, `:17-28`, `:31-34`, `:109-115`; `bigbluebutton-html5/imports/ui/components/timer/indicator/component.tsx:101-106` |
+| Remaining 1 | `MessageDistributor` (bbb-common-web) | Findings | holds | `probable` fits: no detach; the only attach is a setter replacing the whole set, called by Spring; two observers react differently. | `bbb-common-web/src/main/java/org/bigbluebutton/api/messaging/MessageDistributor.java:11-13`, `:22-26`; `bbb-common-web/src/main/java/org/bigbluebutton/web/services/KeepAliveService.java:157-161` |
+| Remaining 2 | `useBreakoutExitObserver` | Findings | holds | `probable` fits: one registered observer (`rejoinAudio`), `addOneTimeCallback` never called (also `resetCallbacks` never called). | `bigbluebutton-html5/imports/ui/components/breakout-join-confirmation/breakout-join-confirmation-graphql/hooks.ts:15-22`, `:36`; `bigbluebutton-html5/imports/ui/components/breakout-join-confirmation/breakout-join-confirmation-graphql/component.tsx:272`, `:274` |
+| Remaining 3 | ESL `Client` | Findings | holds | `probable` fits: no detach method in `Client`; one BBB registration. Wording nit: `ConnectionManager` is the registering client; the observer is `ESLEventListener`. | `bbb-fsesl-client/src/main/java/org/freeswitch/esl/client/inbound/Client.java:58`, `:87-91`, `:452`; `akka-bbb-fsesl/src/main/java/org/bigbluebutton/freeswitch/voice/freeswitch/ConnectionManager.java:69-70` |
+| Rejected 1 | `MessageDistributor` (bbb-common-message) | Rejected Candidates | holds | Dead code: no `MessageHandler` implementor, nothing outside the package references it (grep re-run); the Spring bean is the bbb-common-web class. | `bbb-common-message/src/main/java/org/bigbluebutton/common2/redis/pubsub/MessageDistributor.java:7`, `:20-24`; `bigbluebutton-web/grails-app/conf/spring/bbb-redis-messaging.xml:44-45` |
+| Rejected 30 | `RetransmitSubscriptionStartMessages` | Rejected Candidates | holds | Free function replaying stored subscription requests to one fixed channel; nothing notified. Minor: the collection is declared in `common/types.go`, not in the cited file. | `bbb-graphql-middleware/internal/hasura/retransmiter/retransmiter.go:13`, `:35-37`; `bbb-graphql-middleware/internal/common/types.go:52` |
+| Rejected 32 | `StartRedisListener` dispatch | Rejected Candidates | holds | Fixed if-chain on message name over go-redis `Subscribe`; no observer collection. Minor: the chain spans `:84-176`, the cited range is part of it. | `bbb-graphql-middleware/internal/websrv/rediscli.go:50`, `:84-176` |
+
+Each result was checked in the main session by opening at least one cited location (observable `:77-82`, `lint_puml.py`, timer indicator `:101-106`, bbb-common-web distributor setter `:11-13`, hook grep, ESL client attach/detach grep, `common2.redis.pubsub` grep, retransmiter `:35-37`, Redis listener `:84-86`).
+
+## Summary
+9 audited (8 rows + 1 diagram): 9 holds, 0 reason-imprecise, 0 verdict-wrong, 0 evidence-invalid; 0 grouped rows.
+
+Optional wording fixes for the user (not applied): F3 indicator "pauses music/alarm on ticks" → "when no time is set"; ESL `Client` row "BBB code registers exactly one observer (`ConnectionManager`)" → "(`ESLEventListener`, registered by `ConnectionManager`)"; rejected 32 evidence range `:84-176`.
