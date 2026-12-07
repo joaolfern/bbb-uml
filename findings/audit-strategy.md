@@ -80,3 +80,14 @@ Each result was checked in the main session by opening at least one cited locati
 8 audited (7 rows + 1 diagram): 7 holds, 0 reason-imprecise, 0 verdict-wrong, 1 evidence-invalid; 2 grouped rows
 
 **Recommendation (per the skill):** row F7 is `evidence-invalid`, so audit 3 more rows from the Findings section. Fix for the user (not applied): in the `edl_apply_start_stop_events` row, change the delegation citations `:829`, `:839`, `:847` to `:823`, `:835`, `:842`. Optional: add "N of M shown" to the partial views in `strategy-RecordingService.puml`.
+
+### Follow-up: 3 more Findings rows (2026-12-07)
+The skill asks for 3 more rows from the same section after an `evidence-invalid` result. They were chosen from the 4 Findings rows not sampled above (remaining-row numbers 1, 3, 4, 6), with `python3 -c "import random; random.seed('strategy-extra-2026-12-07'); print(sorted(random.sample([1,3,4,6], 3)))"` → `[1, 3, 4]`. 3 fresh Opus subagents (actual model claude-opus-5-5) received the same instructions and also had to check that each cited line shows exactly what it claims. Dispatch: `03_2026-12-07_06-40-46_dispatch-audit-strategy-extra-*`.
+
+| Row | Class | Section | Result | Explanation | Evidence |
+|---|---|---|---|---|---|
+| Remaining 1 | `BaseAudioBridge` (Context `AudioManager`) | Findings | holds | `probable` fits: three subclasses override both operations; the Context delegates through `get bridge()`; bridges are chosen once by `loadBridges`; the Context tests `bridgeName === 'livekit'`. Minor: cited `:731` is the `transferCall` delegation, not `exitAudio`. | `bigbluebutton-html5/imports/ui/services/audio-manager/index.js:624`, `:720`, `:731`, `:1227-1229` |
+| Remaining 3 | `ObservableStorage` (Strategy DOM `Storage`) | Findings | holds | Context field `storage: Storage` with delegation and a configuration choice; `probable` is justified because 2 of the 3 strategies and the `Storage` type come from the browser and cannot be cited. Minor: a client in the storage hooks module is not cited. | `bigbluebutton-html5/imports/ui/services/storage/observable.ts:13`, `:48-87`; `bigbluebutton-html5/imports/ui/services/storage/index.ts:10` |
+| Remaining 4 | `sortVideoStreams` | Findings | holds | Function-typed comparator family registered by name, chosen per call from configuration and delegated through `Array.sort`; no Context field, so `probable`. Minor: one more call in the video-provider hooks module is not cited. | `bigbluebutton-html5/imports/ui/components/video-provider/stream-sorting.ts:9-12`, `:175-206` |
+
+Follow-up summary: 3 audited: 3 holds, 0 reason-imprecise, 0 verdict-wrong, 0 evidence-invalid. The `evidence-invalid` result of the EDL Procs row is isolated, so no further rows are recommended.
