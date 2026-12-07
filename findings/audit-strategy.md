@@ -41,3 +41,42 @@ No row is `verdict-wrong` or `evidence-invalid`, so no extra audit is recommende
 - F3: name the concrete-typed holders as the matching `probable` trigger ("the Context names a concrete strategy"), with the missing interface-typed field as the reason it is not `confirmed`; optionally note that `isRedirectValid` has no caller.
 - F1: say "15 abstract operations" (plus one `default` method), and optionally note that the Db alternative is not usable as-is because of its stubs.
 - F1 diagram: consider marking the compartments as partial, and remove the explanatory header comment (lines 8-11).
+
+
+---
+
+# Audit — Strategy, full-search rows (2026-12-07)
+
+Independent audit with the [audit-findings](../.claude/skills/audit-findings/SKILL.md) skill, judged against [detect-strategy](../.claude/skills/detect-strategy/SKILL.md). Run by session `db11cea9-0db8-400e-9749-238ba62709b9` (main session claude-opus-5-5, account 1), which did not produce these rows. Fresh subagents (`general-purpose`, model `opus` requested; actual model claude-opus-5-5 for all), each given only a file holding its row verbatim, the skill path and read access to `bbb-source/` (the row file content is inlined in each dispatch record). Dispatch prompts: [prompts/2026-12-06_15-57_cor-final-week-handoff/agents/](../prompts/2026-12-06_15-57_cor-final-week-handoff/agents/) (`03_2026-12-07_06-3*_dispatch-audit-strategy-*`). Grouped rows: the auditor checked the first class named.
+
+## Date
+2026-12-07 (sampling seed dated 2026-12-06, the day the audits were planned).
+
+## Sampling
+- Always included: Findings row 1 `RecordingService` (`Presented: yes`, the only `confirmed`) with its diagram.
+- Remaining Findings rows: 7, numbered 1–7 in table order: `python3 -c "import random; random.seed('strategy-2026-12-06'); print(sorted(random.sample(range(1, 7+1), 3)))"` → `[2, 5, 7]`.
+- Rejected Candidates: 89 rows: `python3 -c "import random; random.seed('strategy-2026-12-06'); print(sorted(random.sample(range(1, 89+1), 3)))"` → `[21, 25, 78]`.
+- Grouped: rejected rows 21 and 25.
+
+## Citation check
+`python3 scripts/check_citations.py findings/strategy.md diagrams/design-patterns/strategy-RecordingService.puml` → `0 problem(s)`.
+
+## Results
+
+| Row | Class | Section | Result | Explanation | Evidence |
+|---|---|---|---|---|---|
+| A1 | `RecordingService` | Findings (presented) | holds | Interface with 15 operations, two implementations (10 of 15 stubs in the Db one, exact), Context field with 17 delegating lines naming no concrete class, Spring choice at startup, Db implementation not wired. | `bbb-common-web/src/main/java/org/bigbluebutton/api/MeetingService.java:91`, `:833`; `bigbluebutton-web/grails-app/conf/spring/resources.xml:163` |
+| A1 diagram | `strategy-RecordingService.puml` | Diagram | holds | Every element and arrow supported (association by field, two realizations, return types). Style nit: partial views of the interface and `MeetingService` operations lack "N of M shown". | `bbb-common-web/src/main/java/org/bigbluebutton/api/RecordingService.java:32`; `bbb-common-web/src/main/java/org/bigbluebutton/api/service/impl/RecordingServiceDbImpl.java:21` |
+| F2 | `RedirectValidator` | Findings | holds | `probable` fits: two strategies override the hook, delegation by parameter in `RedirectFollowerService`, fields typed by concrete classes, Spring chooses. | `bbb-common-web/src/main/java/org/bigbluebutton/api/service/RedirectFollowerService.java:23`, `:36`; `bbb-common-web/src/main/java/org/bigbluebutton/api/service/impl/BaseUrlRedirectValidator.java:59` |
+| F5 | `screenShareBridge` | Findings | holds | `probable` fits: duck-typed family of two bridges, delegation without naming a bridge, `setBridge` switch; the Context checks `bridgeName === 'livekit'`. | `bigbluebutton-html5/imports/ui/components/screenshare/service.js:16`, `:18-35`, `:266`, `:336` |
+| F7 | `edl_apply_start_stop_events` (EDL Procs) | Findings | evidence-invalid | Classification holds, but 3 of 4 delegation citations point to a comment, an `end` and a comment (`:829`, `:839`, `:847`); the `.call`s are at `:823`, `:835`, `:842` (`:790` is right). | `record-and-playback/core/lib/recordandplayback/generators/events.rb:790`, `:823`, `:829`, `:835`, `:839`, `:842`, `:847` |
+| Rejected 21 (grouped) | `Request` family / `ValidationService` | Rejected Candidates | holds | No Context field of type `Request`; products live in locals during one call; the `switch` names every concrete class. | `bbb-common-web/src/main/java/org/bigbluebutton/api/service/ValidationService.java:61-66`, `:86-93`, `:124-138` |
+| Rejected 25 (grouped) | `Checksum` | Rejected Candidates | holds | Abstract data class with only accessors and a single subclass. Note: `RequestWithChecksum` holds a `Checksum` field but never delegates to it. | `bbb-common-web/src/main/java/org/bigbluebutton/api/model/shared/Checksum.java:7`; `bbb-common-web/src/main/java/org/bigbluebutton/api/model/shared/GetChecksum.java:8` |
+| Rejected 78 | `documentApi.export` format switch | Rejected Candidates | holds | `switch (format)` in the Context calling exporters by name; no strategy-typed field. Minor: the `txt` case converts inline. | `bbb-shared-notes-server/src/express/rest-api.ts:12-15`, `:110-111` |
+
+Each result was checked in the main session by opening at least one cited location.
+
+## Summary
+8 audited (7 rows + 1 diagram): 7 holds, 0 reason-imprecise, 0 verdict-wrong, 1 evidence-invalid; 2 grouped rows
+
+**Recommendation (per the skill):** row F7 is `evidence-invalid`, so audit 3 more rows from the Findings section. Fix for the user (not applied): in the `edl_apply_start_stop_events` row, change the delegation citations `:829`, `:839`, `:847` to `:823`, `:835`, `:842`. Optional: add "N of M shown" to the partial views in `strategy-RecordingService.puml`.

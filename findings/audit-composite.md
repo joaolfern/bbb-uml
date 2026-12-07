@@ -33,3 +33,37 @@ No diagram row: composite.md has no presented example and no diagram.
 Optional wording fixes for the user (not applied; the findings file was not edited):
 - Row 4: "Same reason as the bbb-common-web class" instead of "Same as the bbb-common-web class".
 - Row 6: add `bigbluebutton-html5/imports/ui/components/whiteboard/component.jsx:2512-2519` (no `shapeUtils` passed) to the evidence.
+
+
+---
+
+# Audit — Composite, full-search rows (2026-12-07)
+
+Independent audit with the [audit-findings](../.claude/skills/audit-findings/SKILL.md) skill, judged against [detect-composite](../.claude/skills/detect-composite/SKILL.md). Run by session `db11cea9-0db8-400e-9749-238ba62709b9` (main session claude-opus-5-5, account 1), which did not produce these rows. Fresh subagents (`general-purpose`, model `opus` requested; actual model claude-opus-5-5 for all), each given only a file holding its row verbatim, the skill path and read access to `bbb-source/` (the row file content is inlined in each dispatch record). Dispatch prompts: [prompts/2026-12-06_15-57_cor-final-week-handoff/agents/](../prompts/2026-12-06_15-57_cor-final-week-handoff/agents/) (`03_2026-12-07_06-3*_dispatch-audit-composite-*`). Grouped rows: the auditor checked the first class named.
+
+## Date
+2026-12-07 (sampling seed dated 2026-12-06, the day the audits were planned).
+
+## Sampling
+- Always included: no Findings rows exist; the presented example is the rejected `Frame` (Rejected Candidates row 1), included with its diagram.
+- Remaining Findings rows: none.
+- Rejected Candidates: 57 rows: `python3 -c "import random; random.seed('composite-2026-12-06'); print(sorted(random.sample(range(1, 57+1), 3)))"` → `[25, 35, 43]`.
+- Grouped: rejected rows 25 and 35.
+
+## Citation check
+`python3 scripts/check_citations.py findings/composite.md diagrams/design-patterns/composite-rejected-Frame.puml` → `0 problem(s)`.
+
+## Results
+
+| Row | Class | Section | Result | Explanation | Evidence |
+|---|---|---|---|---|---|
+| P1 | `Frame` | Rejected Candidates (presented rejected example) | holds | Children are raw annotation JSON, not `Shape`s; forwarding is a type `switch` in `overlayAnnotation`; `Frame.draw` does own work. Minor: label and clip-path lines are named but not cited. | `bbb-export-annotations/shapes/Frame.js:21`, `:83-85`; `bbb-export-annotations/workers/process.js:194`, `:265` |
+| P1 diagram | `composite-rejected-Frame.puml` | Diagram | holds | Every element and arrow supported, including `children : Object[*]`, the «create» by the `frame` case and the back-dependency on `overlayAnnotation`. | `bbb-export-annotations/shapes/Frame.js:4`, `:12`; `bbb-export-annotations/workers/process.js:165` |
+| Rejected 25 (grouped) | `throwErrorIfNotPresenterNorModerator` and permission checks | Rejected Candidates | holds | Standalone functions with no shared type; the combined check evaluates both conditions inline; no collection of checks. | `bbb-graphql-actions/src/imports/validation.ts:3`, `:9`, `:15-16` |
+| Rejected 35 (grouped) | `RedirectValidator` family | Rejected Candidates | holds | Only `List<String>` collections; the base class does the validation itself; subclasses only override a hook. | `bbb-common-web/src/main/java/org/bigbluebutton/api/service/impl/BaseUrlRedirectValidator.java:21`, `:25-27`, `:32` |
+| Rejected 43 | `PresentationPodManager` → `PresentationPod` | Rejected Candidates | holds | Plain case classes without a shared supertype; the manager holds pods, pods hold pages: no nesting of one type. | `akka-bbb-apps/src/main/scala/org/bigbluebutton/core/models/PresentationPods.scala:86`, `:203`, `:260-262` |
+
+Each result was checked in the main session by opening at least one cited location.
+
+## Summary
+5 audited (4 rows + 1 diagram): 5 holds, 0 reason-imprecise, 0 verdict-wrong, 0 evidence-invalid; 2 grouped rows
