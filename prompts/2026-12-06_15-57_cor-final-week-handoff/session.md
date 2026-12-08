@@ -1,0 +1,84 @@
+# cor-final-week-handoff
+
+- session: db11cea9-0db8-400e-9749-238ba62709b9
+- started: 2026-12-06_15-57-23
+
+## Models
+
+- main session: claude-opus-5-5
+- agent a0138310be35b610b (general-purpose, "Strategy audit A1 RecordingService"): opus
+- agent a060db7fe77a7dc9c (general-purpose, "State audit R52 EDL record flag"): opus
+- agent a08c591ca14e1eb37 (general-purpose, "Singleton audit A13"): opus
+- agent a09d34fa70d8d5308 (general-purpose, "CoR search RF7 record-playback"): opus
+- agent a0b7064aa4c3a5f2d (general-purpose, "FM audit F3 createGeoObject"): opus
+- agent a10e80795519fe732 (general-purpose, "Singleton audit A9"): opus
+- agent a1467f8efcb601b38 (general-purpose, "CoR search RF4 html5"): opus
+- agent a14cfec432baac3a6 (general-purpose, "Strategy audit R21 Request family"): opus
+- agent a15e67aed97302401 (general-purpose, "CoR search RF5 graphql"): opus
+- agent a1773020ce62cbedd (general-purpose, "Singleton audit R46 ObservableStorage"): opus
+- agent a1af763fcf6bc7c98 (general-purpose, "Composite audit R43 PresentationPod"): opus
+- agent a1bbccc048c33bef1 (general-purpose, "Singleton audit F14 liveKitRoom"): opus
+- agent a1bf5f3b1bf13edcc (general-purpose, "Composite audit diagram"): opus
+- agent a259ae85bea91ed37 (general-purpose, "Composite audit R25 permission checks"): opus
+- agent a276795974ef80463 (general-purpose, "State audit R32 WebRtcPeer.mode"): opus
+- agent a29dbc8934f20e078 (general-purpose, "CoR search RF6 node services"): opus
+- agent a2a21b4e79882a012 (general-purpose, "Observer audit F4 useBreakoutExitObserver"): opus
+- agent a312a161b53bf76d7 (general-purpose, "Singleton audit A4"): opus
+- agent a35e12b61806a705f (general-purpose, "Adapter search AF4 html5"): opus
+- agent a36e3ba23a1d42fd6 (general-purpose, "Strategy extra audit X4 sortVideoStreams"): opus
+- agent a39831a0c953b669e (general-purpose, "Singleton audit F10 rap logger"): opus
+- agent a3b73231e3c291b13 (general-purpose, "Strategy audit diagram"): opus
+- agent a3e192ca956976745 (general-purpose, "Strategy audit F5 screenShareBridge"): opus
+- agent a3ec19bfbf5883fe9 (general-purpose, "Singleton audit A2"): opus
+- agent a3fa3549eec149900 (general-purpose, "Singleton audit R42 redis_publisher"): opus
+- agent a4094dd00198b7ef3 (general-purpose, "Observer audit F3 TimerSingleton"): opus
+- agent a426849a6414d9073 (general-purpose, "Strategy audit F2 RedirectValidator"): opus
+- agent a4388e50262aa0530 (general-purpose, "Adapter search AF2 web API"): opus
+- agent a485041e007164ddc (general-purpose, "State audit P2 AudioManager.bridge"): opus
+- agent a4c6d6664a510a522 (general-purpose, "Observer audit F1 ObservableStorage"): opus
+- agent a4e700ac0dab08b89 (general-purpose, "Singleton audit A12"): opus
+- agent a4f7c6a4689e83167 (general-purpose, "Singleton audit A8"): opus
+- agent a50f808742b7a828c (general-purpose, "State audit diagram"): opus
+- agent a52f234734ef9982f (general-purpose, "Composite audit P1 Frame"): opus
+- agent a53b3e756623a37e3 (general-purpose, "FM audit R8 checkbox Base"): opus
+- agent a584474e4e09f0152 (general-purpose, "Observer audit diagram"): opus
+- agent a5a273e9229d3f734 (general-purpose, "Observer audit R30 retransmiter"): opus
+- agent a5b9748b0439c89b1 (general-purpose, "FM audit R60 DefaultManagerConnection"): opus
+- agent a645322157dc5f516 (general-purpose, "Singleton audit A15"): opus
+- agent a6980993b6485c787 (general-purpose, "CoR search RF3 fsesl"): opus
+- agent a70c6f687abf82a6b (general-purpose, "Observer audit R1 common-message MD"): opus
+- agent a72cf8938df98f046 (general-purpose, "CoR search RF2 web API"): opus
+- agent a73f00222e39a0bf7 (general-purpose, "Adapter search AF3 fsesl"): opus
+- agent a7817c07106268878 (general-purpose, "FM audit diagram"): opus
+- agent a79566cbee80f5960 (general-purpose, "Strategy audit R78 documentApi"): opus
+- agent a7de35e02e8aae2d6 (general-purpose, "Singleton audit diagram"): opus
+- agent a88eb331cd7f2dc5f (general-purpose, "Strategy extra audit X1 BaseAudioBridge"): opus
+- agent a89c18148bd3b615c (general-purpose, "State audit F1 tldraw"): opus
+- agent a952d91684148d6f0 (general-purpose, "Singleton audit A1 DataStore"): opus
+- agent a9936981a633168e9 (general-purpose, "Composite audit R35 RedirectValidator"): opus
+- agent a9a6715bc8969c408 (general-purpose, "State audit R42 export phases"): opus
+- agent a9ea128e0b807ed34 (general-purpose, "Observer audit F5 ESL Client"): opus
+- agent a9ece3cfe26ab4697 (general-purpose, "CoR search RF1 akka-apps"): opus
+- agent aa07d0fe56e1b5997 (general-purpose, "Observer audit F2 MessageDistributor"): opus
+- agent aa3b366a999cb7538 (general-purpose, "FM audit F5 createStreamForTarget"): opus
+- agent aa74316642f4628a4 (general-purpose, "Strategy audit F7 EDL Procs"): opus
+- agent aabf7bd224d085ae3 (general-purpose, "Singleton audit A7"): opus
+- agent aacce01cb266330d8 (general-purpose, "FM audit F2 OutboundPipelineFactory"): opus
+- agent aae058f256063252b (general-purpose, "Singleton audit A10"): opus
+- agent abcfbb61bcdb76d1a (general-purpose, "Singleton audit A3"): opus
+- agent abe9a5dcc4ad43d29 (general-purpose, "Singleton audit F13 ModalController"): opus
+- agent ac1d15e391bf48664 (general-purpose, "Singleton audit A11"): opus
+- agent ac389dba8c17e6420 (general-purpose, "Singleton audit A5"): opus
+- agent ac65767068e724c28 (general-purpose, "Observer audit R32 StartRedisListener"): opus
+- agent ad20ca4959e794f65 (general-purpose, "FM audit F1 ValidationService"): opus
+- agent ad84d7ece3f4da9b2 (general-purpose, "Adapter search AF7 record-playback"): opus
+- agent adec015e0bf6b4e2b (general-purpose, "Strategy audit R25 Checksum"): opus
+- agent ae40c34343ba77abd (general-purpose, "Singleton audit A6"): opus
+- agent ae482aa8cc1bfeb78 (general-purpose, "Adapter search AF6 node services"): opus
+- agent ae8d69445efc2294c (general-purpose, "FM audit R44 PubSubHandler"): opus
+- agent af31619584fb62dac (general-purpose, "Singleton audit R38 WorkerStarter"): opus
+- agent af777f6412ca6be7c (general-purpose, "Strategy extra audit X3 ObservableStorage"): opus
+- agent af7fd94a13381b69e (general-purpose, "Adapter search AF1 akka-apps"): opus
+- agent af8100c30c54187a0 (general-purpose, "Adapter search AF5 graphql"): opus
+- agent aff4bb45d218b1231 (general-purpose, "Singleton audit A14"): opus
+- agent aff8a9ea727dc4a31 (general-purpose, "FM audit F4 loadBridges"): opus
