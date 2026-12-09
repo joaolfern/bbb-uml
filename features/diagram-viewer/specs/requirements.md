@@ -1,6 +1,6 @@
 # Diagram Viewer — Requirements
 
-Status: draft, 2026-12-08; revised the same day (user decisions: stack React + Tailwind + Radix, C-10; Q-1 answered). Companion: [design.md](design.md).
+Status: draft, 2026-12-08; revised the same day (user decisions: stack React + Tailwind + Radix, C-10; Q-1 answered); revised again 2026-12-08 (user decisions: code stays in `viewer/`, publish on Cloudflare Pages, deterministic build accepted on condition the result resembles the reference skill — R-18, R-19). Companion: [design.md](design.md).
 Origin: final-week plan, section "Diagram viewer" ([plans/2026-12-05-final-week.md](../../../plans/2026-12-05-final-week.md)), and the decisions taken in session `2026-12-05_10-51_final-week-plan` (inputs 03, 05, 06).
 
 ## 1. Purpose
@@ -18,6 +18,8 @@ In scope:
 - Pan and zoom of diagrams.
 - A build step and a manifest (`diagrams/viewer.json`) that defines which diagram sits on which level and what each clickable element leads to.
 - A project skill `build-diagram-viewer` that keeps the manifest in step with `diagrams/` and runs the build.
+- Publishing the built viewer on Cloudflare Pages (R-18).
+- A look and layout similar to the reference viewer of konraddzbik/architecture-diagram-skill (R-19).
 
 Out of scope:
 - Converting PlantUML to Mermaid or any other notation (decided 2026-12-05: loses `style.iuml`/`strictuml`, creates a second source that can drift from the audited `.puml`).
@@ -57,8 +59,8 @@ Out of scope:
 |---|---|
 | C-1 | The `.puml` files are not modified for the viewer. `lint_puml.py` and `check_citations.py` keep working unchanged. |
 | C-2 | Diagrams are shown from the SVGs PlantUML rendered, without changing their notation, colours or text. Overlays (highlight, badge) are drawn on top and never alter the SVG content. |
-| C-3 | The built viewer works offline from `file://` and from any static host: no network request at runtime, no CDN, no web fonts. |
-| C-4 | The viewer has its own Node toolchain under `viewer/` (npm, lockfile committed, `npm ci` reproducible). Dependencies are limited to the C-10 stack, its build tooling and the Markdown renderer named in the design; adding another runtime dependency needs a design change. No build-time AI. The rest of the repository keeps its Python + Java tooling. |
+| C-3 | The built viewer works offline from `file://` and from any static host: no network request at runtime, no CDN, no remotely loaded fonts (fonts are bundled into the file, R-19.2). |
+| C-4 | The viewer has its own Node toolchain under `viewer/` (npm, lockfile committed, `npm ci` reproducible). Dependencies are limited to the C-10 stack, its build tooling, the Markdown renderer and the two bundled fonts named in the design; adding another runtime dependency needs a design change. No build-time AI. The rest of the repository keeps its Python + Java tooling. |
 | C-5 | Nothing is written inside `bbb-source/`. The viewer reads `bbb-source/` only optionally (C-6). |
 | C-6 | The build must succeed when `bbb-source/` is absent (it is git-ignored and missing in fresh worktrees). |
 | C-7 | Text from `findings/` and `findings/snippets/` is shown verbatim; the viewer never rewrites, summarizes or re-scores a finding, and never states a SonarGraph result that is not written in the repository. |
@@ -163,7 +165,7 @@ Acceptance criteria use EARS (WHEN / WHILE / IF … THE viewer SHALL …).
 2. The output SHALL be one self-contained HTML file (JS, CSS, SVGs and data inline; no external chunks or assets) under 3 MB, so it opens from `file://` (C-3).
 3. Two builds from the same commit SHALL produce byte-identical output, apart from the build timestamp.
 4. THE viewer SHALL show the build time and the short git commit in its footer.
-5. IF any `.svg` is missing or older than its `.puml` after rendering, THEN THE build SHALL fail.
+5. IF any `.svg` is missing or out of date with its `.puml` after rendering, THEN THE build SHALL fail. Freshness SHALL NOT rely on file modification times alone, because a fresh clone (including Cloudflare's) resets them (design §8.1).
 
 ### R-15 Skill — S
 1. A project skill `.claude/skills/build-diagram-viewer/SKILL.md`, created with `anthropic-skills:skill-creator`, SHALL describe how to add a new diagram to the manifest (level, module, pattern, status, hotspots), run `make viewer`, and read build errors.
@@ -173,6 +175,24 @@ Acceptance criteria use EARS (WHEN / WHILE / IF … THE viewer SHALL …).
 1. Hotspots and controls SHALL be focusable, with a visible focus ring and an accessible name (`aria-label`: element label + target).
 2. View changes SHALL be announced through an `aria-live` region.
 3. WHEN `prefers-reduced-motion` is set, THE viewer SHALL not animate transitions.
+
+### R-18 Publishing on Cloudflare Pages — M (after the MVP checkpoint)
+*As the presenter, I want the viewer at a public URL, so that the class and the professor can open it without the repository.*
+1. THE built `viewer/dist/index.html` SHALL be served by Cloudflare Pages at a stable `*.pages.dev` URL (user decision, 2026-12-08).
+2. Cloudflare SHALL serve the committed build output; it SHALL NOT need Java, PlantUML or `bbb-source/` (design §14).
+3. WHEN a commit that changes `viewer/dist/` is pushed to the production branch, THE site SHALL update without a manual step.
+4. Deep links (R-9) SHALL work on the published URL without server-side rewrite rules (hash routing).
+5. THE footer's build commit (R-14.4) SHALL let a viewer of the site tell which commit it shows.
+6. THE published page SHALL contain only what the viewer already shows (diagrams, findings, snippets); nothing from `prompts/`, `sonargraph/` screenshots or `bbb-source/` is uploaded.
+
+### R-19 Similarity to the reference viewer — M (tokens, type, layout) / S (details)
+*As the user, I want the viewer to look like the architecture-diagram-skill viewer it was modelled on (decision 2026-12-08: "aim for a result with similarities").*
+Reference: `skills/architecture-diagram/assets/template.html` and `css-tokens.css` of konraddzbik/architecture-diagram-skill (MIT), read 2026-12-08; similarities listed in design §9.
+1. THE viewer SHALL use the reference's **light** palette (`body.light` values) as its colour tokens, and its radii and shadow tiers.
+2. THE viewer SHALL use the reference's typefaces, Space Grotesk (text) and JetBrains Mono (labels, code, captions), bundled into the file (C-3).
+3. THE page SHALL follow the reference's composition: header with mono "eyebrow" pill, large title with gradient accent and a muted subtitle; the layer ladder's rungs (R-2) styled like the reference's flow tabs (mono label + number badge carrying the level code), stacked vertically; a rounded canvas card with the faint 48 px grid; a sticky side panel with dashed section dividers, mono uppercase captions and chips; a keyboard-hint line with `kbd` keys.
+4. Similarity SHALL NOT override the UML diagrams (C-2: no recolouring, no restyling of the SVG) or the requirements above (e.g. the layer ladder R-2 stays; the reference's flow/step player is not reproduced).
+5. Code or CSS copied from the reference SHALL keep its MIT notice (N-4); tokens may be re-expressed as Tailwind `@theme` values with a comment naming the source.
 
 ### R-17 Dark mode — C
 Only if time allows. Diagrams then sit on a white "paper" card; their SVG is never recoloured (C-2).
@@ -196,11 +216,15 @@ Only if time allows. Diagrams then sit on a white "paper" card; their SVG is nev
 - [ ] Opening `viewer/dist/index.html` from disk with the network disabled shows no errors in the console.
 - [ ] Every L3 diagram's SVG is byte-identical to `diagrams/rendered/<id>.svg` apart from added attributes (C-2).
 - [ ] Projected at 1280×720, the ladder and breadcrumb are readable from the back of the room (manual check).
+- [ ] Side by side with the reference template in light mode, palette, typefaces, header, tabs, canvas card and side panel are recognisably the same family (manual check, R-19).
+- [ ] The Cloudflare Pages URL serves the latest `viewer/dist/index.html`; a deep link such as `#/L3/strategy-RecordingService` opens directly (R-18).
 
 ## 9. Open questions
 
 | # | Question | Default if not answered |
 |---|---|---|
 | Q-1 | Should L0 components that map to several modules (bbb-web, akka-apps) open L1 or a chooser? | **Decided 2026-12-08 (user): the default** — open L1 with those modules' packages highlighted (design §4.2). |
-| Q-2 | Should the viewer be published (GitHub Pages) or only committed? | Commit `viewer/dist/index.html`; publishing is the user's call. |
+| Q-2 | Should the viewer be published, and where? | **Decided 2026-12-08 (user): Cloudflare Pages** (R-18). Was: commit only; publishing is the user's call. |
 | Q-3 | Where should finding rows whose module cannot be determined go on L2? | An "Unassigned" card, listed last, plus a build warning. |
+| Q-4 | Where does the app code live? | **Decided 2026-12-08 (user): `viewer/`** (design §2). |
+| Q-5 | May the HTML be produced by a deterministic build instead of the skill writing it? | **Decided 2026-12-08 (user): yes, provided the result resembles the reference viewer** (R-19). |

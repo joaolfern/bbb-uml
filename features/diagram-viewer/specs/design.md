@@ -1,6 +1,6 @@
 # Diagram Viewer — Design
 
-Status: draft, 2026-12-08; revised the same day for the user-mandated stack (React + Tailwind + Radix, requirement C-10) and the Q-1 answer. Implements [requirements.md](requirements.md) (IDs `R-n`, `C-n`, `N-n` refer to it).
+Status: draft, 2026-12-08; revised the same day for the user-mandated stack (React + Tailwind + Radix, requirement C-10) and the Q-1 answer; revised again 2026-12-08 for the user decisions on hosting (Cloudflare Pages, §14), visual similarity to the reference viewer (§9) and code location (`viewer/`, Q-4). Implements [requirements.md](requirements.md) (IDs `R-n`, `C-n`, `N-n` refer to it).
 
 ## 1. Overview
 
@@ -42,6 +42,7 @@ Why this shape:
 | `.claude/skills/build-diagram-viewer/SKILL.md` | new (skill-creator) | R-15 |
 | `Makefile` | changed | `viewer` target (§8.5) |
 | `.gitignore` | changed | `viewer/node_modules/`, `viewer/src/generated/` |
+| Cloudflare Pages project | external, configured by the user | Serves `viewer/dist/` (§14) |
 
 `viewer/dist/index.html` is committed so the viewer opens without Node (e.g. on the presentation laptop).
 
@@ -58,6 +59,8 @@ Facts checked on 2026-12-08 against the files in this repository and the npm reg
 | F-5 | 19 diagrams: 2 architecture views, 17 pattern diagrams; 10 snippets; rendered SVGs total ~390 KB | `diagrams/`, `findings/snippets/` | Fits inline in one file with the React bundle (R-14.2, N-1) |
 | F-6 | Finding tables have the header `\| Pattern \| Central class \| Participants \| Evidence \| Confidence \| Presented \| Diagram \|`; central class is usually followed by its module in parentheses, e.g. `` `ResponseBuilder` (bbb-common-web) `` | `findings/facade.md` `## Findings` | Module assignment of rows (§8.3) |
 | F-7 | Node 24.20 and npm 11.19 are installed; current versions: react 19.3, tailwindcss 4.3 (+ `@tailwindcss/vite`), radix-ui 1.8 (unified package), vite 8.4, `@vitejs/plugin-react` 6.3, vite-plugin-singlefile 2.3, react-markdown 10.1, remark-gfm 4.0, typescript 7.0, tsx 4.23, vitest 5.1 | `node --version`, `npm view <pkg> version` | Pinned majors in §7.1 |
+| F-9 | The reference viewer (konraddzbik/architecture-diagram-skill, MIT) defines its look in CSS custom properties: dark default, a full `body.light` palette, `--radius` 14 px / `--radius-sm` 8 px, two shadow tiers, Space Grotesk + JetBrains Mono, a 48 px background grid, flow tabs with a `.num` badge, an 18 px-radius canvas card, a sticky 400 px side panel with dashed dividers, mono chips and `kbd` hints | `assets/template.html` lines 95–330, 535–700, 729–781 and `assets/css-tokens.css`, fetched 2026-12-08 | Similarity spec in §9 (R-19) |
+| F-10 | `@fontsource/space-grotesk` 5.3 and `@fontsource/jetbrains-mono` 5.3 (OFL-1.1) and `wrangler` 4.172 exist on npm | `npm view`, 2026-12-08 | Bundled fonts (§9.2); optional direct-upload deploy (§14.3) |
 | F-8 | L1 covers only Core-JVM source roots; patterns also live in html5, record-and-playback, export-annotations | `view-module-layers.puml`, design-pattern evidence headers | L1 is skipped for non-JVM modules (§4.1) |
 
 ## 4. Navigation model
@@ -214,32 +217,37 @@ Optional suffix `&z=<scale>,<x>,<y>` restores zoom/pan (S). On load the app rebu
 | `radix-ui` 1 (unified package; per-primitive `@radix-ui/react-*` are equivalent) | Accessible primitives (C-10), table in §7.3 |
 | `tailwindcss` 4 + `@tailwindcss/vite` | Styling; tokens in `@theme` (§9) (C-10) |
 | `react-markdown` 10 + `remark-gfm` 4 | Snippets and findings sections, verbatim (R-8.1, C-7); GFM for pipe tables |
+| `@fontsource/space-grotesk` 5, `@fontsource/jetbrains-mono` 5 | Reference typefaces, bundled (R-19.2, C-3) |
 | dev: `vite` 8, `@vitejs/plugin-react` 6, `vite-plugin-singlefile` 2, `typescript` 7, `tsx` 4, `vitest` 5 | Build, data script, tests |
 
 Not used, on purpose: a router library (the hash router is ~40 lines, §7.5), a state library (one `useReducer`), a pan/zoom library (§7.6; the gesture rules of R-5.4 are easier to own), icon packs (`@radix-ui/react-icons` is acceptable if needed, since it is part of Radix), any CSS-in-JS. Adding others needs a design change (C-4).
 
 ### 7.2 Layout
 
+Composition follows the reference viewer (R-19.3, §9): header, then a three-column main area (layer ladder, canvas card, sticky side panel), then a hint line. The reference's horizontal flow tabs become the vertical layer ladder (R-2), in the same tab style.
+
 ```
-┌────────────┬───────────────────────────────────────────────────────────────┐
-│ BBB · UML  │ System › Architecture › bbb-common-web › Strategy: Recording… │  <Breadcrumb>
-│            ├───────────────────────────────────────────────────────────────┤
-│ ● L0 System│ L3 Design — Pattern class diagrams          [Evidence ▸] [⤢]  │  <ViewHeader>
-│ │ 1        │ Strategy · RecordingService · PRESENTED · confirmed           │
-│ ● L1 Arch. │┌─────────────────────────────────────────────┐┌─────────────┐ │
-│ │ 1        ││                                             ││ Evidence of │ │
-│ ● L2 Module││           inline PlantUML SVG               ││ clicked     │ │  <EvidencePanel>
-│ │ 14       ││        (pan / zoom, hotspot badges ⤵)        ││ element     │ │  (R-7.3, S)
-│ ◉ L3 Design│└─────────────────────────────────────────────┘└─────────────┘ │
-│ │ 17       │                                                               │
-│ ○ L4 Evid. │                                        [−] 85 % [+] [fit]     │  <ZoomControls>
-├────────────┴───────────────────────────────────────────────────────────────┤
-│ built 2026-12-09 14:02 · commit abc1234 · ? shortcuts                      │  <Footer> (R-14.4)
-└────────────────────────────────────────────────────────────────────────────┘
- ◉ current   ● on path   ○ available   ◌ skipped (dashed)
+  ( ● BIGBLUEBUTTON · REVERSE-ENGINEERED UML )                                  eyebrow pill (mono, uppercase)
+  BBB architecture, layer by layer                                              h1, "layer by layer" in gradient accent
+  From running subsystems down to the code behind each design pattern.          .sub (muted)
+
+  System › Architecture › bbb-common-web › Strategy: RecordingService            <Breadcrumb> (mono, small)
+
+┌──────────────┐ ╭──────────────────────────────────────────────╮ ╭────────────────────╮
+│[L0] System  1│ │ L3 · DESIGN — PATTERN CLASS DIAGRAMS  [−][+] │ │ STRATEGY           │  <EvidencePanel> / info
+│[L1] Archit. 1│ │                                              │ │ RecordingService   │  panel: sticky, 400 px,
+│[L2] Module 15│ │        inline PlantUML SVG on white          │ │ ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄ │  dashed dividers
+│[L3] Design 17│ │        (pan / zoom, hotspot badges ⤵)         │ │ evidence of the    │
+│[L4] Evidence │ │        faint 48 px grid behind the card       │ │ clicked element    │
+└──────────────┘ ╰──────────────────────────────────────────────╯ │ ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄ │
+ ladder rungs =                                                    │ (presented)(confirmed)│ chips
+ flow-tab style                                                    ╰────────────────────╯
+  Navigate: [↑↓] levels · [Backspace] up · [/] find · [F] present · [?] keys    built 2026-12-09 · abc1234
 ```
 
-`<LayerLadder>` is a vertical line with five rungs, top to bottom, so "higher level = more abstract" is literal. A short connector from the current rung to the main pane ties the view to its level. CSS grid: `grid-cols-[14rem_1fr] grid-rows-[auto_1fr_auto]`; in presentation mode the ladder column shrinks to `4rem` (R-12.3).
+- `<LayerLadder>`: five rungs stacked top to bottom (higher = more abstract), each a flow-tab-styled button: mono level code in the `.num` badge (`L0`…`L4`), name, count. Current rung = the reference's pressed tab (accent border, soft gradient, 4 px halo); rungs on the path get the accent border only; skipped rungs are dashed and muted (R-2.2, R-2.5).
+- Main grid: `grid-cols-[13rem_minmax(0,1fr)_400px] gap-6`, max width 1480 px centred, like the reference's `main`. The side panel column is shown on L0, L1 and L3 (info + evidence); on L2 and L4 the content spans both right columns.
+- Presentation mode (R-12): header collapses to the eyebrow + breadcrumb, the ladder to badges only (`4rem`), the side panel to an overlay toggled with `E`.
 
 ### 7.3 Radix primitives used
 
@@ -292,6 +300,7 @@ A hook of ~120 lines, no library: holds `{s, x, y}`, applies `transform: transla
 
 ```
 <App>                         Tooltip.Provider, keyboard shortcuts, presentation mode
+ ├─ <Header/>                 eyebrow pill, h1 with gradient accent, subtitle (R-19.3)
  ├─ <LayerLadder/>            R-2
  ├─ <Breadcrumb/>             R-4
  ├─ <ViewHeader/>             level name + purpose (R-1.2), diagram status (R-7.1)
@@ -337,7 +346,7 @@ Run with `tsx`; Node built-ins only (`node:fs`, `node:path`, `node:child_process
 
 ### 8.1 Steps
 
-1. Verify every `diagrams/**/*.puml` has an up-to-date SVG; fail if one is missing or older than its `.puml` (R-14.5). Rendering itself stays with the existing `make render` / `scripts/render_diagrams.sh`, which `make viewer` runs first.
+1. Verify every `diagrams/**/*.puml` has an up-to-date SVG; fail if one is missing or stale (R-14.5). Staleness: if both files are unmodified in the working tree (`git status --porcelain`), compare their last commit times (`git log -1 --format=%ct -- <file>`), since a fresh clone resets mtimes; otherwise compare mtimes, as `render_puml.py` does. Rendering itself stays with the existing `make render` / `scripts/render_diagrams.sh`, which `make viewer` runs first.
 2. Load and validate the manifest (§5.3).
 3. For each diagram: read the SVG (strip the XML prolog and `<?plantuml …?>` PI, keep everything else byte-for-byte), parse the `.puml` for labels and the evidence map (§7.8).
 4. Parse the findings files (§8.3); read snippets and the "Presented Example" sections as raw Markdown strings (rendered in the browser, §7.10).
@@ -377,32 +386,78 @@ viewer: render
 	cd viewer && ( [ -d node_modules ] || npm ci ) && npm run build
 ```
 
-## 9. Visual design
+## 9. Visual design — similar to the reference viewer
 
-Light theme only (C-8). Diagrams are black-on-white UML, so the chrome stays quiet and lets them dominate. Tokens are declared once in `src/index.css` with Tailwind 4's `@theme`, so they become utilities (`bg-paper`, `text-muted`, `ring-accent`):
+Light theme only (C-8). The look is taken from the reference viewer's light theme (R-19, F-9); the UML diagrams themselves stay black on white and are never restyled (C-2, R-19.4).
+
+### 9.1 Tokens
+
+Declared once in `src/index.css` with Tailwind 4's `@theme`, so they become utilities (`bg-panel`, `text-muted`, `border-border-2`, `rounded-card`). Values are the reference's `body.light` block, re-expressed as Tailwind theme variables (R-19.1, R-19.5):
 
 ```css
 @import "tailwindcss";
+/* Palette, radii, shadows and typefaces adapted from konraddzbik/architecture-diagram-skill
+   (assets/css-tokens.css, body.light), MIT License, Copyright (c) 2026 Konrad Dzbik. */
 @theme {
-  --color-bg: #f6f5f1;          /* page */
-  --color-paper: #ffffff;       /* diagram pane, cards */
-  --color-ink: #1d1d1b;         /* text */
-  --color-muted: #6b6a65;       /* secondary text, skipped rungs */
-  --color-rule: #d9d6cc;        /* borders */
-  --color-accent: #1f5fbf;      /* current rung, links, focus ring, hotspot outline */
-  --color-accent-soft: #1f5fbf1f; /* hotspot hover fill, L1 focus highlight */
-  --color-presented: #2e7d32;   /* PRESENTED tag */
-  --color-rejected: #b3261e;    /* REJECTED tag */
-  --font-sans: system-ui, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --color-bg: #f6f7fa;        --color-bg-2: #ffffff;
+  --color-panel: #ffffff;     --color-panel-2: #f1f3f8;
+  --color-border: #e2e6ee;    --color-border-2: #c8d0dd;
+  --color-text: #0f1419;      --color-muted: #555f70;     --color-dim: #5f6b7e;
+  --color-accent-fg: #00714a; --color-accent-bg: rgb(0 179 119 / .12);
+  --color-mode-a-fg: #1f5fc4; --color-mode-a-bg: rgb(42 111 219 / .12);
+  --color-mode-b-fg: #6d28d9; --color-mode-b-bg: rgb(122 28 217 / .12);
+  --color-user: #00b377;  --color-orch: #2a6fdb;   --color-compute: #d63a5f;
+  --color-embed: #c98a00; --color-vector: #7a4ed1; --color-seed: #d96e2c; --color-ext: #64748b;
+  --color-brand-violet: #7a1cd9; --color-brand-mint: #00b377;
+  --radius-card: 18px; --radius-lg: 14px; --radius-sm: 8px;
+  --shadow-soft: 0 4px 18px rgb(15 20 25 / .06);
+  --shadow-pop: 0 0 0 1px rgb(15 20 25 / .04), 0 8px 24px rgb(15 20 25 / .08);
+  --font-sans: "Space Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 ```
 
-- No web fonts (C-3). Base 16 px, ladder 15 px (R-12.2).
+Meaning in this viewer (the reference's role colours are reused for our own roles):
+
+| Token | Used for |
+|---|---|
+| `accent-fg` / `accent-bg` | current rung, focus ring, links, hotspot outline and hover fill, PRESENTED chip |
+| `brand-mint` | pressed-tab border and halo (current rung), eyebrow dot |
+| `orch` | `finding` chip; L1 focus highlight (at 12 % alpha) |
+| `compute` | `rejected` chip |
+| `mode-a` / `mode-b` | confidence chips: `confirmed` = mode-a, `probable` = mode-b, `hypothesis` = `ext` |
+| `ext` | skipped rungs, external components' (no hotspot) tooltip text |
+
+### 9.2 Typography
+
+- Space Grotesk 400/500/600 for text, JetBrains Mono 400/600 for captions, badges, breadcrumb, code, paths and chips — the reference's pairing (R-19.2).
+- Bundled with `@fontsource/*` (latin subset, woff2) and inlined by the single-file build: no request to Google Fonts (C-3). About 150 KB base64 in total.
+- `font-feature-settings: "ss01","ss02","cv11"` on `body`, as in the reference.
+- Sizes: h1 `clamp(28px, 3.6vw, 44px)` weight 600, tracking −0.02em; subtitle 15 px muted; mono captions 11 px, uppercase, tracking 0.16em; base text 16 px (R-12.2).
+
+### 9.3 Components, mapped to the reference
+
+| Reference element (F-9) | Viewer element | Notes |
+|---|---|---|
+| `body` radial gradients + `body::before` 48 px grid with radial mask | page background | same three soft gradients (blue, violet, mint), grid lines `rgb(0 0 0 / .03)` |
+| `header` · `.eyebrow` pill with glowing `.dot` · `h1 .accent` gradient · `.sub` | `<Header>` | eyebrow "BigBlueButton · reverse-engineered UML"; gradient accent `accent-fg → orch → brand-violet` |
+| `.flowtab` + `.num`, `[aria-pressed=true]` | `<LayerLadder>` rungs | vertical instead of horizontal; `.num` shows `L0`…`L4` |
+| `.canvas` (18 px radius, panel→bg-2 gradient, `shadow-soft`, inner grid) + `.canvas-title` | `<DiagramCanvas>` card + `<ViewHeader>` caption | the PlantUML SVG sits on its own white background inside the card |
+| `aside` sticky panel, `.panel-head` dashed divider, `.panel-step` caption, `.panel-src` evidence lines, `.panel-meta` chips | `<EvidencePanel>` | `.panel-src` is a natural fit for evidence comments (`path:line` links in accent, dotted underline) |
+| `.chip` | status and confidence chips | rounded full, mono 10.5 px |
+| `.player button` | `<ZoomControls>` (Radix `Toolbar`) | same small bordered buttons |
+| `.scenario-note` with `kbd` | hint line under the canvas | lists the main shortcuts (R-11) |
+| `.node` card (`--radius`, `panel-2`, `shadow-pop`, role colour on hover) | `<ModuleCard>` on L2 | module cards borrow the node-card look; the L2 grid is the closest thing we have to the reference's node stage |
+| focus ring `2px solid accent-fg` | all focusable elements, hotspots | R-16.1 |
+
+Not reproduced (no counterpart in R): the flow/step player and animated packets, mode toggle, draggable nodes, the theme toggle (light only, C-8).
+
+### 9.4 Rules
+
 - Radix primitives are unstyled; each gets Tailwind classes, using Radix `data-state` attributes for states (`data-[state=open]:…`, `data-[highlighted]:…`).
-- Focus: `focus-visible:ring-2 ring-accent ring-offset-2` everywhere, including hotspots (SVG `rect` uses `outline` via the same token).
-- Level colour is **not** used to tint diagrams; the level is shown by the ladder and the view header only. Status tags are text + colour.
-- Tailwind's preflight does not touch the inlined SVG's own attributes; the base layer gets `[&_svg]:max-w-none` so preflight's `max-width: 100%` on `svg` does not shrink diagrams.
+- Status chips are text + colour, never colour alone.
+- Tailwind's preflight must not touch the inlined SVG: the base layer gets `[&_svg]:max-w-none [&_svg]:h-auto`.
+- Animations follow the reference's 0.2 s ease and are wrapped in `motion-safe:` (R-16.3).
 
 ## 10. Testing
 
@@ -411,29 +466,33 @@ Light theme only (C-8). Diagrams are black-on-white UML, so the chrome stays qui
 | Manifest validation, reachability eval | `npm run check` (also part of every build) | R-13, R-15.2 |
 | Hotspot resolution for every manifest hotspot | build (text matching) + browser smoke test | R-3.6 |
 | SVG untouched | build asserts the inlined SVG equals the file minus prolog/PI | C-2 |
+| SVG freshness on a fresh clone | clone into a temp dir, run `npm run check`; must pass without re-rendering | R-14.5 |
 | Types | `tsc --noEmit` in `build` and `check` | N-3 |
 | Parsers (findings tables, evidence comments, abbreviations) | Vitest on the real files in `findings/` and `diagrams/` (S) | R-6.3, R-7.3 |
-| Single file | after `vite build`, assert `dist/` contains only `index.html` and it has no `src=`/`href=` to relative or remote assets | R-14.2, C-3 |
+| Single file | after `vite build`, assert `dist/` contains only `index.html` and it has no `src=`/`href=` to relative or remote assets, and no `fonts.googleapis` | R-14.2, C-3 |
 | Offline | open `viewer/dist/index.html` with network disabled; console clean (Claude in Chrome: `read_console_messages`) | C-3 |
 | Demo paths | the two paths of requirements §8, mouse and keyboard; recorded as a GIF | R-2–R-5 |
+| Similarity | screenshot of the viewer next to the reference template in light mode (open `template.html`, press `T`); compare palette, type, header, tabs, canvas, panel | R-19 |
+| Published site | open the `*.pages.dev` URL and a deep link; footer commit equals the pushed commit | R-18 |
 | Projector legibility | manual, 1280×720 window | R-12 |
 
 ## 11. Implementation plan
 
-Order chosen so that a usable viewer exists after step 5 even if the session ends early (C-9).
+Order chosen so that a usable viewer exists after step 5 even if the session ends early (C-9). The reference look (R-19) is built in from step 1, not added at the end, because it shapes every component.
 
 | # | Step | Req. | Est. |
 |---|---|---|---|
-| 1 | Scaffold `viewer/` (Vite React-TS, Tailwind 4, `radix-ui`, single-file plugin), `types.ts`, `.gitignore`, `make viewer`; build an empty page that opens from `file://` | R-14, C-3 | 30 min |
-| 2 | `diagrams/viewer.json` from §4 tables; `build-data.ts`: manifest validation, SVG loading, labels, reachability eval, `data.json` | R-13, R-14 | 1 h |
-| 3 | App shell: `useHashRoute`, `canonicalPath`, `<LayerLadder>`, `<Breadcrumb>`, `<ViewHeader>`, `<DiagramView>` with fit | R-1, R-2, R-4, R-9 | 1.5 h |
+| 1 | Scaffold `viewer/` (Vite React-TS, Tailwind 4 with the §9.1 tokens, bundled fonts, `radix-ui`, single-file plugin), `types.ts`, `.gitignore`, `make viewer`; an empty page with the reference header and background opens from `file://` | R-14, R-19, C-3 | 45 min |
+| 2 | `diagrams/viewer.json` from §4 tables; `build-data.ts`: freshness, manifest validation, SVG loading, labels, reachability eval, `data.json` | R-13, R-14 | 1 h |
+| 3 | App shell: `useHashRoute`, `canonicalPath`, `<Header>`, `<LayerLadder>` (flow-tab style), `<Breadcrumb>`, `<ViewHeader>`, `<DiagramView>` in the canvas card with fit | R-1, R-2, R-4, R-9, R-19.3 | 1.5 h |
 | 4 | `usePanZoom`, overlay layer and `<Hotspot>` (both resolution paths), L1 focus | R-3, R-5 | 1.5 h |
-| 5 | `<ModuleIndex>`/`<ModuleCard>` (diagrams only), `<PatternIndex>`, `<EvidencePage>` with row + snippet | R-6.1–2, R-7, R-8.1–2 | 1.5 h |
+| 5 | `<ModuleIndex>`/`<ModuleCard>` (node-card look, diagrams only), `<PatternIndex>`, `<EvidencePage>` with row + snippet | R-6.1–2, R-7, R-8.1–2 | 1.5 h |
 | — | **MVP cut: demo paths pass** | §8 checklist | |
-| 6 | Card counts and rows without diagram; Presented Example collapsible; GitHub links | R-6.3–4, R-8.3, R-8.5 | 1 h |
-| 7 | Evidence side panel | R-7.3 | 45 min |
-| 8 | `<FindDialog>`, `<ShortcutsDialog>`, presentation mode, accessibility pass | R-10–R-12, R-16 | 1 h |
-| 9 | Skill `build-diagram-viewer` via skill-creator; Vitest parser tests; log Diagram Index entry for the viewer | R-15 | 45 min |
+| 6 | Publish on Cloudflare Pages (§14): user creates the project; verify URL and deep link | R-18 | 20 min + user |
+| 7 | Card counts and rows without diagram; Presented Example collapsible; GitHub links | R-6.3–4, R-8.3, R-8.5 | 1 h |
+| 8 | Evidence side panel (reference `.panel-src` style) | R-7.3 | 45 min |
+| 9 | Search, presentation mode, accessibility pass, similarity check | R-10, R-12, R-16, R-19 | 1 h |
+| 10 | Skill `build-diagram-viewer` via skill-creator; Vitest parser tests; log Diagram Index entry for the viewer | R-15 | 45 min |
 
 ## 12. Risks
 
@@ -444,15 +503,23 @@ Order chosen so that a usable viewer exists after step 5 even if the session end
 | Findings tables drift in format during the last searches | Parser warnings degrade one card only (N-5); counts are S-priority |
 | Inline SVG ids collide between diagrams (`ent0002` exists in every SVG) | Only one base layer is mounted at a time; overlay ids use a `vw-` prefix |
 | Radix portals (Dialog, Tooltip) render outside the fullscreen element and disappear in presentation mode | Request fullscreen on `document.documentElement`, or pass the app root as `container` to each `Portal` |
-| `npm ci` needs network on a fresh machine | `viewer/dist/index.html` is committed; the presentation does not depend on building |
-| Bundle size (React + Radix + markdown ≈ 250–350 KB minified, plus ~390 KB SVG) | Well under the 3 MB of R-14.2; only the Radix primitives in §7.3 are imported, so tree-shaking drops the rest |
+| `npm ci` needs network on a fresh machine | `viewer/dist/index.html` is committed; neither the presentation nor Cloudflare depends on building |
+| Fresh clones reset mtimes, so an mtime-only freshness check fails spuriously | Commit-time comparison for unmodified files (§8.1 step 1); tested on a fresh clone (§10) |
+| Similarity pulls the design toward the reference's dark, animated style | R-19.4: UML diagrams and the requirements win; light palette only; player and animations not reproduced |
+| Bundle size (React + Radix + markdown ≈ 250–350 KB, fonts ≈ 150 KB, SVG ≈ 390 KB) | Well under 3 MB (R-14.2); latin subsets only; only the Radix primitives of §7.3 imported |
+| Cloudflare project not created in time (needs the user's account) | Step 6 is right after the MVP; fallback: open `viewer/dist/index.html` from disk at the class |
+| The site is public | It contains only what is already in the public GitHub repository; nothing from `prompts/`, screenshots or `bbb-source/` (R-18.6) |
 | Time: the class is on Thu 2026-12-10, and the stack adds scaffolding | MVP cut after step 5; S/C items are dropped first |
 
 ## 13. Decisions
 
 | Decision | Chosen | Rejected alternatives |
 |---|---|---|
-| Front-end stack | React 19 + Tailwind 4 + Radix primitives (user decision 2026-12-08, C-10) | Vanilla JS + hand-written CSS (previous draft of this design) |
+| Front-end stack | React 19 + Tailwind 4 + Radix primitives (user decision 2026-12-08, C-10) | Vanilla JS + hand-written CSS (first draft of this design) |
+| Look | Similar to the reference viewer, light palette (user decision 2026-12-08, R-19) | Own neutral palette (first draft); the reference's dark default (C-8) |
+| Fonts | Space Grotesk + JetBrains Mono bundled via `@fontsource` | Google Fonts link (network, C-3); system fonts only (less similar) |
+| Hosting | Cloudflare Pages serving the committed `viewer/dist/` (user decision 2026-12-08, §14) | GitHub Pages; building on Cloudflare (needs Java + PlantUML for fresh SVGs) |
+| Code location | `viewer/` (user decision 2026-12-08, Q-4) | Inside `features/diagram-viewer/` |
 | Viewer toolchain | Node/TypeScript under `viewer/`, types shared between generator and app | Python generator feeding a React app (two languages for one schema) |
 | Bundle format | One file via `vite-plugin-singlefile` | Multi-file `dist/` (breaks `file://` module loading, C-3) |
 | Markdown | `react-markdown` + `remark-gfm` at runtime | Own Markdown-subset renderer (more code, HTML-string injection) |
@@ -461,7 +528,47 @@ Order chosen so that a usable viewer exists after step 5 even if the session end
 | Diagram format in the page | Inline PlantUML SVG, untouched, with a React overlay layer | Mermaid conversion (loses notation, second source); `<img>`/`<object>` (no hotspots, no text search); parsing SVG into React elements (risks altering it, C-2) |
 | Level links | Manifest `diagrams/viewer.json` | `[[url]]` in `.puml` (breaks C-1) |
 | L2 | Generated module cards | Module `.puml` per subsystem (possible later, R-6.6) |
-| Generation | Deterministic build; skill maintains manifest and runs it | Skill/LLM writes the HTML each time (slow, not reproducible) |
+| Generation | Deterministic build; skill maintains manifest and runs it (user decision 2026-12-08, Q-5) | Skill/LLM writes the HTML each time (slow, not reproducible) |
 | L0 multi-module components | Open L1 with their packages highlighted (user decision 2026-12-08, Q-1) | Chooser dialog |
-| Base | Own shell borrowing ideas from konraddzbik/architecture-diagram-skill (tokens, hash deep links, shortcut overlay, live region) | Its template as-is (node/flow engine, no drill-down, no pan/zoom); Structurizr/LikeC4/C4Drill (need a C4 model) |
-| Theme | Light only | Dark (deferred, R-17) |
+| Theme | Light only | Dark and theme toggle (deferred, R-17) |
+
+## 14. Deployment — Cloudflare Pages
+
+### 14.1 Approach
+
+Cloudflare Pages **Git integration**, serving the committed build output with no build step on Cloudflare:
+
+| Setting | Value |
+|---|---|
+| Repository | the project's GitHub repository |
+| Production branch | `refactor` for now (where finished work lands); switch to `main` once `refactor` is merged |
+| Framework preset | None |
+| Build command | *(empty)* |
+| Build output directory | `viewer/dist` |
+| Root directory | `/` |
+| Project name | `bbb-uml-viewer` (proposed; gives `https://bbb-uml-viewer.pages.dev`) |
+
+Why: `viewer/dist/index.html` is already committed (§2) and self-contained, so Cloudflare only uploads one file. Building on Cloudflare would need Java, PlantUML and the rendered-SVG freshness logic in its image, for no gain (R-18.2). Every push to the production branch that changes `viewer/dist/` redeploys automatically (R-18.3); other branches get preview URLs (`<branch>.bbb-uml-viewer.pages.dev`) for free.
+
+### 14.2 Routing, headers, content
+
+- Hash routing (§6) means every deep link is a request for `/`; no `_redirects` or SPA fallback is needed (R-18.4).
+- No `_headers` file in the first release; Cloudflare's defaults are fine for one static HTML file. (A CSP would have to allow inline script and style, since everything is inlined.)
+- Only `viewer/dist/` is uploaded, so nothing else in the repository becomes public through the site (R-18.6).
+
+### 14.3 Fallback: direct upload
+
+If the Git integration cannot be set up in time, deploy from a machine with Node:
+```
+npx wrangler@4 pages deploy viewer/dist --project-name=bbb-uml-viewer --branch=refactor
+```
+This needs a one-time `npx wrangler@4 login` by the user (interactive; run it with `! npx wrangler@4 login` in Claude Code). `wrangler` is not added to `package.json` (C-4); `make deploy` may wrap the command.
+
+### 14.4 Who does what
+
+| Step | Who |
+|---|---|
+| Create the Pages project and connect the repository (dashboard), or run `wrangler login` | **User** (needs their Cloudflare account; publishing is an outward-facing action) |
+| Commit and push `viewer/dist/index.html` | Claude, in the build session |
+| Verify the URL, a deep link and the footer commit | Claude (Claude in Chrome) or the user |
+| Record the URL in the log (Diagram Index) and in the handoff | Claude |

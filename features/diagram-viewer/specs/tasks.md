@@ -6,23 +6,30 @@ Rules for whoever runs these:
 - Work in order. **Phases 1–5 are the MVP** and must pass the checkpoint before any task in phase 6 or later starts (C-9).
 - Tick a box only when its "done when" holds. If a task is skipped or cut, write the reason next to it; do not delete it.
 - Never modify a `.puml` or anything in `bbb-source/` (C-1, C-5).
-- Assumption still open: the app code lives in `viewer/` (design §2). If the user moves it into `features/diagram-viewer/`, change the paths in design §2 and §8.5 first.
+- The look follows the reference viewer from the first task (R-19, design §9). Keep the reference template open for comparison: `skills/architecture-diagram/assets/template.html` of konraddzbik/architecture-diagram-skill, in light mode (`T`).
+- User decisions of 2026-12-08: the code lives in `viewer/`; the site is published on Cloudflare Pages; the build is deterministic but must look like the reference.
 
-## Phase 1 — Scaffold (≈ 30 min)
+## Phase 1 — Scaffold and base look (≈ 45 min)
 
 - [ ] **1.1 Create the Vite project in `viewer/`.** React 19 + TypeScript (strict), `@vitejs/plugin-react`. `base: './'`. — R-14, N-3, §2, §8.5
-  - Done when: `npm run dev` serves a page that says "BBB · UML".
-- [ ] **1.2 Add Tailwind 4.** Use `tailwindcss` and `@tailwindcss/vite`, and create `src/index.css` with the `@theme` tokens of §9. — C-10, C-8, §9
-  - Done when: `bg-paper` and `text-accent` work on a test element.
-- [ ] **1.3 Add Radix.** Install `radix-ui` and wrap the app root in `Tooltip.Provider`. — C-10, §7.3
-- [ ] **1.4 Make the build a single file.** Add `vite-plugin-singlefile`. — R-14.2, C-3, §8.5
-  - Done when: `vite build` leaves only `dist/index.html`, and that file opens from `file://` with a clean console.
-- [ ] **1.5 Wire the repo around it.** — R-14.1, C-4, §2, §8.5
+  - Done when: `npm run dev` serves a page.
+- [ ] **1.2 Add Tailwind 4 with the reference tokens.** Use `tailwindcss` and `@tailwindcss/vite`, and create `src/index.css` with the `@theme` block of §9.1, including the MIT notice comment. — C-10, R-19.1, R-19.5, §9.1
+  - Done when: `bg-panel`, `text-accent-fg`, `rounded-card` and `shadow-soft` work on a test element.
+- [ ] **1.3 Bundle the fonts.** Import `@fontsource/space-grotesk` (400/500/600) and `@fontsource/jetbrains-mono` (400/600), latin subset only. — R-19.2, C-3, §9.2
+  - Done when: the built file renders both faces with the network off.
+- [ ] **1.4 Page background and `<Header>`.** — R-19.3, §9.3
+  - The reference's three radial gradients and the masked 48 px grid.
+  - The eyebrow pill with its dot.
+  - The h1 with gradient accent, and the subtitle.
+- [ ] **1.5 Add Radix.** Install `radix-ui` and wrap the app root in `Tooltip.Provider`. — C-10, §7.3
+- [ ] **1.6 Make the build a single file.** Add `vite-plugin-singlefile`. — R-14.2, C-3, §8.5
+  - Done when: `vite build` leaves only `dist/index.html`, and it opens from `file://` with a clean console.
+- [ ] **1.7 Wire the repo around it.** — R-14.1, C-4, §2, §8.5
   - `.gitignore`: add `viewer/node_modules/` and `viewer/src/generated/`.
   - `package.json` scripts `data`, `check`, `dev`, `build`, `test`.
   - `Makefile` target `viewer: render`.
   - Commit `package-lock.json`.
-- [ ] **1.6 Write `src/types.ts`.** Types: `Manifest`, `LevelId`, `Module`, `DiagramEntry`, `Hotspot`, `ViewerData`, `FindingRow`, `Route`, `PathStep`. — N-3, §5.1, §7.5
+- [ ] **1.8 Write `src/types.ts`.** Types: `Manifest`, `LevelId`, `Module`, `DiagramEntry`, `Hotspot`, `ViewerData`, `FindingRow`, `Route`, `PathStep`. — N-3, §5.1, §7.5
 
 ## Phase 2 — Manifest and data generator (≈ 1 h)
 
@@ -30,7 +37,9 @@ Rules for whoever runs these:
   - Levels L0–L4 and 15 modules (14 + `bbb-shared-notes-server`).
   - All 19 diagrams, with the L0/L1 hotspots of §4.2–4.3 (Q-1 decided: multi-module processes open L1 focused).
   - The L3 metadata of §4.4. Copy each one-line description from the log's Diagram Index.
-- [ ] **2.2 Write `scripts/build-data.ts`: SVG check.** Every `.puml` has an SVG newer than itself. — R-14.5, §8.1-1
+- [ ] **2.2 SVG freshness check in `scripts/build-data.ts`.** — R-14.5, §8.1-1
+  - For files unmodified in git, compare last-commit times; otherwise compare mtimes.
+  - Done when: it passes on a fresh `git clone` without re-rendering, and fails after touching a `.puml`.
 - [ ] **2.3 Manifest validation.** Implement all checks of §5.3, items 1–7, printing one line per problem and exiting 1 on errors. — R-13.2, R-1.3, R-3.6, §5.3
 - [ ] **2.4 `.puml` parsing.** — R-3.6, R-7.3, §7.4, §7.8
   - Display labels per alias, for the hotspot fallback.
@@ -51,14 +60,17 @@ Rules for whoever runs these:
 - [ ] **3.2 `canonicalPath(route, data)`.** — R-4.1, R-9.1, §4.1
   - Builds the breadcrumb path L0 → (L1 if Core-JVM) → L2 → L3 → L4.
   - Marks skipped levels.
-- [ ] **3.3 Layout grid and `<Footer>`.** The footer shows the build time and commit. — R-14.4, §7.2
-- [ ] **3.4 `<LayerLadder>`.** — R-2, R-1.2, §7.2, §7.3
-  - Five rungs with code, name and count.
-  - States: current, on path, available, skipped; `aria-current`; Radix `Tooltip` showing each level's purpose.
+- [ ] **3.3 Layout grid and hint line.** Three columns, `13rem / 1fr / 400px`, max width 1480 px. The hint line shows `kbd` shortcuts, the build time and the commit. — R-14.4, R-19.3, §7.2, §9.3
+- [ ] **3.4 `<LayerLadder>` in flow-tab style.** — R-2, R-1.2, R-19.3, §7.2, §7.3, §9.3
+  - Five rungs, each with a `.num` badge `L0`…`L4`, the name and the count.
+  - States: current = pressed tab (mint border, gradient, halo); on path = accent border; available; skipped = dashed and muted.
+  - `aria-current`; a Radix `Tooltip` with each level's purpose.
   - Clicking a rung behaves as in R-2.4.
-- [ ] **3.5 `<Breadcrumb>`.** `nav` + `ol`, every segment clickable; Backspace / `Alt+↑` goes up. — R-4.1, R-4.2
-- [ ] **3.6 `<ViewHeader>`.** Level name and purpose; for L3, pattern, central class, role tag and confidence. — R-1.2, R-7.1
-- [ ] **3.7 `<DiagramView>` + `<DiagramCanvas>` base layer.** Mount the SVG once (memoised per id) and fit it to the pane. — R-5.1, C-2, §7.4
+- [ ] **3.5 `<Breadcrumb>`.** Mono, small. `nav` + `ol`, every segment clickable; Backspace / `Alt+↑` goes up. — R-4.1, R-4.2
+- [ ] **3.6 `<ViewHeader>`.** The canvas caption in the reference's mono uppercase style, with the level name and purpose; for L3, pattern, central class, and role and confidence chips. — R-1.2, R-7.1, §9.3
+- [ ] **3.7 `<DiagramView>` + `<DiagramCanvas>`.** — R-5.1, C-2, §7.4, §9.3
+  - The reference canvas card: 18 px radius, gradient, `shadow-soft`, inner grid.
+  - The SVG mounted once (memoised per id) and fitted to the card.
   - Done when: L0, L1 and every L3 diagram display.
 
 ## Phase 4 — Pan/zoom and hotspots (≈ 1.5 h)
@@ -67,18 +79,19 @@ Rules for whoever runs these:
   - Drag to pan; a click passes through under 4 px of movement.
   - Keys `+ - 0 1` and the arrows; refit on `ResizeObserver`.
   - Non-passive wheel listener.
-- [ ] **4.2 `<ZoomControls>`.** Radix `Toolbar` with −, percentage, +, fit. — R-5.2, §7.3
+- [ ] **4.2 `<ZoomControls>`.** Radix `Toolbar` with −, percentage, +, fit, styled like the reference's player buttons. — R-5.2, §7.3, §9.3
 - [ ] **4.3 Overlay layer and `<Hotspot>`.** — R-3.1, R-3.4, R-3.5, R-16.1, §7.4
   - Geometry from `getBBox`, using both resolution paths.
   - Transparent rect plus a ⤵ badge, focusable, with `aria-label` and a Radix `Tooltip`.
+  - Accent outline and fill on hover and focus.
   - Click, Enter or Space navigates.
-- [ ] **4.4 L1 focus highlight.** Draw `focus` aliases from the route as `accent-soft` overlays. — R-3.1, §4.2
+- [ ] **4.4 L1 focus highlight.** Draw `focus` aliases from the route as overlays in `orch` at 12 % alpha. — R-3.1, §4.2, §9.1
   - Done when: clicking `bbb-web` on L0 highlights its 8 packages.
 
 ## Phase 5 — L2, L3 index, L4 (≈ 1.5 h)
 
 - [ ] **5.1 `<ModuleIndex>`.** Card grid; modules without findings are marked. — R-6.5, §7.9
-- [ ] **5.2 `<ModuleCard>`, diagrams only.** A Radix `Accordion` per pattern; L3 links with role tag and central class. — R-6.1, R-6.2, §7.9
+- [ ] **5.2 `<ModuleCard>`, diagrams only, in the reference node-card style.** A Radix `Accordion` per pattern; L3 links with role chip and central class. — R-6.1, R-6.2, R-19.3, §7.9, §9.3
 - [ ] **5.3 `<PatternIndex>`.** Grouped by pattern: presented first, rejected last. — R-7.4
 - [ ] **5.4 Findings parser in `build-data.ts`.** Parse the `## Findings` and `## Rejected Candidates` tables and assign modules. — R-8.2, N-5, §8.3
   - Done when: every L3 diagram's row is found, or a warning names it.
@@ -97,52 +110,74 @@ Rules for whoever runs these:
 - [ ] **5.9** Non-JVM demo path. — R-2.5
   - L0 → `html5 client` → L2 `bigbluebutton-html5` (L1 shown skipped) → `Observer: ObservableStorage` → L4.
 - [ ] **5.10** `viewer/dist/index.html` opens from disk with the network off and a clean console. — C-3
-- [ ] **5.11** Commit `viewer/dist/index.html`, the manifest and the sources.
+- [ ] **5.11** Commit `viewer/dist/index.html`, the manifest and the sources, and push.
 
-## Phase 6 — Card counts and evidence extras (≈ 1 h)
+## Phase 6 — Publish on Cloudflare Pages (≈ 20 min + user)
 
-- [ ] **6.1 Per-pattern counts on cards.** Confidence counts and the rejected count. — R-6.3
-- [ ] **6.2 Finding rows without a diagram.** Show them as plain lines on cards; put unknown modules on an "Unassigned" card. — R-6.4, Q-3
-- [ ] **6.3 "Presented Example" section on L4.** Render it in a Radix `Collapsible`, closed by default. — R-8.3, C-7
-- [ ] **6.4 GitHub links.** `path:line` citations link to the pinned commit and open in a new tab. — R-8.5
+- [ ] **6.1 User: create the Cloudflare Pages project.** — R-18, §14.1, §14.4
+  - Connect the GitHub repository with the settings of §14.1: production branch `refactor`, empty build command, output directory `viewer/dist`, proposed name `bbb-uml-viewer`.
+  - If the Git integration is not possible, run `! npx wrangler@4 login` instead and continue with 6.2b.
+- [ ] **6.2 Check the first deployment.** It must come from the commit of 5.11. — R-18.1, R-18.3
+  - *6.2b (fallback):* `npx wrangler@4 pages deploy viewer/dist --project-name=bbb-uml-viewer --branch=refactor` (§14.3).
+- [ ] **6.3 Verify the published site.** — R-18.4, R-18.5, R-18.6
+  - The URL loads.
+  - `#/L3/strategy-RecordingService` opens directly.
+  - The footer commit matches the pushed commit.
+  - Only `index.html` is served.
+- [ ] **6.4 Record the URL.** Add it to the log's Diagram Index and to the handoff. — §14.4
 
-## Phase 7 — Evidence side panel (≈ 45 min)
+## Phase 7 — Card counts and evidence extras (≈ 1 h)
 
-- [ ] **7.1 `<EvidencePanel>`.** A delegated click finds `data-source-line`, and the panel shows the evidence lines in a Radix `ScrollArea`, with links. — R-7.3, F-2, §7.8
+- [ ] **7.1 Per-pattern counts on cards.** Confidence chips and the rejected count. — R-6.3, §9.1
+- [ ] **7.2 Finding rows without a diagram.** Show them as plain lines on cards; put unknown modules on an "Unassigned" card. — R-6.4, Q-3
+- [ ] **7.3 "Presented Example" section on L4.** Render it in a Radix `Collapsible`, closed by default. — R-8.3, C-7
+- [ ] **7.4 GitHub links.** `path:line` citations link to the pinned commit and open in a new tab. — R-8.5
+
+## Phase 8 — Evidence side panel (≈ 45 min)
+
+- [ ] **8.1 `<EvidencePanel>` in the reference `aside` style.** A delegated click finds `data-source-line`. — R-7.3, F-2, §7.8, §9.3
+  - The panel is sticky, with a dashed `.panel-head` divider.
+  - Evidence lines in the `.panel-src` style, with links, inside a Radix `ScrollArea`.
+  - Chips at the bottom.
   - Empty block → "No evidence comment above this element".
 
-## Phase 8 — Find, presentation mode, accessibility (≈ 1 h)
+## Phase 9 — Find, presentation mode, accessibility, similarity (≈ 1 h)
 
-- [ ] **8.1 `<FindDialog>` on `/`.** Radix `Dialog` with a listbox. — R-10, §7.3
+- [ ] **9.1 `<FindDialog>` on `/`.** Radix `Dialog` with a listbox. — R-10, §7.3
   - Matches ids, central classes, patterns and modules.
   - Selecting a result opens it with the canonical path.
-- [ ] **8.2 `<ShortcutsDialog>` on `?`.** Global key handling ignores inputs and open dialogs. — R-11, §7.7
-- [ ] **8.3 Presentation mode.** — R-12, §12
+- [ ] **9.2 `<ShortcutsDialog>` on `?`.** Global key handling ignores inputs and open dialogs. — R-11, §7.7
+- [ ] **9.3 Presentation mode.** — R-12, §7.2, §12
   - `F` toggles fullscreen.
-  - Radix portals must stay visible in fullscreen (`container` or `documentElement`).
-  - `L` collapses the ladder.
+  - The header collapses to the eyebrow and the breadcrumb.
+  - Radix portals stay visible in fullscreen (`container` or `documentElement`).
+  - `L` collapses the ladder; `E` toggles the side panel.
   - Check legibility at 1280×720.
-- [ ] **8.4 `<Announcer>`.** An `aria-live` region announces view changes. — R-16.2, R-16.3
+- [ ] **9.4 `<Announcer>`.** An `aria-live` region announces view changes. — R-16.2, R-16.3
   - Done when: focus rings are visible everywhere and `motion-safe` transitions are respected.
+- [ ] **9.5 Similarity check.** Take screenshots of the viewer and of the reference template in light mode, side by side. — R-19, §10
+  - Compare palette, typefaces, header, tabs/ladder, canvas card and side panel.
+  - Fix differences that are not justified by R-19.4.
 
-## Phase 9 — Skill, tests, records (≈ 45 min)
+## Phase 10 — Skill, tests, records (≈ 45 min)
 
-- [ ] **9.1 Vitest tests on the real repo files.** — N-3, N-5, §10
+- [ ] **10.1 Vitest tests on the real repo files.** — N-3, N-5, §10
   - The findings-table parser.
   - The evidence and abbreviation parser.
   - Hotspot text matching.
-- [ ] **9.2 Single-file assertion.** After `vite build`, only `dist/index.html` exists and it has no relative or remote `src`/`href`. — R-14.2, C-3
-- [ ] **9.3 Create the skill.** Use `anthropic-skills:skill-creator` to create `.claude/skills/build-diagram-viewer/SKILL.md`. — R-15
-  - It covers adding a diagram to the manifest, running `make viewer`, and reading the errors.
+  - The freshness rule.
+- [ ] **10.2 Single-file assertion.** After `vite build`, only `dist/index.html` exists, with no relative or remote `src`/`href` and no `fonts.googleapis`. — R-14.2, C-3
+- [ ] **10.3 Create the skill.** Use `anthropic-skills:skill-creator` to create `.claude/skills/build-diagram-viewer/SKILL.md`. — R-15
+  - It covers adding a diagram to the manifest, running `make viewer`, reading the errors, and that pushing `viewer/dist/` redeploys Cloudflare.
   - Its check is the reachability eval.
-- [ ] **9.4 Record GIFs of both demo paths.** Use Claude in Chrome. — §10
-- [ ] **9.5 Update the log.** Add a Diagram Index entry for `viewer/dist/index.html` and tick the viewer milestones in Current Status. — CLAUDE.md
-- [ ] **9.6 Confirm nothing else changed.** Run `python3 scripts/lint_puml.py` and `check_citations.py` on the log; the output must match the earlier runs. — C-1
+- [ ] **10.4 Record GIFs of both demo paths on the published URL.** Use Claude in Chrome. — §10
+- [ ] **10.5 Update the log.** Add a Diagram Index entry for the viewer (file and URL) and tick the viewer milestones in Current Status. — CLAUDE.md
+- [ ] **10.6 Confirm nothing else changed.** Run `python3 scripts/lint_puml.py` and `check_citations.py` on the log; the output must match the earlier runs. — C-1
 
 ## Later (could)
 
-- [ ] **10.1 L4 diagram thumbnail.** — R-8.6
-- [ ] **10.2 Zoom in the URL hash.** Add the `&z=` suffix. — R-9 (S)
-- [ ] **10.3 Module `.puml` diagrams.** They would replace generated cards; hotspots already target module ids. — R-6.6
-- [ ] **10.4 Dark mode.** Diagrams sit on a white paper card. — R-17
-- [ ] **10.5 Q-2: publish to GitHub Pages.** Only if the user decides to.
+- [ ] **11.1 L4 diagram thumbnail.** — R-8.6
+- [ ] **11.2 Zoom in the URL hash.** Add the `&z=` suffix. — R-9 (S)
+- [ ] **11.3 Module `.puml` diagrams.** They would replace generated cards; hotspots already target module ids. — R-6.6
+- [ ] **11.4 Dark mode.** Use the reference's dark palette (its `:root` defaults), with diagrams on a white paper card. — R-17
+- [ ] **11.5 Switch the Cloudflare production branch to `main`.** Do it once `refactor` is merged. — §14.1
