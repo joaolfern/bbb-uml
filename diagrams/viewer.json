@@ -1,0 +1,635 @@
+{
+  "version": 1,
+  "source": {
+    "repo": "https://github.com/bigbluebutton/bigbluebutton",
+    "commit": "4c3a477fe3e34a7da6854c491be2c8d02e83c083"
+  },
+  "levels": [
+    {
+      "id": "architecture",
+      "name": "Architecture",
+      "purpose": "How the subsystems communicate, and how the Core-JVM code is layered"
+    },
+    {
+      "id": "design",
+      "name": "Design",
+      "purpose": "Design patterns found in the code, by module or by pattern"
+    },
+    {
+      "id": "code",
+      "name": "Code",
+      "purpose": "The code and the findings behind a diagram"
+    }
+  ],
+  "patterns": [
+    "facade",
+    "factory-method",
+    "singleton",
+    "strategy",
+    "observer",
+    "adapter",
+    "state",
+    "chain-of-responsibility",
+    "composite"
+  ],
+  "modules": [
+    {
+      "id": "bbb-common-web",
+      "label": "bbb-common-web",
+      "languages": [
+        "java",
+        "scala"
+      ],
+      "coreJvm": true
+    },
+    {
+      "id": "bigbluebutton-web",
+      "label": "bigbluebutton-web",
+      "languages": [
+        "groovy",
+        "java"
+      ],
+      "coreJvm": true
+    },
+    {
+      "id": "akka-bbb-apps",
+      "label": "akka-bbb-apps",
+      "languages": [
+        "scala",
+        "java"
+      ],
+      "coreJvm": true
+    },
+    {
+      "id": "akka-bbb-fsesl",
+      "label": "akka-bbb-fsesl",
+      "languages": [
+        "java",
+        "scala"
+      ],
+      "coreJvm": true
+    },
+    {
+      "id": "bbb-fsesl-client",
+      "label": "bbb-fsesl-client",
+      "languages": [
+        "java"
+      ],
+      "coreJvm": true
+    },
+    {
+      "id": "bbb-common-message",
+      "label": "bbb-common-message",
+      "languages": [
+        "scala",
+        "java"
+      ],
+      "coreJvm": true
+    },
+    {
+      "id": "bbb-recording-imex",
+      "label": "bbb-recording-imex",
+      "languages": [
+        "java"
+      ],
+      "coreJvm": true
+    },
+    {
+      "id": "bigbluebutton-html5",
+      "label": "bigbluebutton-html5",
+      "languages": [
+        "ts",
+        "js"
+      ],
+      "coreJvm": false
+    },
+    {
+      "id": "record-and-playback",
+      "label": "record-and-playback",
+      "languages": [
+        "ruby",
+        "js"
+      ],
+      "coreJvm": false
+    },
+    {
+      "id": "bbb-export-annotations",
+      "label": "bbb-export-annotations",
+      "languages": [
+        "js"
+      ],
+      "coreJvm": false
+    },
+    {
+      "id": "bbb-graphql-middleware",
+      "label": "bbb-graphql-middleware",
+      "languages": [
+        "go"
+      ],
+      "coreJvm": false
+    },
+    {
+      "id": "bbb-graphql-actions",
+      "label": "bbb-graphql-actions",
+      "languages": [
+        "ts"
+      ],
+      "coreJvm": false
+    },
+    {
+      "id": "bbb-graphql-server",
+      "label": "bbb-graphql-server",
+      "languages": [
+        "hasura"
+      ],
+      "coreJvm": false
+    },
+    {
+      "id": "bbb-learning-dashboard",
+      "label": "bbb-learning-dashboard",
+      "languages": [
+        "js"
+      ],
+      "coreJvm": false
+    },
+    {
+      "id": "bbb-shared-notes-server",
+      "label": "bbb-shared-notes-server",
+      "languages": [
+        "ts"
+      ],
+      "coreJvm": false
+    }
+  ],
+  "diagrams": [
+    {
+      "id": "view-system-pubsub",
+      "level": "architecture",
+      "tab": "communication",
+      "puml": "diagrams/architecture/view-system-pubsub.puml",
+      "title": "Communication",
+      "description": "component diagram of the running subsystems around the Redis broker",
+      "subsystems": [
+        {
+          "alias": "WEB",
+          "modules": [
+            "bigbluebutton-web",
+            "bbb-common-web",
+            "bbb-common-message"
+          ],
+          "focus": [
+            "CTRL",
+            "SVC",
+            "GRV",
+            "INIT",
+            "CWJAVA",
+            "CWSCALA",
+            "CMSCALA",
+            "CMJAVA"
+          ]
+        },
+        {
+          "alias": "APPS",
+          "modules": [
+            "akka-bbb-apps",
+            "bbb-common-message"
+          ],
+          "focus": [
+            "AASCALA",
+            "CMSCALA",
+            "CMJAVA"
+          ]
+        },
+        {
+          "alias": "FSESL",
+          "modules": [
+            "akka-bbb-fsesl",
+            "bbb-fsesl-client",
+            "bbb-common-message"
+          ],
+          "focus": [
+            "AFSCALA",
+            "AFJAVA",
+            "FCJAVA",
+            "CMSCALA",
+            "CMJAVA"
+          ]
+        },
+        {
+          "alias": "HTML5",
+          "modules": [
+            "bigbluebutton-html5"
+          ],
+          "focus": []
+        },
+        {
+          "alias": "RAPC",
+          "modules": [
+            "record-and-playback"
+          ],
+          "focus": []
+        },
+        {
+          "alias": "EAC",
+          "modules": [
+            "bbb-export-annotations"
+          ],
+          "focus": []
+        },
+        {
+          "alias": "MWC",
+          "modules": [
+            "bbb-graphql-middleware"
+          ],
+          "focus": []
+        },
+        {
+          "alias": "GAC",
+          "modules": [
+            "bbb-graphql-actions"
+          ],
+          "focus": []
+        },
+        {
+          "alias": "HASURA",
+          "modules": [
+            "bbb-graphql-server"
+          ],
+          "focus": []
+        },
+        {
+          "alias": "LD",
+          "modules": [
+            "bbb-learning-dashboard"
+          ],
+          "focus": []
+        },
+        {
+          "alias": "SNC",
+          "modules": [
+            "bbb-shared-notes-server"
+          ],
+          "focus": []
+        }
+      ],
+      "connectionKinds": [
+        {
+          "id": "redis-pubsub",
+          "label": "Redis pub/sub",
+          "arrowLabels": [
+            "publishes",
+            "subscribes"
+          ]
+        },
+        {
+          "id": "redis-keys",
+          "label": "Redis keys & job list",
+          "arrowLabels": [
+            "writes",
+            "reads",
+            "RPUSH",
+            "BLPOP"
+          ]
+        },
+        {
+          "id": "shared-db",
+          "label": "Shared database",
+          "arrowLabels": [
+            "SQL writes",
+            "SQL reads"
+          ]
+        },
+        {
+          "id": "graphql",
+          "label": "GraphQL",
+          "arrowLabels": [
+            "GraphQL WebSocket",
+            "HTTP action"
+          ]
+        },
+        {
+          "id": "http",
+          "label": "HTTP",
+          "arrowLabels": [
+            "HTTP",
+            "HTTP auth hook",
+            "HTTP upload",
+            "HTTP userInfo"
+          ]
+        },
+        {
+          "id": "file",
+          "label": "File",
+          "arrowLabels": [
+            "JSON file"
+          ]
+        },
+        {
+          "id": "esl",
+          "label": "FreeSWITCH ESL",
+          "arrowLabels": [
+            "ESL TCP"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "view-module-layers",
+      "level": "architecture",
+      "tab": "code-layers",
+      "puml": "diagrams/architecture/view-module-layers.puml",
+      "title": "Code layers",
+      "description": "package diagram of the 12 Core-JVM source directories in levels L1–L5, with dependencies pointing down",
+      "hotspots": [
+        {
+          "alias": "CTRL",
+          "to": {
+            "level": "design",
+            "module": "bigbluebutton-web"
+          }
+        },
+        {
+          "alias": "SVC",
+          "to": {
+            "level": "design",
+            "module": "bigbluebutton-web"
+          }
+        },
+        {
+          "alias": "GRV",
+          "to": {
+            "level": "design",
+            "module": "bigbluebutton-web"
+          }
+        },
+        {
+          "alias": "INIT",
+          "to": {
+            "level": "design",
+            "module": "bigbluebutton-web"
+          }
+        },
+        {
+          "alias": "CWJAVA",
+          "to": {
+            "level": "design",
+            "module": "bbb-common-web"
+          }
+        },
+        {
+          "alias": "CWSCALA",
+          "to": {
+            "level": "design",
+            "module": "bbb-common-web"
+          }
+        },
+        {
+          "alias": "CMSCALA",
+          "to": {
+            "level": "design",
+            "module": "bbb-common-message"
+          }
+        },
+        {
+          "alias": "CMJAVA",
+          "to": {
+            "level": "design",
+            "module": "bbb-common-message"
+          }
+        },
+        {
+          "alias": "AASCALA",
+          "to": {
+            "level": "design",
+            "module": "akka-bbb-apps"
+          }
+        },
+        {
+          "alias": "AFSCALA",
+          "to": {
+            "level": "design",
+            "module": "akka-bbb-fsesl"
+          }
+        },
+        {
+          "alias": "AFJAVA",
+          "to": {
+            "level": "design",
+            "module": "akka-bbb-fsesl"
+          }
+        },
+        {
+          "alias": "FCJAVA",
+          "to": {
+            "level": "design",
+            "module": "bbb-fsesl-client"
+          }
+        },
+        {
+          "alias": "IMEX",
+          "to": {
+            "level": "design",
+            "module": "bbb-recording-imex"
+          }
+        }
+      ]
+    },
+    {
+      "id": "adapter-OutMessageGatewayImp",
+      "level": "design",
+      "puml": "diagrams/design-patterns/adapter-OutMessageGatewayImp.puml",
+      "pattern": "adapter",
+      "central": "OutMessageGatewayImp",
+      "module": "akka-bbb-apps",
+      "role": "presented",
+      "findings": "findings/adapter.md",
+      "snippet": "findings/snippets/adapter-OutMessageGatewayImp.md",
+      "description": "Adapter in akka-bbb-apps: the four clients holding the Target `OutMessageGateway`, the adapter `OutMessageGatewayImp` with its `adaptee` `OutEventBus2` (a Pekko `EventBus`), and the `BbbOutMessage` envelope it creates to translate `send`/`record` into `publish`"
+    },
+    {
+      "id": "chain-of-responsibility-BaseWorker",
+      "level": "design",
+      "puml": "diagrams/design-patterns/chain-of-responsibility-BaseWorker.puml",
+      "pattern": "chain-of-responsibility",
+      "central": "BaseWorker",
+      "module": "record-and-playback",
+      "role": "presented",
+      "findings": "findings/chain-of-responsibility.md",
+      "snippet": "findings/snippets/chain-of-responsibility-BaseWorker.md",
+      "description": "Chain of Responsibility in record-and-playback: `BaseWorker` and its five step workers, the `steps` map in `bigbluebutton.yml` that assembles the chain, `schedule_next_step` enqueuing the successor through Resque, the `WorkerHalt` escape, and `rap-starter.rb` starting the chain at `ArchiveWorker` (`EventsWorker`, a single-step job outside the chain, is omitted)"
+    },
+    {
+      "id": "composite-rejected-Frame",
+      "level": "design",
+      "puml": "diagrams/design-patterns/composite-rejected-Frame.puml",
+      "pattern": "composite",
+      "central": "Frame",
+      "module": "bbb-export-annotations",
+      "role": "rejected",
+      "findings": "findings/composite.md",
+      "snippet": "findings/snippets/composite-rejected-Frame.md",
+      "description": "rejected Composite candidate `Frame`: `Shape` with its subclasses `Frame` (composite candidate, `children : Object[*]`) and `Rectangle` (leaf, via `Geo`), the dispatcher `overlayAnnotation` creating `Frame` from `annotation.type` and calling `draw()` (`geoFactory` omitted), and `Frame` forwarding its JSON children back to `overlayAnnotation`"
+    },
+    {
+      "id": "facade-AudioProcessor",
+      "level": "design",
+      "puml": "diagrams/design-patterns/facade-AudioProcessor.puml",
+      "pattern": "facade",
+      "central": "AudioProcessor",
+      "module": "record-and-playback",
+      "role": "finding",
+      "findings": "findings/facade.md",
+      "description": "class diagram of the `AudioProcessor` Facade: two format-script clients, the four audio-EDL subsystem modules and the calls `process` makes, plus a note on the bypassing scripts"
+    },
+    {
+      "id": "facade-BbbWebApiGWApp",
+      "level": "design",
+      "puml": "diagrams/design-patterns/facade-BbbWebApiGWApp.puml",
+      "pattern": "facade",
+      "central": "BbbWebApiGWApp",
+      "module": "bbb-common-web",
+      "role": "presented",
+      "findings": "findings/facade.md",
+      "snippet": "findings/snippets/facade-BbbWebApiGWApp.md",
+      "description": "`BbbWebApiGWApp` hiding the Pekko bus/actor + Redis pipeline from its 7 bbb-common-web clients, with the outbound pipeline the facade creates; the inbound path it also bootstraps is not drawn (recorded in findings/facade.md)"
+    },
+    {
+      "id": "facade-DataStore",
+      "level": "design",
+      "puml": "diagrams/design-patterns/facade-DataStore.puml",
+      "pattern": "facade",
+      "central": "DataStore",
+      "module": "bbb-common-web",
+      "role": "finding",
+      "findings": "findings/facade.md",
+      "description": "`DataStore` (Facade + Singleton) over Hibernate/JPA (8 types incl. `Root`, `Predicate`), with all 3 clients (2 in bbb-recording-imex, `RecordingServiceDbImpl` in bbb-common-web)"
+    },
+    {
+      "id": "facade-DocumentConversionServiceImp",
+      "level": "design",
+      "puml": "diagrams/design-patterns/facade-DocumentConversionServiceImp.puml",
+      "pattern": "facade",
+      "central": "DocumentConversionServiceImp",
+      "module": "bbb-common-web",
+      "role": "finding",
+      "findings": "findings/facade.md",
+      "description": "document-conversion pipeline (ClamAV → filter → office→PDF → page processor → notifier) behind `DocumentConversionService`"
+    },
+    {
+      "id": "facade-LoggerFactory",
+      "level": "design",
+      "puml": "diagrams/design-patterns/facade-LoggerFactory.puml",
+      "pattern": "facade",
+      "central": "LoggerFactory",
+      "module": "bigbluebutton-html5",
+      "role": "finding",
+      "findings": "findings/facade.md",
+      "description": "HTML5 client `logger` over the module-private `BBBLogger`, stream classes and browser-bunyan; clients 5 of 113 importing files shown, the other 108 listed as `' omitted:` comments"
+    },
+    {
+      "id": "facade-RedisStorageService",
+      "level": "design",
+      "puml": "diagrams/design-patterns/facade-RedisStorageService.puml",
+      "pattern": "facade",
+      "central": "RedisStorageService",
+      "module": "bbb-common-message",
+      "role": "finding",
+      "findings": "findings/facade.md",
+      "description": "`RedisStorageService` over Lettuce, with clients in akka-bbb-apps and bbb-common-web"
+    },
+    {
+      "id": "facade-ResponseBuilder",
+      "level": "design",
+      "puml": "diagrams/design-patterns/facade-ResponseBuilder.puml",
+      "pattern": "facade",
+      "central": "ResponseBuilder",
+      "module": "bbb-common-web",
+      "role": "finding",
+      "findings": "findings/facade.md",
+      "description": "`ResponseBuilder` over FreeMarker, used by the Grails API/Recording controllers"
+    },
+    {
+      "id": "facade-ScreenshareService",
+      "level": "design",
+      "puml": "diagrams/design-patterns/facade-ScreenshareService.puml",
+      "pattern": "facade",
+      "central": "ScreenshareService",
+      "module": "bigbluebutton-html5",
+      "role": "finding",
+      "findings": "findings/facade.md",
+      "description": "HTML5 screenshare service over the Kurento/LiveKit bridges, with all 8 outside clients, including the back-dependency cycle"
+    },
+    {
+      "id": "facade-rejected-RunningMeeting",
+      "level": "design",
+      "puml": "diagrams/design-patterns/facade-rejected-RunningMeeting.puml",
+      "pattern": "facade",
+      "central": "RunningMeeting",
+      "module": "akka-bbb-apps",
+      "role": "rejected",
+      "findings": "findings/facade.md",
+      "snippet": "findings/snippets/facade-rejected-RunningMeeting.md",
+      "description": "rejected Facade candidate `RunningMeeting`: public vals and private state, what it creates (models, `LiveMeeting`, `OutMsgRouter`, spawned `MeetingActor`), and how its two clients use the internal handles (`actorRef`, `outMsgRouter`) directly"
+    },
+    {
+      "id": "factory-method-ValidationService",
+      "level": "design",
+      "puml": "diagrams/design-patterns/factory-method-ValidationService.puml",
+      "pattern": "factory-method",
+      "central": "ValidationService",
+      "module": "bbb-common-web",
+      "role": "presented",
+      "findings": "findings/factory-method.md",
+      "snippet": "findings/snippets/factory-method-ValidationService.md",
+      "description": "parameterized Factory Method in bbb-common-web, GoF layout, left to right: the client `ApiController`, the Creator `ValidationService` (`validate`, `initializeRequest`), its «create» edges to all 14 concrete requests, and on the right the two abstract branches and the Product `Request`, used also by `ContentTypeValidator`"
+    },
+    {
+      "id": "observer-ObservableStorage",
+      "level": "design",
+      "puml": "diagrams/design-patterns/observer-ObservableStorage.puml",
+      "pattern": "observer",
+      "central": "ObservableStorage",
+      "module": "bigbluebutton-html5",
+      "role": "presented",
+      "findings": "findings/observer.md",
+      "snippet": "findings/snippets/observer-ObservableStorage.md",
+      "description": "Observer in bigbluebutton-html5, GoF layout: the Subject `ObservableStorage` with attach/detach/notify operations and its association to the callback type `observer`, the concrete observer (the «function» callback `useStorageKey::observer`, realizing the callback type), `useStorageKey` «create»-ing it and registering/revoking it on the Subject, the three components that subscribe to `audioModalIsOpen` through it, and the two audio components that change that key with `setItem()`"
+    },
+    {
+      "id": "singleton-DataStore",
+      "level": "design",
+      "puml": "diagrams/design-patterns/singleton-DataStore.puml",
+      "pattern": "singleton",
+      "central": "DataStore",
+      "module": "bbb-common-web",
+      "role": "presented",
+      "findings": "findings/singleton.md",
+      "snippet": "findings/snippets/singleton-DataStore.md",
+      "description": "Singleton `DataStore`: static self-typed `instance`, private constructor, `getInstance()`, and its three clients obtaining it through the access point (the two live bbb-recording-imex handlers and the dormant-by-default `RecordingServiceDbImpl`)"
+    },
+    {
+      "id": "state-rejected-AudioManager",
+      "level": "design",
+      "puml": "diagrams/design-patterns/state-rejected-AudioManager.puml",
+      "pattern": "state",
+      "central": "AudioManager",
+      "module": "bigbluebutton-html5",
+      "role": "rejected",
+      "findings": "findings/state.md",
+      "snippet": "findings/snippets/state-rejected-AudioManager.md",
+      "description": "rejected State candidate `AudioManager.bridge`: `BaseAudioBridge` and its 3 subclasses, `AudioManager`'s two bridge slots and `bridge` getter, `loadBridges` creating the class from the configured name, and the three clients that call `AudioManager` (audio service `init`/`exitAudio`, `useMuteSoundAlert` and `NotificationMenu` reading `bridge`)"
+    },
+    {
+      "id": "strategy-RecordingService",
+      "level": "design",
+      "puml": "diagrams/design-patterns/strategy-RecordingService.puml",
+      "pattern": "strategy",
+      "central": "RecordingService",
+      "module": "bbb-common-web",
+      "role": "presented",
+      "findings": "findings/strategy.md",
+      "snippet": "findings/snippets/strategy-RecordingService.md",
+      "description": "Strategy in bbb-common-web, GoF layout: Context `MeetingService` with its `recordingService` field and setter, the Strategy interface `RecordingService`, and the concrete strategies `RecordingServiceFileImpl` and `RecordingServiceDbImpl` (the Spring bean definitions that choose the strategy are omitted; recorded in findings/strategy.md)"
+    }
+  ]
+}
