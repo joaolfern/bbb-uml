@@ -131,6 +131,7 @@ Every session that changes the repository ends with a handoff, written before th
 - Contents: **Where things stand** (what was done, with commit hashes; decisions pending from the user; what is not audited yet); **How it ran** (deviations from the plan and lessons the next session must repeat or avoid); **Next session prompts**: one ready-to-paste prompt per next task and account, based on the "Session handoff template" in the current plan in `plans/`, each naming the account, the latest handoff file, and ending with "Then write the handoff and commit."
 - Link the new handoff from the first bullet of Current Status in `REVERSE_ENGINEERING_LOG.md` ("Latest handoff: ...").
 - End the final reply to the user with the next-session prompt(s).
+- Exception: sessions that build the diagram viewer (working through `features/diagram-viewer/specs/tasks.md`) write no handoff and do not touch "Latest handoff". Their state lives in `tasks.md`: ticked boxes, plus a one-line note next to any task that is in progress, skipped or cut. They still commit their work.
 
 ## Git
 - Commit messages are a single line (`type[scope]: summary`, e.g. `feat[docs]: detect state`), with no body.

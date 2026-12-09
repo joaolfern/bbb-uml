@@ -6,6 +6,7 @@ Rules for whoever runs these:
 - Work in order. **Phases 1–5 are the MVP** and must pass the checkpoint before any task in phase 6 or later starts (C-9).
 - Tick a box only when its "done when" holds. If a task is skipped or cut, write the reason next to it; do not delete it.
 - Never modify a `.puml` or anything in `bbb-source/` (C-1, C-5).
+- No session handoff (CLAUDE.md, Session Handoff exception). This file is the state: before ending a session, tick finished tasks, add a one-line note to any task left in progress, and commit.
 - The look follows the reference viewer from the first task (R-19, design §9). Keep the reference template open for comparison: `skills/architecture-diagram/assets/template.html` of konraddzbik/architecture-diagram-skill, in light mode (`T`).
 - User decisions of 2026-12-08: the code lives in `viewer/`; the site is published on Cloudflare Pages, publicly, although the repository is private; `viewer/dist/index.html` is committed; the build is deterministic but must look like the reference; UI text is English; in the class the first half is slides and the second half a live walk-through in the viewer.
 - `viewer/dist/index.html` is binary in git. On a merge conflict, take either side, run `make viewer` and commit the result; never edit it by hand.
@@ -130,7 +131,7 @@ Rules for whoever runs these:
   - `#/L3/strategy-RecordingService` opens directly.
   - The footer's content commit matches the one in the local build.
   - Only `index.html` is served.
-- [ ] **6.4 Record the URL.** Add it to the log's Diagram Index and to the handoff. — §14.4
+- [ ] **6.4 Record the URL.** Add it to the log's Diagram Index. — §14.4
 
 ## Phase 7 — Card counts and evidence extras (≈ 1 h)
 

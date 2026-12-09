@@ -583,4 +583,4 @@ This needs a one-time `npx wrangler@4 login` by the user (interactive; run it wi
 | Create the Pages project and connect the repository (dashboard), or run `wrangler login` | **User** (needs their Cloudflare account; publishing is an outward-facing action) |
 | Commit and push `viewer/dist/index.html` | Claude, in the build session |
 | Verify the URL, a deep link and that the footer's content commit equals the local build's | Claude (Claude in Chrome) or the user |
-| Record the URL in the log (Diagram Index) and in the handoff | Claude |
+| Record the URL in the log (Diagram Index) | Claude |
