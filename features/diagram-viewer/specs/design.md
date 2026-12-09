@@ -1,6 +1,6 @@
 # Diagram Viewer — Design
 
-Status: draft, 2026-12-08; revised the same day for the user-mandated stack (React + Tailwind + Radix, requirement C-10) and the Q-1 answer; revised again 2026-12-08 for the user decisions on hosting (Cloudflare Pages, §14), visual similarity to the reference viewer (§9) and code location (`viewer/`, Q-4); refined 2026-12-08 for Q-6–Q-9 (public site, committed output with content-commit footer, presentation mode in the MVP, English UI) and content-based SVG freshness (F-11); revised 2026-12-09 for Q-10–Q-13 (one Architecture level with Communication and Code layers tabs, four levels, last level Code, BBB look with page topbar; §4, §7.11, §9); revised again 2026-12-09 for the in-app code viewer and language chips (§7.12, §7.13, §8.6); revised again 2026-12-09 for Q-16/Q-17 (three levels Architecture → Design → Code, module groups in the Design index, level icons). Implements [requirements.md](requirements.md) (IDs `R-n`, `C-n`, `N-n` refer to it).
+Status: draft, 2026-12-08; revised the same day for the user-mandated stack (React + Tailwind + Radix, requirement C-10) and the Q-1 answer; revised again 2026-12-08 for the user decisions on hosting (Cloudflare Pages, §14), visual similarity to the reference viewer (§9) and code location (`viewer/`, Q-4); refined 2026-12-08 for Q-6–Q-9 (public site, committed output with content-commit footer, presentation mode in the MVP, English UI) and content-based SVG freshness (F-11); revised 2026-12-09 for Q-10–Q-13 (one Architecture level with Communication and Code layers tabs, four levels, last level Code, BBB look with page topbar; §4, §7.11, §9); revised again 2026-12-09 for the in-app code viewer and language chips (§7.12, §7.13, §8.6); revised again 2026-12-09 for Q-16/Q-17 (three levels Architecture → Design → Code, module groups in the Design index, level icons), then for Q-19 (Code level as code browser with walkthrough steps; §7.10, §7.12). Implements [requirements.md](requirements.md) (IDs `R-n`, `C-n`, `N-n` refer to it).
 
 ## 1. Overview
 
@@ -218,7 +218,7 @@ One canonical form per view, built from the path (R-9):
 | Architecture, Code layers tab | `#/architecture/code-layers` · `#/architecture/code-layers?select=WEB` (focus from the subsystem) |
 | Design index | `#/design` (by module) · `#/design?module=bbb-common-web` · `#/design?by=pattern` |
 | Design diagram | `#/design/strategy-RecordingService` |
-| Code | `#/code/strategy-RecordingService` |
+| Code | `#/code/strategy-RecordingService` (step 1) · `#/code/strategy-RecordingService?step=3` · `#/code/strategy-RecordingService?cite=bbb-common-web/…/MeetingService.java:870` (opens the step containing it, or Other evidence) |
 
 Optional suffix `&z=<scale>,<x>,<y>` restores zoom/pan (S). On load the app rebuilds the canonical path for the view (§4.1), so the breadcrumb is the same whether the view was reached by clicking or by link. Navigation pushes history entries (`location.hash = …`); `hashchange` re-renders (R-4.3).
 
@@ -365,7 +365,31 @@ Global shortcuts (one `keydown` listener in `<App>`, ignored when the event targ
 
 ### 7.10 Code page (R-8)
 
-Sections, top to bottom: diagram thumbnail (C) · finding row as a `<dl>` (Pattern, Central class, Participants, Evidence, Confidence, Presented) · snippet through `<Markdown>` (`react-markdown` + `remark-gfm`; raw HTML disabled, which is the library default; code blocks in monospace; `path:line-line` headings linked) · "Presented Example" section of the findings file in a Radix `Collapsible`, closed by default (S). Each section shows its source file, so nothing on the page reads as the viewer's own claim (C-7).
+```
+┌ Code — Strategy: RecordingService ─────────────────────────────────────┐  ┌───────────────┐
+│ Strategy: RecordingService      (Strategy)(presented)(confirmed)        │  │ [diagram, the │ preview, always visible,
+└─────────────────────────────────────────────────────────────────────────┘  │  step's class │ click → Design
+REQUEST FLOW · 6 STEPS   ┌──────────────────────────────────────────────┐  │  outlined]    │
+┌──────────────────────┐ │ Step 3 of 6                                  │  └───────────────┘
+│ 1 Point of choice …  │ │ Context                                      │
+│ 2 Context            │ │ delegates through the interface and never …  │
+│▐3 Context          ▌ │ ├──────────────────────────────────────────────┤
+│ 4 Strategy           │ │ (Java) …/api/MeetingService.java:832-834  GitHub ↗ │
+│ 5 Concrete strategy… │ │ ⇡ 810–819                                     │
+│ 6 Concrete strategy… │ │ 831 │                                         │
+│ 7 Other evidence     │ │ 832 ▌ public boolean isRecordingExist(...) {  │  cited lines: #fff8c5 + 3 px blue bar
+└──────────────────────┘ │ ⇣ 847–856                                     │
+                         │ [‹ 2 Context]      ← →      [4 Strategy ›]    │
+                         └──────────────────────────────────────────────┘
+▸ Finding row · findings/strategy.md
+▸ Presented Example — SonarGraph checklist and outcome · findings/strategy.md
+```
+
+- `<CodePage>`: title row with chips (left) and `<DiagramPreview>` (right, 260 px, the Design SVG scaled, the current step's class outlined in blue from its `getBBox()` via the element's alias; `aria-label` "Open the … class diagram"); below, `<StepList>` (260 px) and `<CodeView>` (flex 1); below, two `<Collapsible>` drawers.
+- Steps come from `build-data.ts`: each `### N. <citations>` part of the snippet → `{n, title, description, citations[], lang, fallbackCode}`; `title` / `description` split the part's first paragraph at its first colon; `fallbackCode` is the part's fenced block (R-8.8). A step's class (for the preview outline) is the `.puml` entity whose evidence comment cites the step's first path.
+- "Other evidence" step: the diagram's evidence-comment citations and the finding row's Evidence citations not covered by a step, as a list; choosing one shows it in `<CodeView>`.
+- `<StepList>` cards: 56 px min height, number tile, title (600), file name + lines (mono 11.5 px, ellipsis); current = solid `bbb-blue` card with white text; others white with border.
+- Finding row drawer: `<dl>` (Pattern, Central class, Participants, Evidence, Confidence, Presented), its `path:line` tokens are `<Citation>`s (they switch the step). Each drawer names its source file (C-7).
 
 ### 7.11 Communication tab: selection and kind filter (R-20)
 
@@ -381,28 +405,16 @@ In the browser, `<SelectionOverlay>` draws on the overlay layer (§7.4), never o
 
 `<SidePanel>` lists, for a selection, the edges grouped by `label` with the other end as a button that moves the selection there (so the presenter can walk `bbb-web → to-akka-apps → akka-apps` by clicking), and, for subsystems, the `modules` as links to their cards and a "Show code layers" button that switches tab (R-21.2). The kind chips show their edge count. Everything listed is a diagram arrow or manifest entry (C-7).
 
-### 7.12 Code viewer (R-22)
+### 7.12 Code view (R-22)
 
-`<CodeDialog>` is one Radix `Dialog` mounted at the root (portal container = app root, so it works in fullscreen). Any `<Citation path line>` element (side panel, finding row, snippet heading, subsystem panel) calls `openCode({path, lines, siblings})`, where `siblings` are the other citations of the same element for ‹ / › navigation.
+`<CodeView>` renders one step's excerpt inside the Code page (no dialog; Q-19). Any `<Citation path line>` elsewhere (Design side panel, subsystem panel) navigates to `#/code/<diagram>?cite=<path:line>`; the Code page resolves it to the step whose citations contain the line, else to "Other evidence".
 
-```
-┌───────────────────────────────────────────────────────────────────────────────┐
-│ (☕ Java)  bbb-common-web/src/main/java/org/bigbluebutton/api/MeetingService.java:870   ‹ 6/6 › ✕ │  header, #f6f8fa
-│ Evidence for MeetingService · setPublishRecording               lines 858–886 · commit 4c3a477 │
-├───────────────────────────────────────────────────────────────────────────────┤
-│ 869 │                                                                          │
-│ 870 ▌  public void setPublishRecording(List<String> idList, boolean publish) { │  cited line: #fff8c5 + 3 px blue bar
-│ 871 │    for (String id : idList) {                                             │
-├───────────────────────────────────────────────────────────────────────────────┤
-│ Excerpt from the pinned BigBlueButton commit, shown verbatim.   [Open on GitHub ↗] │
-└───────────────────────────────────────────────────────────────────────────────┘
-```
-
-- Excerpt lookup: `data.code[path]` holds `{ lang, chunks: [{ from, lines: string[] }] }` (from the cache, §8.6); the chunk containing the cited line is shown, scrolled so the cited line sits one third from the top.
-- Highlighting: Prism tokenises each line at open time (no `dangerouslySetInnerHTML` of unknown HTML: Prism's token stream is rendered as React `<span className>`); token colours are GitHub-light values (`keyword #cf222e`, `string #0a3069`, `function #8250df`, `class-name #953800`, `constant #0550ae`, `comment #6e7781`) set in `@theme`.
-- Width `min(920px, 100% − 48px)`, code area max 560 px tall and scrollable both ways; mono 13.5 px, line height 1.6; line numbers not selectable.
-- Keyboard: Esc closes, `[` / `]` previous / next citation, focus returns to the clicked citation (Radix default).
-- Missing excerpt: the dialog shows the header and "Excerpt not cached — Open on GitHub ↗" (R-22.4).
+- Excerpt lookup: `data.code[path]` holds `{ lang, chunks: [{ from, lines: string[] }] }` (from the cache, §8.6); the chunks containing the step's cited ranges are shown, joined by "lines X–Y hidden · expand" gap bars; the first cited line is scrolled to one third from the top.
+- ⇡ / ⇣ bars above and below reveal 10 more lines each, up to the chunk edge (±12 lines, R-22.3).
+- Highlighting: Prism tokenises each line at render time (no `dangerouslySetInnerHTML` of unknown HTML: Prism's token stream is rendered as React `<span className>`); token colours are GitHub-light values (`keyword #cf222e`, `string #0a3069`, `function #8250df`, `class-name #953800`, `constant #0550ae`, `comment #6e7781`, XML tag `#116329`) set in `@theme`.
+- Mono 14.5 px (larger than elsewhere, for the projector), line height 1.6; line numbers not selectable; code area scrolls horizontally, never wraps.
+- Keyboard: `←` / `→` previous / next step (ignored while typing, R-11.2).
+- Missing excerpt: the snippet part's fenced code (R-8.8), labelled "Snippet excerpt"; with no snippet code either, "Excerpt not cached — GitHub ↗" (R-22.4).
 
 ### 7.13 Language chips (R-23)
 
@@ -560,7 +572,7 @@ Order chosen so that a usable viewer exists after step 5 even if the session end
 | — | **MVP cut: demo paths pass, rehearsed in presentation mode** | §8 checklist | |
 | 6 | Publish on Cloudflare Pages (§14): user creates the project; verify URL and deep link | R-18 | 20 min + user |
 | 7 | Card counts and rows without diagram; Presented Example collapsible | R-6.3–4, R-8.3 | 45 min |
-| 7b | Excerpt cache script, `<CodeDialog>` with Prism, citations wired everywhere; language chips | R-22, R-23, R-8.5 | 1.5 h |
+| 7b | Excerpt cache script, `<CodeView>` with Prism, citations navigate to Code; language chips | R-22, R-23 | 1.5 h |
 | 8 | Evidence comments in the Design side panel | R-7.3 | 45 min |
 | 9 | Search, presentation-mode extras (`L`, `E`), accessibility pass, similarity check | R-10, R-12.3, R-16, R-19 | 1 h |
 | 10 | Skill `build-diagram-viewer` via skill-creator; Vitest parser tests; log Diagram Index entry for the viewer | R-15 | 45 min |
@@ -595,7 +607,7 @@ Order chosen so that a usable viewer exists after step 5 even if the session end
 | Look | BBB palette (navy `#283274`, blue `#0F70D7`), no gradients, navy topbar with logo (user decision 2026-12-09, Q-13, R-19) | Reference viewer's light palette with gradient accent and eyebrow pill (2026-12-08); own neutral palette (first draft) |
 | Level model | (superseded by "Level model (2)") Four levels; System and Architecture merged into one Architecture level with Communication and Code layers tabs (user decision 2026-12-09, Q-10) | Five levels L0–L4 (skips L1 on most paths; numbering clashed with the diagram's frames L1–L5) |
 | Last level name | Code (user decision 2026-12-09, Q-11) | Evidence |
-| Code citations | In-app `Dialog` with a bundled, committed excerpt cache and Prism highlighting (user request 2026-12-09, R-22) | New GitHub tab (leaves the page during the talk); fetching from GitHub at runtime (breaks offline, C-3); whole files in the bundle (too large); build-time Shiki HTML (3–5× larger than plain text) |
+| Code citations | On the Code level: code browser with walkthrough steps, bundled committed excerpt cache, Prism highlighting (user decisions 2026-12-09, R-8, R-22, Q-19); a citation on Design navigates there | Code dialog over the Design level (first version of R-22: mixes levels); walkthrough with a right-hand finding panel (alternative B); stacked code cards (alternative C, long page); New GitHub tab (leaves the page during the talk); fetching from GitHub at runtime (breaks offline, C-3); whole files in the bundle (too large); build-time Shiki HTML (3–5× larger than plain text) |
 | Language display | `simple-icons` brand marks + mono name in a chip (R-23) | Text only; an icon font (Devicon: larger, not CC0) |
 | Communication interaction | Derived graph + overlay redraw of arrows; channel / subsystem selection and kind filter (R-20) | Scenario tour of one message flow (needs new evidence per step, C-7; later) |
 | Fonts | Space Grotesk + JetBrains Mono bundled via `@fontsource` | Google Fonts link (network, C-3); system fonts only (less similar) |

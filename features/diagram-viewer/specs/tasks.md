@@ -103,11 +103,12 @@ Rules for whoever runs these:
 - [ ] **5.2 `<DesignIndex>` By pattern.** Grouped by pattern, presented first, rejected last, each entry with its module. — R-6.6, R-7.4
 - [ ] **5.4 Findings parser in `build-data.ts`.** Parse the `## Findings` and `## Rejected Candidates` tables and assign modules. — R-8.2, N-5, §8.3
   - Done when: every Design diagram's row is found, or a warning names it.
-- [ ] **5.5 `<CodePage>`.** — R-8.1, R-8.2, R-8.4, C-7, §7.10, §8.4
-  - The `<FindingRow>` definition list.
-  - The snippet through `<Markdown>` (`react-markdown` + `remark-gfm`), with relative repo links shown as text.
-  - "No snippet" message when there is none.
-  - Each section labelled with its source file.
+- [ ] **5.5 `<CodePage>` (MVP).** — R-8.1–8.8, C-7, §7.10, §8.4
+  - Steps from the snippet parts (title / description split at the first colon); `<StepList>` and `<CodeView>` showing the snippet's own fenced code (R-8.8) until phase 7.
+  - `<DiagramPreview>` top right with the step's class outlined; click opens Design.
+  - Finding row and Presented Example in closed drawers, each labelled with its source file.
+  - "Other evidence" step; "No snippet" message when there is none.
+  - Done when: `#/code/strategy-RecordingService?step=3` shows step 3 "Context" with `MeetingService.java:832-834`, and ← / → move between the 6 steps (+ Other evidence).
 - [ ] **5.6 "Code" action and findings-file link on Design.** — R-3.3, R-7.2
 
 - [ ] **5.7a Presentation mode core.** `F` toggles fullscreen on the app root; the topbar and level band collapse to one navy row; Radix portals get the app root as `container`. — R-12.1, R-12.2, §7.2
@@ -145,10 +146,10 @@ Rules for whoever runs these:
 - [ ] **7.3 "Presented Example" section on the Code page.** Render it in a Radix `Collapsible`, closed by default. — R-8.3, C-7
 - [ ] **7.4 Excerpt cache.** `scripts/build-excerpts.ts` + `npm run excerpts`; commit `viewer/data/code-excerpts.json`. — R-22.4–22.6, C-5, §8.6
   - Done when: it refuses a `bbb-source/` not at the pinned commit, the cache is under 800 KB, and `MeetingService.java:870` is in it.
-- [ ] **7.5 `<CodeDialog>`.** Radix `Dialog` with Prism (GitHub-light token colours), line numbers, cited-line highlight, ‹ / › between sibling citations, "Open on GitHub ↗". — R-22.1–22.3, §7.12
-  - Done when: clicking `MeetingService.java:870` in the Design side panel opens the excerpt 858–886 with line 870 highlighted, in and out of fullscreen, with the network off.
-- [ ] **7.6 Wire every citation.** Side panel, finding rows, snippet headings and subsystem panel use `<Citation>`; missing excerpts show the GitHub fallback. — R-8.5, R-22.4
-- [ ] **7.7 Language chips.** `languages` per module in the manifest; `simple-icons` paths into `data.icons`; `<LangChip>` on module groups, compact cards, the code dialog and Code-page snippet parts. — R-23, §7.13
+- [ ] **7.5 Real excerpts in `<CodeView>`.** Prism (GitHub-light token colours), line numbers, cited-line highlight, ⇡ / ⇣ bars, gap bars, "GitHub ↗". — R-22.2–22.4, §7.12
+  - Done when: step 3 of `strategy-RecordingService` shows `MeetingService.java` 820–846 from the cache with 832–834 highlighted, with the network off.
+- [ ] **7.6 Citations navigate to Code.** Design side panel and subsystem panel citations go to `#/code/<diagram>?cite=…`, landing on the matching step or Other evidence. — R-22.1, §7.12
+- [ ] **7.7 Language chips.** `languages` per module in the manifest; `simple-icons` paths into `data.icons`; `<LangChip>` on module groups, compact cards and the Code view's file header. — R-23, §7.13
 
 ## Phase 8 — Evidence comments in the Design side panel (≈ 45 min)
 
