@@ -128,8 +128,8 @@ Rules for whoever runs these:
 - [x] **5.10** `viewer/dist/index.html` opens from disk with the network off and a clean console. — C-3
 - [ ] **5.10a** Rehearse both demo paths in presentation mode (`F`) at 1280×720, as the second half of the class will run them. — R-12.4
   - In progress: run headless at 1280×720 in fullscreen (both paths pass, dialogs visible in fullscreen); the presenter's own rehearsal is still to do.
-- [ ] **5.11** Commit `viewer/dist/index.html`, the manifest and the sources, and push.
-  - Committed (5fa5556d70 sources, 4ae5a81c23 bundle); push pending.
+- [x] **5.11** Commit `viewer/dist/index.html`, the manifest and the sources, and push.
+  - Pushed to origin/refactor 2026-12-09 (bundle 7274156a1a).
 
 ## Phase 6 — Publish on Cloudflare Pages (≈ 20 min + user)
 
