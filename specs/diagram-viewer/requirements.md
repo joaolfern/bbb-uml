@@ -1,6 +1,6 @@
 # Diagram Viewer — Requirements
 
-Status: draft, 2026-12-08. Companion: [design.md](design.md).
+Status: draft, 2026-12-08; revised the same day (user decisions: stack React + Tailwind + Radix, C-10; Q-1 answered). Companion: [design.md](design.md).
 Origin: final-week plan, section "Diagram viewer" ([plans/2026-12-05-final-week.md](../../plans/2026-12-05-final-week.md)), and the decisions taken in session `2026-12-05_10-51_final-week-plan` (inputs 03, 05, 06).
 
 ## 1. Purpose
@@ -58,12 +58,13 @@ Out of scope:
 | C-1 | The `.puml` files are not modified for the viewer. `lint_puml.py` and `check_citations.py` keep working unchanged. |
 | C-2 | Diagrams are shown from the SVGs PlantUML rendered, without changing their notation, colours or text. Overlays (highlight, badge) are drawn on top and never alter the SVG content. |
 | C-3 | The built viewer works offline from `file://` and from any static host: no network request at runtime, no CDN, no web fonts. |
-| C-4 | The build uses only what the repository already needs (Python 3 stdlib, Java + PlantUML for rendering). No npm packages, no build-time AI. |
+| C-4 | The viewer has its own Node toolchain under `viewer/` (npm, lockfile committed, `npm ci` reproducible). Dependencies are limited to the C-10 stack, its build tooling and the Markdown renderer named in the design; adding another runtime dependency needs a design change. No build-time AI. The rest of the repository keeps its Python + Java tooling. |
 | C-5 | Nothing is written inside `bbb-source/`. The viewer reads `bbb-source/` only optionally (C-6). |
 | C-6 | The build must succeed when `bbb-source/` is absent (it is git-ignored and missing in fresh worktrees). |
 | C-7 | Text from `findings/` and `findings/snippets/` is shown verbatim; the viewer never rewrites, summarizes or re-scores a finding, and never states a SonarGraph result that is not written in the repository. |
 | C-8 | Light theme only for the first release. |
 | C-9 | The first release must be buildable in one working session (deadline: before the class on Thu 2026-12-10). Priorities in §6 reflect that. |
+| C-10 | The front-end is built with **React**, **Tailwind CSS** and **Radix UI** primitives (user decision, 2026-12-08). Interactive widgets (dialogs, tooltips, collapsibles, scroll areas, toggles) use Radix rather than hand-made equivalents; styling uses Tailwind utilities and theme tokens, not separate CSS files per component. |
 
 ## 6. Functional requirements
 
@@ -143,7 +144,7 @@ Acceptance criteria use EARS (WHEN / WHILE / IF … THE viewer SHALL …).
 2. Selecting a result SHALL open that view with the full path in the breadcrumb.
 
 ### R-11 Keyboard — M
-1. Every action SHALL be reachable from the keyboard; `?` SHALL show the shortcut list.
+1. Every action SHALL be reachable from the keyboard; `?` SHALL show the shortcut list (in a dialog).
 2. Shortcuts SHALL be ignored while typing in the search box.
 
 ### R-12 Presentation mode — S
@@ -158,8 +159,8 @@ Acceptance criteria use EARS (WHEN / WHILE / IF … THE viewer SHALL …).
 3. Every diagram SHALL be reachable from L0 by hotspots, cards and index pages. THE build SHALL check this (eval) and fail otherwise.
 
 ### R-14 Build — M
-1. `make viewer` SHALL re-render stale SVGs (as `make render` does) and then write `viewer/index.html`.
-2. The output SHALL be one self-contained HTML file (CSS, JS, SVGs and data inline) under 3 MB.
+1. `make viewer` SHALL re-render stale SVGs (as `make render` does), run `npm ci` if `viewer/node_modules` is missing, generate the viewer data, and run the production build, writing `viewer/dist/index.html`.
+2. The output SHALL be one self-contained HTML file (JS, CSS, SVGs and data inline; no external chunks or assets) under 3 MB, so it opens from `file://` (C-3).
 3. Two builds from the same commit SHALL produce byte-identical output, apart from the build timestamp.
 4. THE viewer SHALL show the build time and the short git commit in its footer.
 5. IF any `.svg` is missing or older than its `.puml` after rendering, THEN THE build SHALL fail.
@@ -182,17 +183,17 @@ Only if time allows. Diagrams then sit on a white "paper" card; their SVG is nev
 |---|---|
 | N-1 | Performance: first view interactive in < 1 s on a laptop for the current 19 diagrams (~390 KB of SVG); view change < 100 ms. |
 | N-2 | Browsers: current Chrome, Edge and Firefox, desktop. Touch and mobile are not targeted. |
-| N-3 | Maintainability: generator in one Python file using only the stdlib; front-end in vanilla JS (ES2020) and CSS; no framework. |
+| N-3 | Maintainability: TypeScript (strict) for both the data generator and the app, sharing one set of types for the manifest and the generated data; `tsc --noEmit` passes. |
 | N-4 | Licensing: any code or CSS borrowed from konraddzbik/architecture-diagram-skill (MIT) keeps its copyright notice in a comment. |
 | N-5 | Robustness: a malformed findings table or snippet degrades only its own card or page (shown as "could not be parsed: <file>") and is also reported as a build warning. |
 
 ## 8. Acceptance (release checklist)
 
-- [ ] `make viewer` succeeds on a clean clone without `bbb-source/`.
+- [ ] `make viewer` succeeds on a clean clone without `bbb-source/` (network needed only for the first `npm ci`).
 - [ ] Every `.puml` under `diagrams/` is in the manifest once and reachable from L0 (build eval passes).
 - [ ] Demo path works with mouse only and with keyboard only: L0 → click `bbb-web` → L1 → click `bbb-common-web/src/main/java` → L2 card → `Strategy: RecordingService` → L3 → Evidence → L4 → Backspace ×4 back to L0.
 - [ ] A non-JVM path works: L0 → `html5 client` → L2 `bigbluebutton-html5` (L1 shown as skipped) → `Observer: ObservableStorage` → L4.
-- [ ] Opening `viewer/index.html` from disk with the network disabled shows no errors in the console.
+- [ ] Opening `viewer/dist/index.html` from disk with the network disabled shows no errors in the console.
 - [ ] Every L3 diagram's SVG is byte-identical to `diagrams/rendered/<id>.svg` apart from added attributes (C-2).
 - [ ] Projected at 1280×720, the ladder and breadcrumb are readable from the back of the room (manual check).
 
@@ -200,6 +201,6 @@ Only if time allows. Diagrams then sit on a white "paper" card; their SVG is nev
 
 | # | Question | Default if not answered |
 |---|---|---|
-| Q-1 | Should L0 components that map to several modules (bbb-web, akka-apps) open L1 or a chooser? | Open L1 with those modules' packages highlighted (design §4.2). |
-| Q-2 | Should the viewer be published (GitHub Pages) or only committed? | Commit `viewer/index.html`; publishing is the user's call. |
+| Q-1 | Should L0 components that map to several modules (bbb-web, akka-apps) open L1 or a chooser? | **Decided 2026-12-08 (user): the default** — open L1 with those modules' packages highlighted (design §4.2). |
+| Q-2 | Should the viewer be published (GitHub Pages) or only committed? | Commit `viewer/dist/index.html`; publishing is the user's call. |
 | Q-3 | Where should finding rows whose module cannot be determined go on L2? | An "Unassigned" card, listed last, plus a build warning. |
