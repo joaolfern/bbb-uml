@@ -1,6 +1,6 @@
 # Diagram Viewer — Tasks
 
-Status: not started, 2026-12-08; refined the same day for user decisions Q-6–Q-9 (public site, committed bundle, presentation mode in the MVP, English UI); revised 2026-12-09 for Q-10–Q-13 (one Architecture level with Communication and Code layers tabs, four levels, last level Code, BBB look). Implements [requirements.md](requirements.md) through [design.md](design.md). Phases follow the design's implementation plan (§11). Each task names the requirements it covers (`R-n`, `C-n`, `N-n`) and the design section it builds (`§n`).
+Status: not started, 2026-12-08; refined the same day for user decisions Q-6–Q-9 (public site, committed bundle, presentation mode in the MVP, English UI); revised 2026-12-09 for Q-10–Q-13 (one Architecture level with Communication and Code layers tabs, four levels, last level Code, BBB look); revised again 2026-12-09 for the in-app code viewer (R-22) and language chips (R-23). Implements [requirements.md](requirements.md) through [design.md](design.md). Phases follow the design's implementation plan (§11). Each task names the requirements it covers (`R-n`, `C-n`, `N-n`) and the design section it builds (`§n`).
 
 Rules for whoever runs these:
 - Work in order. **Phases 1–5 are the MVP** and must pass the checkpoint before any task in phase 6 or later starts (C-9).
@@ -139,12 +139,17 @@ Rules for whoever runs these:
   - Only `index.html` is served.
 - [ ] **6.4 Record the URL.** Add it to the log's Diagram Index. — §14.4
 
-## Phase 7 — Card counts and evidence extras (≈ 1 h)
+## Phase 7 — Card counts, code viewer, language chips (≈ 2.25 h)
 
 - [ ] **7.1 Per-pattern counts on cards.** Confidence chips and the rejected count. — R-6.3, §9.1
 - [ ] **7.2 Finding rows without a diagram.** Show them as plain lines on cards, folded under one count line per pattern (closed by default); put unknown modules on an "Unassigned" card. — R-6.4, Q-3
 - [ ] **7.3 "Presented Example" section on the Code page.** Render it in a Radix `Collapsible`, closed by default. — R-8.3, C-7
-- [ ] **7.4 GitHub links.** `path:line` citations link to the pinned commit and open in a new tab. — R-8.5
+- [ ] **7.4 Excerpt cache.** `scripts/build-excerpts.ts` + `npm run excerpts`; commit `viewer/data/code-excerpts.json`. — R-22.4–22.6, C-5, §8.6
+  - Done when: it refuses a `bbb-source/` not at the pinned commit, the cache is under 800 KB, and `MeetingService.java:870` is in it.
+- [ ] **7.5 `<CodeDialog>`.** Radix `Dialog` with Prism (GitHub-light token colours), line numbers, cited-line highlight, ‹ / › between sibling citations, "Open on GitHub ↗". — R-22.1–22.3, §7.12
+  - Done when: clicking `MeetingService.java:870` in the Design side panel opens the excerpt 858–886 with line 870 highlighted, in and out of fullscreen, with the network off.
+- [ ] **7.6 Wire every citation.** Side panel, finding rows, snippet headings and subsystem panel use `<Citation>`; missing excerpts show the GitHub fallback. — R-8.5, R-22.4
+- [ ] **7.7 Language chips.** `languages` per module in the manifest; `simple-icons` paths into `data.icons`; `<LangChip>` on module cards, mini cards, the code dialog and Code-page snippet parts. — R-23, §7.13
 
 ## Phase 8 — Evidence comments in the Design side panel (≈ 45 min)
 
@@ -176,7 +181,7 @@ Rules for whoever runs these:
   - The freshness rule (embedded-source decoding, F-11).
 - [ ] **10.2 Single-file assertion.** After `vite build`, only `dist/index.html` exists, with no relative or remote `src`/`href` and no `fonts.googleapis`. — R-14.2, C-3
 - [ ] **10.3 Create the skill.** Use `anthropic-skills:skill-creator` to create `.claude/skills/build-diagram-viewer/SKILL.md`. — R-15
-  - It covers adding a diagram to the manifest, running `make viewer`, reading the errors, and that pushing `viewer/dist/` redeploys Cloudflare.
+  - It covers adding a diagram to the manifest, running `npm run excerpts` when citations changed and `bbb-source/` is present, running `make viewer`, reading the errors, and that pushing `viewer/dist/` redeploys Cloudflare.
   - Its check is the reachability eval.
 - [ ] **10.4 Record GIFs of both demo paths on the published URL.** Use Claude in Chrome. — §10
 - [ ] **10.5 Update the log.** Add a Diagram Index entry for the viewer (file and URL) and tick the viewer milestones in Current Status. — CLAUDE.md

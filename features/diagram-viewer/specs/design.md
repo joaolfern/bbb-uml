@@ -1,6 +1,6 @@
 # Diagram Viewer — Design
 
-Status: draft, 2026-12-08; revised the same day for the user-mandated stack (React + Tailwind + Radix, requirement C-10) and the Q-1 answer; revised again 2026-12-08 for the user decisions on hosting (Cloudflare Pages, §14), visual similarity to the reference viewer (§9) and code location (`viewer/`, Q-4); refined 2026-12-08 for Q-6–Q-9 (public site, committed output with content-commit footer, presentation mode in the MVP, English UI) and content-based SVG freshness (F-11); revised 2026-12-09 for Q-10–Q-13 (one Architecture level with Communication and Code layers tabs, four levels, last level Code, BBB look with page topbar; §4, §7.11, §9). Implements [requirements.md](requirements.md) (IDs `R-n`, `C-n`, `N-n` refer to it).
+Status: draft, 2026-12-08; revised the same day for the user-mandated stack (React + Tailwind + Radix, requirement C-10) and the Q-1 answer; revised again 2026-12-08 for the user decisions on hosting (Cloudflare Pages, §14), visual similarity to the reference viewer (§9) and code location (`viewer/`, Q-4); refined 2026-12-08 for Q-6–Q-9 (public site, committed output with content-commit footer, presentation mode in the MVP, English UI) and content-based SVG freshness (F-11); revised 2026-12-09 for Q-10–Q-13 (one Architecture level with Communication and Code layers tabs, four levels, last level Code, BBB look with page topbar; §4, §7.11, §9); revised again 2026-12-09 for the in-app code viewer and language chips (§7.12, §7.13, §8.6). Implements [requirements.md](requirements.md) (IDs `R-n`, `C-n`, `N-n` refer to it).
 
 ## 1. Overview
 
@@ -57,6 +57,7 @@ Facts checked on 2026-12-08 against the files in this repository and the npm reg
 | F-2 | `data-source-line` on an element is the **0-based** `.puml` line of its declaration (`OutMsgRouter`: `data-source-line="17"`, declared on line 18; its `' evidence:` on line 17) | `adapter-OutMessageGatewayImp.puml:17-18` vs. its SVG | Click → evidence comments (R-7.3, §7.6) |
 | F-3 | **Empty packages are not emitted as `<g>` groups**: in `view-module-layers.svg` the 13 packages (`CTRL`, `CWJAVA`, …) have no `data-qualified-name`; only frames `L1`–`L5` and the links (`<!--link CTRL to SVC-->`, `data-entity-1="ent0002"`) carry ids | `diagrams/rendered/view-module-layers.svg` | Fallback resolution by label text (§7.4) |
 | F-4 | Links carry `data-entity-1/2`, `data-link-type` and a comment `<!--link A to B-->` | same | Could highlight edges between highlighted elements (not needed for R) |
+| F-14 | `bbb-source/` is at the pinned commit `4c3a477fe3e34a7da6854c491be2c8d02e83c083`; `MeetingService.java:858-886` holds the `setPublishRecording` citation `:870` verbatim. `simple-icons` 16.40 (CC0-1.0) has `openjdk`, `scala`, `apachegroovy`, `typescript`, `javascript`, `ruby`, `go`, `hasura`; analysed file counts per module (e.g. `bigbluebutton-html5` 357 `.ts`, 247 `.tsx`, 201 `.jsx`; `record-and-playback` 91 `.js`, 59 `.rb`) | `git -C bbb-source rev-parse HEAD`, `npm pack simple-icons`, `find` per module, 2026-12-09 | Code viewer excerpts (§7.12, §8.6); language chips (§7.13) |
 | F-5 | 19 diagrams: 2 architecture views, 17 pattern diagrams; 10 snippets; rendered SVGs total ~390 KB | `diagrams/`, `findings/snippets/` | Fits inline in one file with the React bundle (R-14.2, N-1) |
 | F-6 | Finding tables have the header `\| Pattern \| Central class \| Participants \| Evidence \| Confidence \| Presented \| Diagram \|`; central class is usually followed by its module in parentheses, e.g. `` `ResponseBuilder` (bbb-common-web) `` | `findings/facade.md` `## Findings` | Module assignment of rows (§8.3) |
 | F-7 | Node 24.20 and npm 11.19 are installed; current versions: react 19.3, tailwindcss 4.3 (+ `@tailwindcss/vite`), radix-ui 1.8 (unified package), vite 8.4, `@vitejs/plugin-react` 6.3, vite-plugin-singlefile 2.3, react-markdown 10.1, remark-gfm 4.0, typescript 7.0, tsx 4.23, vitest 5.1 | `node --version`, `npm view <pkg> version` | Pinned majors in §7.1 |
@@ -160,7 +161,7 @@ Modules with findings rows but no diagram (e.g. `bbb-graphql-middleware`: `Hasur
     { "id": "code",         "name": "Code",         "purpose": "The code and the findings behind a diagram" }
   ],
   "modules": [
-    { "id": "bbb-common-web", "label": "bbb-common-web", "lang": "Java/Scala", "coreJvm": true }
+    { "id": "bbb-common-web", "label": "bbb-common-web", "languages": ["java", "scala"], "coreJvm": true }
   ],
   "diagrams": [
     { "id": "view-system-pubsub", "level": "architecture", "tab": "communication",
@@ -232,6 +233,8 @@ Optional suffix `&z=<scale>,<x>,<y>` restores zoom/pan (S). On load the app rebu
 | `tailwindcss` 4 + `@tailwindcss/vite` | Styling; tokens in `@theme` (§9) (C-10) |
 | `react-markdown` 10 + `remark-gfm` 4 | Snippets and findings sections, verbatim (R-8.1, C-7); GFM for pipe tables |
 | `@fontsource/space-grotesk` 5, `@fontsource/jetbrains-mono` 5 | Reference typefaces, bundled (R-19.2, C-3) |
+| `prismjs` 1 (MIT; core + java, scala, groovy, ruby, typescript, tsx, javascript, jsx, go, yaml, markup, json) | Syntax highlighting in the code viewer (R-22.1), ~40 KB |
+| dev: `simple-icons` 16 (CC0-1.0) | Language icon paths, read at build time into `data.json` (R-23.2) |
 | dev: `vite` 8, `@vitejs/plugin-react` 6, `vite-plugin-singlefile` 2, `typescript` 7, `tsx` 4, `vitest` 5 | Build, data script, tests |
 
 Not used, on purpose: a router library (the hash router is ~40 lines, §7.5), a state library (one `useReducer`), a pan/zoom library (§7.6; the gesture rules of R-5.4 are easier to own), icon packs (`@radix-ui/react-icons` is acceptable if needed, since it is part of Radix), any CSS-in-JS. Adding others needs a design change (C-4).
@@ -375,6 +378,33 @@ In the browser, `<SelectionOverlay>` draws on the overlay layer (§7.4), never o
 
 `<SidePanel>` lists, for a selection, the edges grouped by `label` with the other end as a button that moves the selection there (so the presenter can walk `bbb-web → to-akka-apps → akka-apps` by clicking), and, for subsystems, the `modules` as links to their cards and a "Show code layers" button that switches tab (R-21.2). The kind chips show their edge count. Everything listed is a diagram arrow or manifest entry (C-7).
 
+### 7.12 Code viewer (R-22)
+
+`<CodeDialog>` is one Radix `Dialog` mounted at the root (portal container = app root, so it works in fullscreen). Any `<Citation path line>` element (side panel, finding row, snippet heading, subsystem panel) calls `openCode({path, lines, siblings})`, where `siblings` are the other citations of the same element for ‹ / › navigation.
+
+```
+┌───────────────────────────────────────────────────────────────────────────────┐
+│ (☕ Java)  bbb-common-web/src/main/java/org/bigbluebutton/api/MeetingService.java:870   ‹ 6/6 › ✕ │  header, #f6f8fa
+│ Evidence for MeetingService · setPublishRecording               lines 858–886 · commit 4c3a477 │
+├───────────────────────────────────────────────────────────────────────────────┤
+│ 869 │                                                                          │
+│ 870 ▌  public void setPublishRecording(List<String> idList, boolean publish) { │  cited line: #fff8c5 + 3 px blue bar
+│ 871 │    for (String id : idList) {                                             │
+├───────────────────────────────────────────────────────────────────────────────┤
+│ Excerpt from the pinned BigBlueButton commit, shown verbatim.   [Open on GitHub ↗] │
+└───────────────────────────────────────────────────────────────────────────────┘
+```
+
+- Excerpt lookup: `data.code[path]` holds `{ lang, chunks: [{ from, lines: string[] }] }` (from the cache, §8.6); the chunk containing the cited line is shown, scrolled so the cited line sits one third from the top.
+- Highlighting: Prism tokenises each line at open time (no `dangerouslySetInnerHTML` of unknown HTML: Prism's token stream is rendered as React `<span className>`); token colours are GitHub-light values (`keyword #cf222e`, `string #0a3069`, `function #8250df`, `class-name #953800`, `constant #0550ae`, `comment #6e7781`) set in `@theme`.
+- Width `min(920px, 100% − 48px)`, code area max 560 px tall and scrollable both ways; mono 13.5 px, line height 1.6; line numbers not selectable.
+- Keyboard: Esc closes, `[` / `]` previous / next citation, focus returns to the clicked citation (Radix default).
+- Missing excerpt: the dialog shows the header and "Excerpt not cached — Open on GitHub ↗" (R-22.4).
+
+### 7.13 Language chips (R-23)
+
+`<LangChip lang="java">`: inline-flex, 1 px `border` colour, rounded full, white; brand icon (16 px; 14 px in mini cards) + name in JetBrains Mono 600 12 px. Icon paths and brand colours come from `data.icons` (written by `build-data.ts` from `simple-icons`, so the app bundle carries only the 8 paths, ~11 KB). Java uses the OpenJDK mark in `#0f1419`; JavaScript's mark is drawn on a `#0f1419` tile. Mapping from file extension to language: `.java` java, `.scala` scala, `.groovy` groovy, `.ts` `.tsx` ts, `.js` `.jsx` `.mjs` js, `.rb` ruby, `.go` go, `.yaml` `.yml` yaml (text-only), `.xml` xml (text-only).
+
 ## 8. Data generator `viewer/scripts/build-data.ts`
 
 Run with `tsx`; Node built-ins only (`node:fs`, `node:path`, `node:child_process`), plus the shared `src/types.ts`.
@@ -387,7 +417,8 @@ Run with `tsx`; Node built-ins only (`node:fs`, `node:path`, `node:child_process
 4. Parse the findings files (§8.3); read snippets and the "Presented Example" sections as raw Markdown strings (rendered in the browser, §7.10).
 5. Compute counts per module × pattern × confidence, and the reachability eval.
 6. Write `src/generated/data.json` (`ViewerData`), with the content commit in `build`: `git log -1 --format=%h%x09%cs -- diagrams findings viewer ':!viewer/dist'` (short hash and commit date of the last change to any input), and `dirty: true` if `git status --porcelain` lists changes under those paths. No wall-clock time (R-14.3, R-14.4). Without git (e.g. an exported tarball), `build` is `"unknown"` and a warning is printed.
-7. Print a summary: diagrams, modules, hotspots, warnings; exit 1 on any error. `--check` validates without writing.
+7. Read `viewer/data/code-excerpts.json` (§8.6) into `data.code`; warn for every citation without an excerpt. Read the 8 icons from `simple-icons` into `data.icons`.
+8. Print a summary: diagrams, modules, hotspots, excerpt cache size, warnings; exit 1 on any error. `--check` validates without writing.
 
 ### 8.2 Determinism (R-14.3)
 
@@ -412,6 +443,7 @@ Rendered at runtime by `react-markdown` + `remark-gfm` (§7.10); the generator o
 | `dev` | `npm run data && vite` |
 | `build` | `npm run data && tsc --noEmit && vite build` |
 | `test` | `vitest run` |
+| `excerpts` | `tsx scripts/build-excerpts.ts` (needs `bbb-source/` at the pinned commit; §8.6) |
 
 `vite.config.ts`: plugins `react()`, `tailwindcss()`, `viteSingleFile()`; `build.outDir = 'dist'`, `build.assetsInlineLimit` high enough that nothing is emitted separately; `base: './'`.
 
@@ -420,6 +452,16 @@ Rendered at runtime by `react-markdown` + `remark-gfm` (§7.10); the generator o
 viewer: render
 	cd viewer && ( [ -d node_modules ] || npm ci ) && npm run build
 ```
+
+### 8.6 Excerpt cache (`npm run excerpts`, R-22.4–22.6)
+
+`viewer/scripts/build-excerpts.ts`, run by hand or by the build skill when citations change; not part of `npm run build` (C-6):
+1. Check `git -C bbb-source rev-parse HEAD` equals the manifest's `source.commit`; else exit 1 (C-5).
+2. Collect every citation the viewer shows: evidence comments of all diagrams (abbreviations expanded, §7.8), the Evidence cells of finding and rejected rows that have a diagram, snippet part headings, subsystem panel entries. Parse `path:N`, `path:N-M` and the `:N` continuations that follow a path.
+3. Per file, take each cited range ±12 lines, merge overlapping windows, read those lines verbatim (fail if a line is past the end of the file).
+4. Write `viewer/data/code-excerpts.json` (`{commit, files: {path: {lang, chunks}}}`, sorted keys) and print its size; fail above 800 KB.
+
+The cache is committed, so the build, Cloudflare and fresh clones never need `bbb-source/`.
 
 ## 9. Visual design — BigBlueButton look
 
@@ -514,7 +556,8 @@ Order chosen so that a usable viewer exists after step 5 even if the session end
 | 5b | Presentation mode core: `F` fullscreen with portal container, legibility at 1280×720 (Must since Q-8) | R-12.1, R-12.2 | 20 min |
 | — | **MVP cut: demo paths pass, rehearsed in presentation mode** | §8 checklist | |
 | 6 | Publish on Cloudflare Pages (§14): user creates the project; verify URL and deep link | R-18 | 20 min + user |
-| 7 | Card counts and rows without diagram; Presented Example collapsible; GitHub links | R-6.3–4, R-8.3, R-8.5 | 1 h |
+| 7 | Card counts and rows without diagram; Presented Example collapsible | R-6.3–4, R-8.3 | 45 min |
+| 7b | Excerpt cache script, `<CodeDialog>` with Prism, citations wired everywhere; language chips | R-22, R-23, R-8.5 | 1.5 h |
 | 8 | Evidence comments in the Design side panel | R-7.3 | 45 min |
 | 9 | Search, presentation-mode extras (`L`, `E`), accessibility pass, similarity check | R-10, R-12.3, R-16, R-19 | 1 h |
 | 10 | Skill `build-diagram-viewer` via skill-creator; Vitest parser tests; log Diagram Index entry for the viewer | R-15 | 45 min |
@@ -535,7 +578,8 @@ Order chosen so that a usable viewer exists after step 5 even if the session end
 | The committed bundle lags behind the inputs (someone edits findings and forgets `make viewer`) | Footer shows the content commit; the build skill (R-15) and the Wed 12-09 "viewer pointed at final diagrams" milestone end with `make viewer` and a commit |
 | The edge highlight drifts from the SVG arrow (stroke copied into the overlay) | Overlay uses the same `viewBox` and the path data verbatim; checked on `to-akka-apps` in the browser smoke test |
 | Channel boxes in `REDIS` are small at fit zoom on a projector | Selecting a channel zooms to the selection's bounding box (S); the side panel names it in large type |
-| Bundle size (React + Radix + markdown ≈ 250–350 KB, fonts ≈ 150 KB, SVG ≈ 390 KB) | Well under 3 MB (R-14.2); latin subsets only; only the Radix primitives of §7.3 imported |
+| Bundle size (React + Radix + markdown ≈ 250–350 KB, fonts ≈ 150 KB, SVG ≈ 390 KB, Prism ≈ 40 KB, excerpts ≤ 800 KB) | Under 3 MB (R-14.2); latin subsets only; only the Radix primitives of §7.3 and the Prism languages of §7.1 imported; excerpt budget enforced (R-22.6) |
+| Excerpt cache drifts from findings (a new citation, cache not refreshed) | Build warns per missing citation; the dialog still opens with the GitHub link (R-22.4); the build skill runs `npm run excerpts` when `bbb-source/` is present |
 | Cloudflare project not created in time (needs the user's account) | Step 6 is right after the MVP; fallback: open `viewer/dist/index.html` from disk at the class |
 | The site is public while the repository is private (F-12) | Accepted by the user (Q-6, R-18.7). The site contains only what the viewer shows; nothing from `prompts/`, `plans/`, screenshots or `bbb-source/` (R-18.6) |
 | Time: the class is on Thu 2026-12-10, and the stack adds scaffolding | MVP cut after step 5; S/C items are dropped first |
@@ -548,6 +592,8 @@ Order chosen so that a usable viewer exists after step 5 even if the session end
 | Look | BBB palette (navy `#283274`, blue `#0F70D7`), no gradients, navy topbar with logo (user decision 2026-12-09, Q-13, R-19) | Reference viewer's light palette with gradient accent and eyebrow pill (2026-12-08); own neutral palette (first draft) |
 | Level model | Four levels; System and Architecture merged into one Architecture level with Communication and Code layers tabs (user decision 2026-12-09, Q-10) | Five levels L0–L4 (skips L1 on most paths; numbering clashed with the diagram's frames L1–L5) |
 | Last level name | Code (user decision 2026-12-09, Q-11) | Evidence |
+| Code citations | In-app `Dialog` with a bundled, committed excerpt cache and Prism highlighting (user request 2026-12-09, R-22) | New GitHub tab (leaves the page during the talk); fetching from GitHub at runtime (breaks offline, C-3); whole files in the bundle (too large); build-time Shiki HTML (3–5× larger than plain text) |
+| Language display | `simple-icons` brand marks + mono name in a chip (R-23) | Text only; an icon font (Devicon: larger, not CC0) |
 | Communication interaction | Derived graph + overlay redraw of arrows; channel / subsystem selection and kind filter (R-20) | Scenario tour of one message flow (needs new evidence per step, C-7; later) |
 | Fonts | Space Grotesk + JetBrains Mono bundled via `@fontsource` | Google Fonts link (network, C-3); system fonts only (less similar) |
 | Hosting | Cloudflare Pages serving the committed `viewer/dist/`, public (user decisions 2026-12-08, §14, Q-6, Q-7) | GitHub Pages; Cloudflare Access in front of the site; building on Cloudflare (would need only Node since the SVGs are committed and freshness is content-based, but the user chose the committed bundle so it also opens without Node) |

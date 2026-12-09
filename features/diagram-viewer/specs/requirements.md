@@ -1,6 +1,6 @@
 # Diagram Viewer — Requirements
 
-Status: draft, 2026-12-08; revised the same day (user decisions: stack React + Tailwind + Radix, C-10; Q-1 answered); revised again 2026-12-08 (user decisions: code stays in `viewer/`, publish on Cloudflare Pages, deterministic build accepted on condition the result resembles the reference skill — R-18, R-19); refined 2026-12-08 (user decisions Q-6–Q-9: public site, committed build output, live walk-through in the second half of the class, English UI); revised 2026-12-09 (user decisions Q-10–Q-13: System and Architecture merged into one Architecture level with Communication and Code layers tabs, four levels, last level renamed Code, BBB palette with a page topbar). Companion: [design.md](design.md).
+Status: draft, 2026-12-08; revised the same day (user decisions: stack React + Tailwind + Radix, C-10; Q-1 answered); revised again 2026-12-08 (user decisions: code stays in `viewer/`, publish on Cloudflare Pages, deterministic build accepted on condition the result resembles the reference skill — R-18, R-19); refined 2026-12-08 (user decisions Q-6–Q-9: public site, committed build output, live walk-through in the second half of the class, English UI); revised 2026-12-09 (user decisions Q-10–Q-13: System and Architecture merged into one Architecture level with Communication and Code layers tabs, four levels, last level renamed Code, BBB palette with a page topbar); revised again 2026-12-09 (user requests: in-app code viewer instead of a GitHub tab, R-22; language icons, R-23). Companion: [design.md](design.md).
 Origin: final-week plan, section "Diagram viewer" ([plans/2026-12-05-final-week.md](../../../plans/2026-12-05-final-week.md)), and the decisions taken in session `2026-12-05_10-51_final-week-plan` (inputs 03, 05, 06).
 
 ## 1. Purpose
@@ -65,8 +65,8 @@ Why one Architecture level (user decision 2026-12-09, Q-10): the two architectur
 | C-1 | The `.puml` files are not modified for the viewer. `lint_puml.py` and `check_citations.py` keep working unchanged. |
 | C-2 | Diagrams are shown from the SVGs PlantUML rendered, without changing their notation, colours or text. Overlays (highlight, badge) are drawn on top and never alter the SVG content. |
 | C-3 | The built viewer works offline from `file://` and from any static host: no network request at runtime, no CDN, no remotely loaded fonts (fonts are bundled into the file, R-19.2). |
-| C-4 | The viewer has its own Node toolchain under `viewer/` (npm, lockfile committed, `npm ci` reproducible). Dependencies are limited to the C-10 stack, its build tooling, the Markdown renderer and the two bundled fonts named in the design; adding another runtime dependency needs a design change. No build-time AI. The rest of the repository keeps its Python + Java tooling. |
-| C-5 | The viewer neither reads nor writes `bbb-source/`. Code links point to GitHub at the pinned commit (R-8.5); snippets come from `findings/snippets/`. |
+| C-4 | The viewer has its own Node toolchain under `viewer/` (npm, lockfile committed, `npm ci` reproducible). Dependencies are limited to the C-10 stack, its build tooling, the Markdown renderer, the two bundled fonts, the code highlighter `prismjs` (R-22) and the build-time icon set `simple-icons` (R-23) named in the design; adding another runtime dependency needs a design change. No build-time AI. The rest of the repository keeps its Python + Java tooling. |
+| C-5 | Nothing is written inside `bbb-source/`. The viewer reads `bbb-source/` only in one optional build step, `npm run excerpts`, which refreshes the committed code-excerpt cache (R-22.4) and only from a checkout at the pinned commit. The normal build and the page never read it. |
 | C-6 | The build must succeed when `bbb-source/` is absent (it is git-ignored and missing in fresh worktrees). |
 | C-7 | Text from `findings/` and `findings/snippets/` is shown verbatim; the viewer never rewrites, summarizes or re-scores a finding, and never states a SonarGraph result that is not written in the repository. |
 | C-8 | Light theme only for the first release. |
@@ -139,7 +139,7 @@ Acceptance criteria use EARS (WHEN / WHILE / IF … THE viewer SHALL …).
 2. THE page SHALL show the diagram's finding row (or rejected-candidate row) from `findings/<pattern>.md` as a field list.
 3. WHERE the diagram is its pattern's presented example, THE page SHALL show the "Presented Example" section of `findings/<pattern>.md` (SonarGraph checklist and recorded outcome) verbatim, collapsed by default. *(S)*
 4. IF a diagram has no snippet, THEN THE page SHALL say "No snippet (only presented examples and presented rejections have one)" and still show the row.
-5. `path:line` citations of BigBlueButton code SHALL link to the pinned commit on GitHub (`4c3a477fe3e34a7da6854c491be2c8d02e83c083`), opening in a new tab. *(S)*
+5. `path:line` citations of BigBlueButton code SHALL open the in-app code viewer (R-22). *(S)*
 6. THE page SHALL keep a thumbnail of the Design diagram, clickable back to it. *(C)*
 
 ### R-9 Deep links — M
@@ -217,6 +217,22 @@ Acceptance criteria use EARS (WHEN / WHILE / IF … THE viewer SHALL …).
 2. WHEN a subsystem with Core-JVM modules is selected and the user switches to Code layers, THE viewer SHALL highlight that subsystem's source roots (manifest `focus`, e.g. `bbb-web` → 8 roots). WHEN the selected subsystem has none, THE tab SHALL show the diagram with the message "Code layers cover Core-JVM only".
 3. WHEN a source root is clicked, THE viewer SHALL open its module card (R-3.1).
 
+### R-22 In-app code viewer — M (after the MVP checkpoint)
+*As the presenter, I want a cited line to open inside the viewer, like a GitHub file view, so that the room stays on the page instead of a new tab (user request 2026-12-09).*
+1. WHEN a `path:line` or `path:line-line` citation is clicked anywhere in the viewer (Design side panel, finding row, snippet heading, subsystem panel), THE viewer SHALL open a modal code viewer (Radix `Dialog`) showing the cited file excerpt with line numbers, syntax highlighting in GitHub-light colours, the cited line(s) highlighted and scrolled into view.
+2. THE dialog SHALL show the file path, the cited line, the language (R-23), the excerpt's line range and the pinned commit; buttons for previous / next citation of the same element (e.g. "6 / 6"); Esc and a close button; and "Open on GitHub ↗" linking to the pinned commit (`4c3a477fe3e34a7da6854c491be2c8d02e83c083`) in a new tab.
+3. The excerpt SHALL be the cited lines plus 12 lines of context on each side (merged when citations of one file overlap), shown verbatim (C-7). Text outside the excerpt is not shown; GitHub is one click away.
+4. Excerpts SHALL be bundled into the file (C-3, offline). They live in a committed cache `viewer/data/code-excerpts.json`, generated by `npm run excerpts` from `bbb-source/` at the pinned commit (C-5). THE normal build SHALL read only the cache (C-6); a citation missing from the cache SHALL still open the dialog with "Excerpt not cached — Open on GitHub ↗" and produce a build warning naming it.
+5. `npm run excerpts` SHALL fail IF `bbb-source/` is not at the pinned commit, or IF a cited line is past the end of its file (this also catches stale citations).
+6. THE excerpt cache SHALL stay under 800 KB; the build prints its size.
+
+### R-23 Language chips — S
+*As a reader, I want to see at a glance which language a module or file is written in (user request 2026-12-09).*
+1. Wherever the viewer names a programming language (module cards, mini cards, code viewer header, snippet parts on the Code page), THE viewer SHALL show a **language chip**: the language's brand icon plus its name in JetBrains Mono 600, in a rounded bordered chip.
+2. Icons come from `simple-icons` (CC0-1.0), inlined as SVG paths at build time (no icon font, no network, C-3). First set: Java (OpenJDK mark), Scala, Groovy, TypeScript, JavaScript, Ruby, Go, Hasura. A language with no icon (e.g. XML, YAML) gets a text-only chip.
+3. Each module declares its `languages` in the manifest, ordered by share of analysed code (e.g. `bbb-common-web`: Java, Scala; `bigbluebutton-html5`: TypeScript, JavaScript; `record-and-playback`: Ruby, JavaScript). A file's language is derived from its extension.
+4. Chips are text + icon, never icon alone; the icon is `aria-hidden`. Icons keep their brand colour; JavaScript's yellow mark sits on a dark tile so it keeps ≥ 3:1 contrast.
+
 ### R-17 Dark mode — C
 Only if time allows. Diagrams then sit on a white "paper" card; their SVG is never recoloured (C-2).
 
@@ -259,3 +275,5 @@ Only if time allows. Diagrams then sit on a white "paper" card; their SVG is nev
 | Q-11 | Name of the last level? | **Decided 2026-12-09 (user): Code** (was Evidence; R-8). |
 | Q-12 | Name of the Module level? | **Kept "Module"** (2026-12-09); purpose line says "code module (a top-level directory of the BBB repository)" to separate it from subsystems and source roots. |
 | Q-13 | Look? | **Decided 2026-12-09 (user): BBB palette, no gradients, page topbar with the BBB logo** (R-19); replaces the reference-viewer similarity. |
+| Q-14 | Should code citations open GitHub in a new tab or inside the viewer? | **Decided 2026-12-09 (user): inside the viewer, like a GitHub popup** (R-22); GitHub stays one click away. |
+| Q-15 | How are programming languages shown? | **Decided 2026-12-09 (user): icons and a distinct font** (R-23). Interpreted as brand icon + JetBrains Mono name in a chip. |
