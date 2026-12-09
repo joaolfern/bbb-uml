@@ -80,7 +80,7 @@ The app state is a **path**: an ordered list of steps, one per level, always in 
 
 - The breadcrumb renders the path (R-4.1); the ladder highlights the last step's level and marks the others (R-2.2). No level is ever skipped, so there is no skipped-rung state.
 - The Architecture step keeps its tab and selection (subsystem, channel or kind filter), so going back up restores the picture the presenter left.
-- Going up (Backspace, breadcrumb) truncates the path (R-4.2).
+- Going up (Backspace, breadcrumb) truncates the path (R-4.2). Backspace from the Design index (filtered or not) goes straight to Architecture, since index and module filter are one step of the Design level; the Architecture crumb restores the tab and selection last used (QA 2026-12-09, F1/F11).
 - The Design level can hold two steps: the index (with its grouping and module filter) and a diagram. The breadcrumb shows them as `Design › bbb-common-web › Strategy: RecordingService`.
 - A ladder click on Design without context opens the index unfiltered, by module.
 - Every diagram has one **primary module** in the manifest; a deep link or search result builds the canonical path Architecture (Communication, primary module's subsystem selected) → Design index filtered to the primary module → Design diagram → Code (R-10.2).
@@ -401,7 +401,7 @@ In the browser, `<SelectionOverlay>` draws on the overlay layer (§7.4), never o
 1. **Highlight an edge**: read the link group's `<path d>` and arrowhead `<polygon points>` from the base layer and redraw them in the overlay with `stroke="#0F70D7"` and `stroke-width="3"` (same `viewBox`, so they sit exactly on top).
 2. **Highlight a node**: a rounded rect from `getBBox()` (§7.4 step 1), 2 px blue outline and 10 % blue fill.
 3. **Fade the rest**: one white path over the whole diagram at 60 % opacity with a hole (`fill-rule="evenodd"`) for each highlighted node's box, drawn *below* the highlighted arrow copies, so the selected elements keep full contrast and their arrows are redrawn on top.
-4. Selection rules: channel → the channel + all edges touching it + their other ends (R-20.1); subsystem → the same around the subsystem (R-20.2); kind chips → all edges of the active kinds and their ends (R-20.3); a node selection and kind chips combine by intersection. Esc or a click on empty canvas clears.
+4. Selection rules: channel → the channel + all edges touching it + their other ends (R-20.1); subsystem → the same around the subsystem (R-20.2); kind chips → all edges of the active kinds and their ends (R-20.3); a node selection and kind chips are exclusive: switching a chip on clears the node selection, selecting a node clears the chips (QA 2026-12-09, F5: the intersection was usually empty and looked broken). With chips on, the side panel lists their arrows. Esc or a click on empty canvas clears.
 
 `<SidePanel>` lists, for a selection, the edges grouped by `label` with the other end as a button that moves the selection there (so the presenter can walk `bbb-web → to-akka-apps → akka-apps` by clicking), and, for subsystems, the `modules` as links to their cards and a "Show code layers" button that switches tab (R-21.2). The kind chips show their edge count. Everything listed is a diagram arrow or manifest entry (C-7).
 
@@ -454,7 +454,7 @@ Rendered at runtime by `react-markdown` + `remark-gfm` (§7.10); the generator o
 | Script | Command |
 |---|---|
 | `data` | `tsx scripts/build-data.ts` |
-| `check` | `tsx scripts/build-data.ts --check && tsc --noEmit` |
+| `check` | `tsx scripts/build-data.ts && tsc --noEmit` (writes the git-ignored `data.json` first, so `tsc` works on a fresh clone; QA F9) |
 | `dev` | `npm run data && vite` |
 | `build` | `npm run data && tsc --noEmit && vite build` |
 | `test` | `vitest run` |

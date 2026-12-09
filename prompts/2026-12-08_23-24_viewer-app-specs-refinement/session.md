@@ -6,3 +6,4 @@
 ## Models
 
 - main session: claude-opus-5-5
+- agent abddb38ba6934c578 (general-purpose, "QA audit of diagram viewer"): claude-opus-5-5

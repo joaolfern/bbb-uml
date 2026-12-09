@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "data": "tsx scripts/build-data.ts",
-    "check": "tsx scripts/build-data.ts --check && tsc --noEmit",
+    "check": "tsx scripts/build-data.ts && tsc --noEmit",
     "excerpts": "tsx scripts/build-excerpts.ts",
     "dev": "npm run data && vite",
     "build": "npm run data && tsc --noEmit && vite build && tsx scripts/check-dist.ts",

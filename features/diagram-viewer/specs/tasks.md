@@ -97,7 +97,7 @@ Rules for whoever runs these:
 - [x] **4.5 Communication selection.** `<SelectionOverlay>`: edge redraw from the base `<path>`/`<polygon>`, node outline, fade rect; Esc clears. — R-20.1, R-20.2, R-20.4, §7.11
   - Done when: selecting `to-akka-apps-redis-channel` highlights 5 publishers, 1 subscriber and their 6 arrows, exactly on top of the SVG arrows.
 - [x] **4.6 `<SidePanel>` for channels and subsystems.** Edges grouped by label, other ends as buttons that move the selection, code-module links, "Show code layers". — R-20.1, R-20.2, R-3.1, §7.11
-- [x] **4.7 `<KindFilter>`.** Radix `ToggleGroup` of connection kinds with edge counts; combines with a node selection. — R-20.3, §7.3, §7.11
+- [x] **4.7 `<KindFilter>`.** Radix `ToggleGroup` of connection kinds with edge counts; exclusive with a node selection (QA F5). — R-20.3, §7.3, §7.11
 
 ## Phase 5 — Design index, Code (≈ 1.5 h)
 
@@ -195,6 +195,8 @@ Rules for whoever runs these:
 - [ ] **10.4 Record GIFs of both demo paths on the published URL.** Blocked: needs the Cloudflare site (6.1, user). Use Claude in Chrome. — §10
 - [ ] **10.5 Update the log.** Add a Diagram Index entry for the viewer (file and URL) and tick the viewer milestones in Current Status. — CLAUDE.md
 - [x] **10.6 Confirm nothing else changed.** Run `python3 scripts/lint_puml.py` and `check_citations.py` on the log; the output must match the earlier runs. — C-1
+- [x] **10.7 Independent QA audit** (added 2026-12-09). General-purpose subagent, inherited model (claude-opus-5-5), read-only, headless Chromium, 179 routes; dispatch `prompts/2026-12-08_23-24_viewer-app-specs-refinement/agents/15_2026-12-09_00-50-17_dispatch-qa-audit-abddb38ba6934c578.md`.
+  - 12 findings (6 major, 6 minor). Fixed: F1 Backspace ×3, F2 cited line scrolled into view, F3/F4 Design index from finding rows and full module groups, F5 chips exclusive with selection, F7 finding-row citations, F8 bad `?step=`, F9 `npm run check` on a fresh clone, F10 code-layers tooltips and badge size, F11 Architecture selection restored. Partial: F6 (taller canvas; at 1280×720 present with `F`). Not done: F12 (no preview outline for steps citing files outside the diagram), optional.
 
 ## Later (could)
 

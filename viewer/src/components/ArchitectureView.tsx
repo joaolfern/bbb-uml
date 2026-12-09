@@ -68,7 +68,7 @@ function CommOverlay({ g, route, onSelect }: { g: Geometry; route: ArchRoute; on
   );
 }
 
-function LayersOverlay({ g, route, navigate }: { g: Geometry; route: ArchRoute; navigate: (r: Route) => void }) {
+function LayersOverlay({ g, route, navigate, scale }: { g: Geometry; route: ArchRoute; navigate: (r: Route) => void; scale: number }) {
   const entry = archEntry('code-layers');
   const sub = route.select ? subsystemOf(route.select) : undefined;
   const focus = sub?.focus ?? [];
@@ -92,8 +92,10 @@ function LayersOverlay({ g, route, navigate }: { g: Geometry; route: ArchRoute; 
               className="cursor-pointer outline-none [&:hover]:fill-[rgba(15,112,215,.12)] [&:focus-visible]:stroke-[#0F70D7] [&:hover]:stroke-[#0F70D7]"
               style={{ pointerEvents: 'all' }} fill="transparent" stroke="transparent" strokeWidth={3}
               onClick={(e) => { e.stopPropagation(); go(); }}
-              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }} />
-            <g transform={`translate(${b.x + b.w - 2} ${b.y - 9})`} aria-hidden="true" style={{ pointerEvents: 'none' }}>
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }}>
+              <title>{`${label} → design patterns of ${h.to.module}`}</title>
+            </rect>
+            <g transform={`translate(${b.x + b.w - 2} ${b.y - 4}) scale(${Math.max(1, 0.6 / scale)})`} aria-hidden="true" style={{ pointerEvents: 'none' }}>
               <circle r={11} fill={BLUE} />
               <path d="M0 -5 V4 M-4 0 L0 4 L4 0" stroke="#fff" strokeWidth={2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
             </g>
@@ -111,7 +113,7 @@ function KindFilter({ route, navigate }: { route: ArchRoute; navigate: (r: Route
     <div className="flex flex-wrap items-center gap-3 px-4.5 py-3 border-b border-border">
       <Caption>Connection kinds</Caption>
       <ToggleGroup.Root type="multiple" aria-label="Connection kinds" value={value} className="flex flex-wrap gap-2"
-        onValueChange={(v) => navigate({ ...route, kind: v.length ? v.join(',') : undefined })}>
+        onValueChange={(v) => navigate({ ...route, select: undefined, kind: v.length ? v.join(',') : undefined })}>
         {kinds.map((k) => {
           const n = data.comm.edges.filter((e) => e.kind === k.id).length;
           return (
@@ -165,11 +167,36 @@ function ModuleLinks({ modules, navigate }: { modules: string[]; navigate: (r: R
 
 function SidePanel({ route, navigate, tab }: { route: ArchRoute; navigate: (r: Route) => void; tab: ArchTab }) {
   const select = route.select;
-  const onSelect = (a: string) => navigate({ ...route, select: a });
+  const onSelect = (a: string) => navigate({ ...route, select: a, kind: undefined });
   const node = data.comm.nodes.find((n) => n.alias === select);
   const sub = select ? subsystemOf(select) : undefined;
   let body: ReactNode;
-  if (!node) {
+  const kinds = route.kind ? route.kind.split(',') : [];
+  if (!node && kinds.length && tab === 'communication') {
+    const defs = (archEntry('communication').connectionKinds ?? []).filter((k) => kinds.includes(k.id));
+    const edges = data.comm.edges.filter((e) => kinds.includes(e.kind));
+    body = (
+      <>
+        <div className="flex justify-between items-center gap-2">
+          <Caption>Connection kind</Caption>
+          <button type="button" onClick={() => navigate({ ...route, kind: undefined })}
+            className="min-h-8 px-2.5 border border-border rounded-lg bg-white text-[13px] text-muted cursor-pointer">Clear <span className="font-mono text-[11px]">Esc</span></button>
+        </div>
+        <h2 className="m-0 text-xl font-semibold text-bbb-navy">{defs.map((k) => k.label).join(' · ')}</h2>
+        <Dashed />
+        <Caption>Arrows · {edges.length}</Caption>
+        <ul className="list-none m-0 p-0 flex flex-col gap-1.5">
+          {edges.map((e) => (
+            <li key={e.id} className="text-sm leading-snug">
+              <button type="button" className="font-mono text-link cursor-pointer bg-transparent border-0 p-0" onClick={() => onSelect(e.from)}>{nodeLabel(e.from)}</button>
+              <span className="text-muted"> {e.label} → </span>
+              <button type="button" className="font-mono text-link cursor-pointer bg-transparent border-0 p-0" onClick={() => onSelect(e.to)}>{nodeLabel(e.to)}</button>
+            </li>
+          ))}
+        </ul>
+      </>
+    );
+  } else if (!node) {
     const entry = archEntry(tab);
     body = (
       <>
@@ -235,7 +262,7 @@ function SidePanel({ route, navigate, tab }: { route: ArchRoute; navigate: (r: R
 export function ArchitectureView({ route, navigate }: { route: ArchRoute; navigate: (r: Route) => void }) {
   const comm = archEntry('communication');
   const layers = archEntry('code-layers');
-  const onSelect = (a: string | undefined) => navigate({ ...route, select: a });
+  const onSelect = (a: string | undefined) => navigate({ ...route, select: a, kind: undefined });
   const tabTrigger = 'inline-flex items-center min-h-10 px-4 rounded-lg text-[15px] text-muted cursor-pointer data-[state=active]:bg-white data-[state=active]:text-bbb-navy data-[state=active]:font-semibold data-[state=active]:shadow-[0_1px_2px_rgba(15,20,25,.08)]';
   const kindsKey = useMemo(() => route.kind ?? '', [route.kind]);
   return (
@@ -263,9 +290,9 @@ export function ArchitectureView({ route, navigate }: { route: ArchRoute; naviga
                   )}
                 </>
               )}
-              overlay={(g) => tab === 'communication'
+              overlay={(g, scale) => tab === 'communication'
                 ? <CommOverlay key={kindsKey + (route.select ?? '')} g={g} route={route} onSelect={onSelect} />
-                : <LayersOverlay g={g} route={route} navigate={navigate} />}
+                : <LayersOverlay g={g} route={route} navigate={navigate} scale={scale} />}
               onBaseClick={tab === 'communication' ? () => route.select && onSelect(undefined) : undefined}
             />
           </Tabs.Content>

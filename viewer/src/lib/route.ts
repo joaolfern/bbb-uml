@@ -25,7 +25,7 @@ export function parseHash(hash: string): Route | null {
   if (seg[0] === 'code' && seg[1]) {
     if (!data.design[seg[1]]) return null;
     const step = q.get('step');
-    return { level: 'code', diagram: seg[1], step: step ? Number(step) : undefined, cite: q.get('cite') ?? undefined };
+    return { level: 'code', diagram: seg[1], step: step && Number.isFinite(Number(step)) ? Math.trunc(Number(step)) : undefined, cite: q.get('cite') ?? undefined };
   }
   return null;
 }
@@ -71,9 +71,12 @@ export function useHashRoute(): { route: Route; navigate: (r: Route, replace?: b
 }
 
 /** Breadcrumb path (R-4.1, §4.1): built from the route alone, so links and clicks agree. */
+/** The Architecture view the reader left (tab + selection), so going up restores it (F11). */
+export const lastArch: { current: Route } = { current: { level: 'architecture', tab: 'communication' } };
+
 export interface Crumb { label: string; route: Route; level: Route['level'] }
 export function canonicalPath(r: Route): Crumb[] {
-  const arch: Crumb = { label: 'Architecture', route: { level: 'architecture', tab: 'communication' }, level: 'architecture' };
+  const arch: Crumb = { label: 'Architecture', route: lastArch.current, level: 'architecture' };
   if (r.level === 'architecture') {
     return [{ ...arch, route: r }, ...(r.tab === 'code-layers' ? [{ label: 'Code layers', route: r, level: 'architecture' as const }] : [])];
   }

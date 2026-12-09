@@ -1,7 +1,7 @@
 import { Tooltip } from 'radix-ui';
 import { useEffect, useRef, useState } from 'react';
 import type { Route } from './types.ts';
-import { useHashRoute, canonicalPath, diagramTitle } from './lib/route.ts';
+import { useHashRoute, canonicalPath, diagramTitle, lastArch as lastArchRoute } from './lib/route.ts';
 import { activeCanvas } from './components/DiagramCanvas.tsx';
 import { Topbar, LevelBand, LayerLadder, Footer } from './components/Shell.tsx';
 import { ArchitectureView } from './components/ArchitectureView.tsx';
@@ -25,7 +25,7 @@ export default function App() {
   const [toast, setToast] = useState<string | null>(unknown ? 'That link names no view; showing the Architecture level.' : null);
   const lastArch = useRef<Route>({ level: 'architecture', tab: 'communication' });
   const lastDesign = useRef<Route>({ level: 'design', by: 'module' });
-  if (route.level === 'architecture') lastArch.current = route;
+  if (route.level === 'architecture') { lastArch.current = route; lastArchRoute.current = route; }
   if (route.level === 'design') lastDesign.current = route;
   if (route.level === 'code') lastDesign.current = { level: 'design', diagram: route.diagram };
 
@@ -47,6 +47,8 @@ export default function App() {
   const up = () => {
     const p = canonicalPath(route);
     if (route.level === 'architecture' && route.tab === 'code-layers') { navigate({ ...route, tab: 'communication' }); return; }
+    // the Design index (filtered or not) is one step of the Design level: going up leaves the level (design §4.1)
+    if (route.level === 'design' && !route.diagram) { navigate(lastArch.current); return; }
     if (p.length >= 2) navigate(p[p.length - 2].route);
   };
 

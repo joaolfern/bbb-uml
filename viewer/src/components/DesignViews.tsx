@@ -110,7 +110,8 @@ function CompactCard({ moduleId, navigate }: { moduleId: string; navigate: (r: R
   const m = moduleOf(moduleId)!;
   const ds = designEntries.filter((d) => d.module === moduleId);
   const counts = data.counts[moduleId] ?? {};
-  const pats = data.manifest.patterns.filter((p) => ds.some((d) => d.pattern === p));
+  const found = (p: string) => { const c = counts[p]; return !!c && c.confirmed + c.probable + c.hypothesis > 0; };
+  const pats = data.manifest.patterns.filter((p) => ds.some((d) => d.pattern === p) || found(p));
   return (
     <a href={`#/design?module=${moduleId}`} onClick={(e) => { e.preventDefault(); navigate({ level: 'design', by: 'module', module: moduleId }); }}
       className="flex flex-col gap-2.5 p-4 border border-border rounded-[14px] bg-panel-2 no-underline text-text hover:border-bbb-blue">
@@ -126,7 +127,8 @@ function CompactCard({ moduleId, navigate }: { moduleId: string; navigate: (r: R
               const pd = ds.filter((d) => d.pattern === p);
               const pres = pd.find((d) => d.role === 'presented');
               const c = counts[p];
-              const label = pres ? 'presented' : pd.every((d) => d.role === 'rejected') ? 'rejected' : `${(c?.confirmed ?? 0) + (c?.probable ?? 0) + (c?.hypothesis ?? 0)} findings`;
+              const n = (c?.confirmed ?? 0) + (c?.probable ?? 0) + (c?.hypothesis ?? 0);
+              const label = pres ? 'presented' : n > 0 ? `${n} ${n === 1 ? 'finding' : 'findings'}` : 'rejected';
               return <li key={p} className="flex justify-between gap-2"><span>{PATTERN_NAMES[p]}</span><span className="font-mono text-xs text-muted">{label}</span></li>;
             })}
           </ul>
@@ -161,8 +163,8 @@ export function DesignIndex({ route, navigate }: { route: IndexRoute; navigate: 
             </aside>
           </div>
         ) : (
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(22rem,1fr))] gap-4">
-            {modules.map((m) => <CompactCard key={m} moduleId={m} navigate={navigate} />)}
+          <div className="flex flex-col gap-4">
+            {modules.map((m) => <ModuleGroup key={m} moduleId={m} navigate={navigate} />)}
             {data.unassigned.length > 0 && (
               <div className="p-4 border border-dashed border-border-2 rounded-[14px] text-sm text-muted">Unassigned: {data.unassigned.length} rows whose module could not be determined.</div>
             )}

@@ -64,9 +64,9 @@ const Base = memo(function Base({ id }: { id: string }) {
 export interface CanvasApi { zoomAt: (f: number) => void; fit: () => void; actual: () => void; pan: (dx: number, dy: number) => void }
 export const activeCanvas: { current: CanvasApi | null } = { current: null };
 
-export function DiagramCanvas({ id, overlay, onBaseClick, toolbar, height = 'clamp(420px, 60vh, 760px)' }: {
+export function DiagramCanvas({ id, overlay, onBaseClick, toolbar, height = 'clamp(420px, calc(100vh - 200px), 900px)' }: {
   id: string;
-  overlay?: (g: Geometry) => ReactNode;
+  overlay?: (g: Geometry, scale: number) => ReactNode;
   onBaseClick?: (e: React.MouseEvent) => void;
   toolbar?: (z: { zoomIn: () => void; zoomOut: () => void; fit: () => void; scale: number }) => ReactNode;
   height?: string;
@@ -99,7 +99,7 @@ export function DiagramCanvas({ id, overlay, onBaseClick, toolbar, height = 'cla
           <div ref={baseRef} onClick={onBaseClick}><Base id={id} /></div>
           {geo && overlay && (
             <svg className="absolute left-0 top-0 overflow-visible pointer-events-none" width={w} height={h} viewBox={d.viewBox.join(' ')}>
-              {overlay(geo)}
+              {overlay(geo, view.s)}
             </svg>
           )}
         </div>

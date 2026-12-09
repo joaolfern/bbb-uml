@@ -8,6 +8,7 @@ import { data, designEntry, GITHUB } from '../data.ts';
 import { PATTERN_NAMES, diagramTitle } from '../lib/route.ts';
 import { highlightLines } from '../lib/prism.ts';
 import { langOf } from '../lib/lang.ts';
+import { parseCitations } from '../../scripts/lib/citations.ts';
 import { Caption, Chip, GitHubLink, Kbd, LangChip, RoleChip } from './ui.tsx';
 import { makeGeometry } from './DiagramCanvas.tsx';
 
@@ -81,7 +82,8 @@ function FileView({ c, fallback, lang }: { c: Citation; fallback?: string; lang?
   const l = lang ?? langOf(c.path);
   const scrollRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const first = scrollRef.current?.querySelector<HTMLElement>(`[data-line="${c.ranges[0][0]}"]`);
+    const firstLine = Math.min(...c.ranges.map((r) => r[0]));
+    const first = scrollRef.current?.querySelector<HTMLElement>(`[data-line="${firstLine}"]`);
     if (first && scrollRef.current) scrollRef.current.scrollTop = Math.max(0, first.offsetTop - scrollRef.current.clientHeight / 3);
   }, [c.path, c.text]);
   const dir = c.path.slice(0, c.path.lastIndexOf('/') + 1);
@@ -98,7 +100,7 @@ function FileView({ c, fallback, lang }: { c: Citation; fallback?: string; lang?
         <GitHubLink href={GITHUB(c.path, c.ranges[0][0])} />
       </div>
       {cached ? (
-        <div ref={scrollRef} className="max-h-[560px] overflow-auto py-2 font-mono text-[14.5px] leading-[1.6] bg-white">
+        <div ref={scrollRef} className="relative max-h-[560px] overflow-auto py-2 font-mono text-[14.5px] leading-[1.6] bg-white">
           {ctx < 12 && <button type="button" className={bar} aria-label="Show more lines above" onClick={() => setCtx(12)}>⇡ more context</button>}
           {wins.map((w, i) => (
             <div key={w.from}>
@@ -151,7 +153,7 @@ function DiagramPreview({ id, entity, onOpen }: { id: string; entity?: string; o
   );
 }
 
-function FindingRowList({ id }: { id: string }) {
+function FindingRowList({ id, navigate }: { id: string; navigate: (r: Route) => void }) {
   const row = data.design[id].row;
   if (!row) return <p className="m-0 text-sm text-muted">Row not found in {designEntry(id)!.findings}.</p>;
   return (
@@ -159,7 +161,19 @@ function FindingRowList({ id }: { id: string }) {
       {Object.entries(row.cells).map(([k, v]) => (
         <div key={k} className="contents">
           <dt className="font-mono text-[11px] uppercase tracking-[.16em] text-muted pt-1">{k}</dt>
-          <dd className={`m-0 ${k === 'Evidence' ? 'text-[13.5px] text-muted' : 'text-[15px]'}`}><Markdown text={v} /></dd>
+          <dd className={`m-0 ${k === 'Evidence' ? 'text-[13.5px] text-muted' : 'text-[15px]'}`}>
+            <Markdown text={v} />
+            {k === 'Evidence' && (
+              <ul aria-label="Open the cited code" className="list-none m-0 mt-2 p-0 flex flex-wrap gap-1.5">
+                {parseCitations(v.replace(/`/g, ' ')).map((c, i) => (
+                  <li key={i}>
+                    <button type="button" onClick={() => navigate({ level: 'code', diagram: id, cite: `${c.path}:${c.ranges[0][0]}` })}
+                      className="font-mono text-xs px-2.5 py-1 rounded-full border border-border-2 bg-white text-link cursor-pointer hover:border-bbb-blue">{citeText(c)}</button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </dd>
         </div>
       ))}
     </dl>
@@ -295,7 +309,7 @@ export function CodePage({ route, navigate }: { route: CodeRoute; navigate: (r: 
       </div>
 
       <div className="flex flex-col gap-2.5">
-        <Drawer title="Finding row" source={`${d.findings} · ${des.row?.kind === 'rejected' ? 'Rejected Candidates' : 'Findings'}`}><FindingRowList id={id} /></Drawer>
+        <Drawer title="Finding row" source={`${d.findings} · ${des.row?.kind === 'rejected' ? 'Rejected Candidates' : 'Findings'}`}><FindingRowList id={id} navigate={navigate} /></Drawer>
         {des.presentedExample && <Drawer title="Presented Example — SonarGraph checklist and outcome" source={d.findings}><Markdown text={des.presentedExample} /></Drawer>}
         {des.snippet && <p className="m-0 text-xs text-muted font-mono">Steps from {d.snippet}</p>}
       </div>
