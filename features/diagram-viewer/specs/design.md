@@ -1,10 +1,10 @@
 # Diagram Viewer — Design
 
-Status: draft, 2026-12-08; revised the same day for the user-mandated stack (React + Tailwind + Radix, requirement C-10) and the Q-1 answer; revised again 2026-12-08 for the user decisions on hosting (Cloudflare Pages, §14), visual similarity to the reference viewer (§9) and code location (`viewer/`, Q-4); refined 2026-12-08 for Q-6–Q-9 (public site, committed output with content-commit footer, presentation mode in the MVP, English UI) and content-based SVG freshness (F-11). Implements [requirements.md](requirements.md) (IDs `R-n`, `C-n`, `N-n` refer to it).
+Status: draft, 2026-12-08; revised the same day for the user-mandated stack (React + Tailwind + Radix, requirement C-10) and the Q-1 answer; revised again 2026-12-08 for the user decisions on hosting (Cloudflare Pages, §14), visual similarity to the reference viewer (§9) and code location (`viewer/`, Q-4); refined 2026-12-08 for Q-6–Q-9 (public site, committed output with content-commit footer, presentation mode in the MVP, English UI) and content-based SVG freshness (F-11); revised 2026-12-09 for Q-10–Q-13 (one Architecture level with Communication and Code layers tabs, four levels, last level Code, BBB look with page topbar; §4, §7.11, §9). Implements [requirements.md](requirements.md) (IDs `R-n`, `C-n`, `N-n` refer to it).
 
 ## 1. Overview
 
-A React single-page app, styled with Tailwind and built from Radix primitives, shows one view at a time on a five-level ladder (L0 System → L4 Evidence) and moves between levels through hotspots, cards, the breadcrumb and the URL hash. Its content comes from one generated data file: a TypeScript script reads the manifest, the rendered SVGs, the `.puml` sources and the findings files, validates them, and writes `viewer/src/generated/data.json`. Vite bundles the app and the data into one self-contained `viewer/dist/index.html`.
+A React single-page app, styled with Tailwind and built from Radix primitives, shows one view at a time on a four-level ladder (Architecture → Module → Design → Code) and moves between levels through hotspots, cards, the breadcrumb and the URL hash. Its content comes from one generated data file: a TypeScript script reads the manifest, the rendered SVGs, the `.puml` sources and the findings files, validates them, and writes `viewer/src/generated/data.json`. Vite bundles the app and the data into one self-contained `viewer/dist/index.html`.
 
 ```
 diagrams/**/*.puml ──(PlantUML, existing make render)──► diagrams/rendered/*.svg ─┐
@@ -64,46 +64,49 @@ Facts checked on 2026-12-08 against the files in this repository and the npm reg
 | F-10 | `@fontsource/space-grotesk` 5.3 and `@fontsource/jetbrains-mono` 5.3 (OFL-1.1) and `wrangler` 4.172 exist on npm | `npm view`, 2026-12-08 | Bundled fonts (§9.2); optional direct-upload deploy (§14.3) |
 | F-11 | Every rendered SVG carries `<?plantuml-src …?>`: the diagram text between `@startuml` and `@enduml` (with `!include` lines unexpanded), deflate-compressed and encoded in PlantUML's 64-character alphabet. Decoding the one in `strategy-RecordingService.svg` gives the `.puml` body | `diagrams/rendered/strategy-RecordingService.svg` decoded with Python `zlib` (raw deflate), 2026-12-08 | Freshness check by content, independent of mtimes and git history (§8.1) |
 | F-12 | The GitHub repository `joaolfern/bbb-uml` is **private** (`gh repo view`, 2026-12-08); `bbb-source/` is a public upstream | `gh repo view --json visibility` | Publishing the viewer makes its content public; accepted (Q-6, §14.2) |
-| F-8 | L1 covers only Core-JVM source roots; patterns also live in html5, record-and-playback, export-annotations | `view-module-layers.puml`, design-pattern evidence headers | L1 is skipped for non-JVM modules (§4.1) |
+| F-13 | Every arrow of `view-system-pubsub` is a `<g class="link" data-entity-1 data-entity-2 data-source-line …>` (42 links) whose `.puml` line carries the label: 15 `publishes`, 8 `subscribes`, and 16 other labels (`SQL writes`, `GraphQL WebSocket`, `HTTP auth hook`, `RPUSH`, `ESL TCP`, …); entities carry `data-qualified-name` (F-1) | `diagrams/rendered/view-system-pubsub.svg`, `view-system-pubsub.puml:112-160`, 2026-12-09 | Channel tracing, subsystem panel and kind filter are derived at build time, no hand-written edge list (§7.11) |
+| F-8 | `view-module-layers` covers only Core-JVM source roots; patterns also live in html5, record-and-playback, export-annotations | `view-module-layers.puml`, design-pattern evidence headers | Code layers is a tab of the Architecture level, not a level of its own; non-JVM selections show a notice there (§4.3) |
 
 ## 4. Navigation model
 
 ### 4.1 Path
 
-The app state is a **path**: an ordered list of steps, one per level visited, e.g.
+The app state is a **path**: an ordered list of steps, one per level, always in level order (R-2.5), e.g.
 
 ```
-[ {L0}, {L1, focus:[CWJAVA,CWSCALA]}, {L2, module:"bbb-common-web"}, {L3, diagram:"strategy-RecordingService"}, {L4, diagram:"strategy-RecordingService"} ]
+[ {architecture, tab:"communication", select:"WEB"}, {module:"bbb-common-web"}, {design:"strategy-RecordingService"}, {code:"strategy-RecordingService"} ]
 ```
 
-- The breadcrumb renders the path (R-4.1); the ladder highlights the last step's level and marks the others (R-2.2).
-- Levels missing from the path between two steps are **skipped** (R-2.5): L0 → `html5 client` goes straight to L2, so the L1 rung shows "skipped".
+- The breadcrumb renders the path (R-4.1); the ladder highlights the last step's level and marks the others (R-2.2). No level is ever skipped, so there is no skipped-rung state.
+- The Architecture step keeps its tab and selection (subsystem, channel or kind filter), so going back up restores the picture the presenter left.
 - Going up (Backspace, breadcrumb) truncates the path (R-4.2).
-- Index pages (ladder click on L2 or L3 without context) are steps with no selection: `{L2}`, `{L3}`.
-- Every diagram has one **primary module** in the manifest; a deep link or search result builds the canonical path L0 → (L1 if the module is Core-JVM) → L2 module → L3 → L4 (R-10.2).
+- Index pages (ladder click on Module or Design without context) are steps with no selection.
+- Every diagram has one **primary module** in the manifest; a deep link or search result builds the canonical path Architecture (Communication, primary module's subsystem selected) → Module → Design → Code (R-10.2).
 
-### 4.2 Hotspots on L0 (draft; Q-1 decided 2026-12-08: multi-module processes open L1 focused)
+### 4.2 Subsystems on the Communication tab
 
-Component aliases are the ones in `view-system-pubsub.puml` (F-1). Processes that bundle several Core-JVM modules open L1 with their packages highlighted (Q-1, decided by the user 2026-12-08); single-module components open their L2 card; external software gets no hotspot.
+Aliases are the ones in `view-system-pubsub.puml` (F-1). Selecting a subsystem highlights it and its arrows (R-20.2); its panel links to its code modules; `focus` is the set of Code layers source roots highlighted when the user switches tab (R-21.2). External software is selectable (its arrows are shown) but has no modules.
 
-| Alias | Label | Target |
-|---|---|---|
-| `WEB` | bbb-web | L1, focus `CTRL SVC GRV INIT CWJAVA CWSCALA CMSCALA CMJAVA` |
-| `APPS` | akka-apps | L1, focus `AASCALA CMSCALA CMJAVA` |
-| `FSESL` | akka-fsesl | L1, focus `AFSCALA AFJAVA FCJAVA CMSCALA CMJAVA` |
-| `HTML5` | html5 client | L2 `bigbluebutton-html5` |
-| `RAPC` | record-and-playback | L2 `record-and-playback` |
-| `EAC` | export-annotations | L2 `bbb-export-annotations` |
-| `MWC` | graphql-middleware | L2 `bbb-graphql-middleware` |
-| `GAC` | graphql-actions | L2 `bbb-graphql-actions` |
-| `HASURA` | Hasura (graphql-server) | L2 `bbb-graphql-server` |
-| `LD` | learning-dashboard | L2 `bbb-learning-dashboard` |
-| `SNC` | shared-notes-server | L2 `bbb-shared-notes-server` |
-| `REDIS`, `PG`, `FS`, `PADS` | external | none |
+| Alias | Label | Code modules (panel links) | `focus` on Code layers |
+|---|---|---|---|
+| `WEB` | bbb-web | `bigbluebutton-web`, `bbb-common-web`, `bbb-common-message` | `CTRL SVC GRV INIT CWJAVA CWSCALA CMSCALA CMJAVA` |
+| `APPS` | akka-apps | `akka-bbb-apps`, `bbb-common-message` | `AASCALA CMSCALA CMJAVA` |
+| `FSESL` | akka-fsesl | `akka-bbb-fsesl`, `bbb-fsesl-client`, `bbb-common-message` | `AFSCALA AFJAVA FCJAVA CMSCALA CMJAVA` |
+| `HTML5` | html5 client | `bigbluebutton-html5` | — |
+| `RAPC` | record-and-playback | `record-and-playback` | — |
+| `EAC` | export-annotations | `bbb-export-annotations` | — |
+| `MWC` | graphql-middleware | `bbb-graphql-middleware` | — |
+| `GAC` | graphql-actions | `bbb-graphql-actions` | — |
+| `HASURA` | Hasura (graphql-server) | `bbb-graphql-server` | — |
+| `LD` | learning-dashboard | `bbb-learning-dashboard` | — |
+| `SNC` | shared-notes-server | `bbb-shared-notes-server` | — |
+| `REDIS`, `PG`, `FS`, `PADS` | external | — | — |
 
-### 4.3 Hotspots on L1
+Channels are the 16 elements nested in `REDIS` (`REDIS.C_TOAPPS`, `REDIS.K_INFO`, `REDIS.L_JOBS`, …); each is selectable (R-20.1).
 
-| Aliases | Module (L2) |
+### 4.3 Source roots on the Code layers tab
+
+| Aliases | Module card |
 |---|---|
 | `CTRL`, `SVC`, `GRV`, `INIT` | `bigbluebutton-web` |
 | `CWJAVA`, `CWSCALA` | `bbb-common-web` |
@@ -113,9 +116,9 @@ Component aliases are the ones in `view-system-pubsub.puml` (F-1). Processes tha
 | `FCJAVA` | `bbb-fsesl-client` |
 | `IMEX` | `bbb-recording-imex` |
 
-`focus` from L0 adds a highlight overlay to those packages and dims nothing else (C-2: overlays only).
+`focus` adds a navy highlight overlay to those source roots and dims nothing else (C-2: overlays only). A selection without `focus` shows the notice "Code layers cover Core-JVM only" above the diagram (R-21.2). `bbb-recording-imex` has no subsystem on the Communication tab; it is reached through `IMEX` and the module index.
 
-### 4.4 L3 diagrams and their modules (draft)
+### 4.4 Design diagrams and their modules (draft)
 
 Module = directory of the central class (from each diagram's evidence header and the findings rows). `role`: `presented` = the pattern's presented example; `rejected` = a rejected candidate; `finding` = any other diagrammed finding.
 
@@ -150,25 +153,33 @@ Modules with findings rows but no diagram (e.g. `bbb-graphql-middleware`: `Hasur
   "version": 1,
   "source": { "repo": "https://github.com/bigbluebutton/bigbluebutton",
               "commit": "4c3a477fe3e34a7da6854c491be2c8d02e83c083" },      // for R-8.5 links
-  "levels": [                                                                // exactly L0..L4
-    { "id": "L0", "name": "System",       "purpose": "Running subsystems and the channels between them" },
-    { "id": "L1", "name": "Architecture", "purpose": "Layers of the Core-JVM source roots" },
-    { "id": "L2", "name": "Module",       "purpose": "Patterns found in one module" },
-    { "id": "L3", "name": "Design",       "purpose": "Pattern class diagrams, presented and rejected" },
-    { "id": "L4", "name": "Evidence",     "purpose": "Code and findings behind a diagram" }
+  "levels": [                                                                // exactly these four, in order
+    { "id": "architecture", "name": "Architecture", "purpose": "How the subsystems communicate, and how the Core-JVM code is layered" },
+    { "id": "module",       "name": "Module",       "purpose": "Patterns found in one code module (a top-level directory of the BBB repository)" },
+    { "id": "design",       "name": "Design",       "purpose": "Pattern class diagrams, presented and rejected" },
+    { "id": "code",         "name": "Code",         "purpose": "The code and the findings behind a diagram" }
   ],
   "modules": [
     { "id": "bbb-common-web", "label": "bbb-common-web", "lang": "Java/Scala", "coreJvm": true }
   ],
   "diagrams": [
-    { "id": "view-system-pubsub", "level": "L0",
+    { "id": "view-system-pubsub", "level": "architecture", "tab": "communication",
       "puml": "diagrams/architecture/view-system-pubsub.puml",
       "title": "System communication", "description": "…",
       "hotspots": [
-        { "alias": "WEB",   "to": { "level": "L1", "focus": ["CTRL", "SVC", "…"] } },
-        { "alias": "HTML5", "to": { "level": "L2", "module": "bigbluebutton-html5" } }
+      "subsystems": [
+        { "alias": "WEB",   "modules": ["bigbluebutton-web", "bbb-common-web", "bbb-common-message"],
+                            "focus": ["CTRL", "SVC", "…"] },
+        { "alias": "HTML5", "modules": ["bigbluebutton-html5"] }
+      ],
+      "connectionKinds": [
+        { "id": "redis-pubsub", "label": "Redis pub/sub",   "arrowLabels": ["publishes", "subscribes"] },
+        { "id": "shared-db",    "label": "Shared database", "arrowLabels": ["SQL writes", "SQL reads"] }
       ] },
-    { "id": "strategy-RecordingService", "level": "L3",
+    { "id": "view-module-layers", "level": "architecture", "tab": "code-layers",
+      "puml": "diagrams/architecture/view-module-layers.puml",
+      "hotspots": [ { "alias": "CWJAVA", "to": { "level": "module", "module": "bbb-common-web" } } ] },
+    { "id": "strategy-RecordingService", "level": "design",
       "puml": "diagrams/design-patterns/strategy-RecordingService.puml",
       "pattern": "strategy", "central": "RecordingService", "module": "bbb-common-web",
       "role": "presented", "findings": "findings/strategy.md",
@@ -183,18 +194,18 @@ Derived, not stored: the SVG path (`diagrams/rendered/<id>.svg`), the finding ro
 
 ### 5.2 Why a manifest
 
-Kept from the 2026-12-05 decision: links between levels live outside the `.puml` (C-1), so lint and citation checks are unaffected and the diagrams stay pure UML. Hotspots target a **module id**, not a card, so L2 can later become `.puml` diagrams without touching L0/L1 (R-6.6).
+Kept from the 2026-12-05 decision: links between levels live outside the `.puml` (C-1), so lint and citation checks are unaffected and the diagrams stay pure UML. Hotspots and subsystem links target a **module id**, not a card, so the Module level can later become `.puml` diagrams without touching Architecture (R-6.6).
 
 ### 5.3 Validation (build fails on any)
 
 1. Every `diagrams/**/*.puml` except `style.iuml` appears exactly once; every `puml` path exists (R-1.3).
-2. Level ids are L0–L4; there is exactly one L0 diagram and one L1 diagram; pattern diagrams are L3.
-3. Every `module` and hotspot `to.module` is a declared module; every `focus` alias exists in the L1 SVG.
+2. Level ids are exactly `architecture`, `module`, `design`, `code`; there is exactly one `communication` and one `code-layers` diagram on `architecture`; pattern diagrams are `design`.
+3. Every `module`, subsystem `modules` entry and hotspot `to.module` is a declared module; every subsystem alias exists in the Communication SVG; every `focus` alias exists in the Code layers SVG. Every arrow label of the Communication diagram belongs to exactly one `connectionKinds` entry (R-20.3).
 4. Every hotspot alias resolves in its SVG (§7.4) to exactly one element (R-3.6).
-5. Every L3 diagram's `central` matches exactly one row in its findings file (Findings or Rejected table) — warning, not error, if zero (R-8.2 then shows "row not found").
+5. Every Design diagram's `central` matches exactly one row in its findings file (Findings or Rejected table) — warning, not error, if zero (R-8.2 then shows "row not found").
 6. `role: presented` appears at most once per pattern, and matches the row with `Presented = yes` (CLAUDE.md: at most one `yes`); rejected rows are allowed one presented rejection.
 7. `snippet`, if given, exists.
-8. **Reachability eval** (R-13.3): BFS from L0 over hotspots, L1 focus, module → its L3 diagrams, L3 → L4; every diagram and every module must be reached. Output lists unreached items.
+8. **Reachability eval** (R-13.3): BFS from the Architecture level over subsystem `modules`, Code layers hotspots, module → its Design diagrams, Design → Code; every diagram and every module must be reached. Output lists unreached items.
 
 ## 6. URL hash
 
@@ -202,11 +213,11 @@ One canonical form per view, built from the path (R-9):
 
 | View | Hash |
 |---|---|
-| L0 | `#/L0` |
-| L1 (optionally focused) | `#/L1` · `#/L1?focus=CWJAVA,CWSCALA` |
-| L2 index / card | `#/L2` · `#/L2/bbb-common-web` |
-| L3 index / diagram | `#/L3` · `#/L3/strategy-RecordingService` |
-| L4 | `#/L4/strategy-RecordingService` |
+| Architecture, Communication tab (optional selection) | `#/architecture` · `#/architecture?select=WEB` · `#/architecture?select=REDIS.C_TOAPPS` · `#/architecture?kind=shared-db` |
+| Architecture, Code layers tab | `#/architecture/code-layers` · `#/architecture/code-layers?select=WEB` (focus from the subsystem) |
+| Module index / card | `#/module` · `#/module/bbb-common-web` |
+| Design index / diagram | `#/design` · `#/design/strategy-RecordingService` |
+| Code | `#/code/strategy-RecordingService` |
 
 Optional suffix `&z=<scale>,<x>,<y>` restores zoom/pan (S). On load the app rebuilds the canonical path for the view (§4.1), so the breadcrumb is the same whether the view was reached by clicking or by link. Navigation pushes history entries (`location.hash = …`); `hashchange` re-renders (R-4.3).
 
@@ -227,31 +238,30 @@ Not used, on purpose: a router library (the hash router is ~40 lines, §7.5), a 
 
 ### 7.2 Layout
 
-Composition follows the reference viewer (R-19.3, §9): header, then a three-column main area (layer ladder, canvas card, sticky side panel), then a hint line. The reference's horizontal flow tabs become the vertical layer ladder (R-2), in the same tab style.
+Composition follows the reference design canvas (R-19.3, §9): navy topbar, white level band, then a three-column main area (layer ladder, canvas card, side panel), then a hint line.
 
 ```
-  ( ● BIGBLUEBUTTON · REVERSE-ENGINEERED UML )                                  eyebrow pill (mono, uppercase)
-  BBB architecture, layer by layer                                              h1, "layer by layer" in gradient accent
-  From running subsystems down to the code behind each design pattern.          .sub (muted)
-
-  System › Architecture › bbb-common-web › Strategy: RecordingService            <Breadcrumb> (mono, small)
-
-┌──────────────┐ ╭──────────────────────────────────────────────╮ ╭────────────────────╮
-│[L0] System  1│ │ L3 · DESIGN — PATTERN CLASS DIAGRAMS  [−][+] │ │ STRATEGY           │  <EvidencePanel> / info
-│[L1] Archit. 1│ │                                              │ │ RecordingService   │  panel: sticky, 400 px,
-│[L2] Module 15│ │        inline PlantUML SVG on white          │ │ ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄ │  dashed dividers
-│[L3] Design 17│ │        (pan / zoom, hotspot badges ⤵)         │ │ evidence of the    │
-│[L4] Evidence │ │        faint 48 px grid behind the card       │ │ clicked element    │
-└──────────────┘ ╰──────────────────────────────────────────────╯ │ ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄ │
- ladder rungs =                                                    │ (presented)(confirmed)│ chips
- flow-tab style                                                    ╰────────────────────╯
-  Navigate: [↑↓] levels · [Backspace] up · [/] find · [F] present · [?] keys    content abc1234 · 2026-12-09
+███ [BBB logo] BigBlueButton │ Reverse-engineered UML                    [Find /] [Present F] [Keys ?] ███  topbar, navy #283274
+┌──────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│ [1]  Architecture — How the subsystems communicate, and how the Core-JVM code is layered             │  level band: blue badge, h1,
+│      Architecture                                                                                     │  purpose, <Breadcrumb>
+└──────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌───────────────┐ ┌─────────────────────────────────────────────────┐ ┌─────────────────────────────┐
+│ 1 Architecture│ │ [Communication] [Code layers]          [−][+][Fit]│ │ CHANNEL                     │  side panel: selection
+│ 2 Module    15│ │ (Redis pub/sub)(Shared DB)(GraphQL)(HTTP)(…)      │ │ to-akka-apps-redis-channel  │  (channel, subsystem,
+│ 3 Design    17│ │                                                   │ │ ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄ │  kind) or, on Design,
+│ 4 Code      10│ │   inline PlantUML SVG on white, selected element   │ │ PUBLISHES · 5               │  evidence comments
+└───────────────┘ │   and its arrows highlighted, the rest faded       │ │ SUBSCRIBES · 1              │
+                  └─────────────────────────────────────────────────┘ └─────────────────────────────┘
+  Navigate: [↑↓] levels · [Backspace] up · [/] find · [F] present · [?] keys          content abc1234 · 2026-12-09
 ```
 
-- `<LayerLadder>`: five rungs stacked top to bottom (higher = more abstract), each a flow-tab-styled button: mono level code in the `.num` badge (`L0`…`L4`), name, count. Current rung = the reference's pressed tab (accent border, soft gradient, 4 px halo); rungs on the path get the accent border only; skipped rungs are dashed and muted (R-2.2, R-2.5).
-- Main grid: `grid-cols-[13rem_minmax(0,1fr)_400px] gap-6`, max width 1480 px centred, like the reference's `main`. The side panel column is shown on L0, L1 and L3 (info + evidence); on L2 and L4 the content spans both right columns.
-- Presentation mode (R-12, Must since Q-8): `F` requests fullscreen on the app root; the header collapses to the eyebrow + breadcrumb. Radix portals (`Dialog`, `Tooltip`) get the app root as `container` so they stay visible in fullscreen. S-priority extras: the ladder collapses to badges only (`4rem`, `L`) and the side panel becomes an overlay toggled with `E`.
-- Second-half handover from the slides: the last slide links to `#/L0` on the published URL (or the committed file as fallback); the presenter presses `F` there.
+- `<Topbar>`: full width, navy `#283274`; BBB logo (44 px), "BigBlueButton" (22 px, 700), a thin divider, "Reverse-engineered UML"; Find / Present / Keys buttons with their `kbd` keys on the right (R-19.3).
+- `<LevelBand>`: white band with bottom border; the level's step number (1–4) in a 72 px blue `#0F70D7` badge, the level name as `h1` in navy with the purpose beside it, the breadcrumb below.
+- `<LayerLadder>`: four rungs stacked top to bottom (higher = more abstract): step-number badge, name, count. Current rung = blue border, light blue fill, solid blue badge; rungs on the path = darker blue border (R-2.2). No skipped state (R-2.5).
+- Main area: `flex flex-wrap gap-6`, max width 1480 px centred; ladder `13rem`, canvas `flex-[999_1_560px]`, side panel up to 400 px. The side panel is shown on Architecture and Design; on Module and Code the content spans both right columns.
+- Presentation mode (R-12, Must since Q-8): `F` requests fullscreen on the app root; the topbar and level band collapse to one 56 px navy row (logo, level, breadcrumb). Radix portals (`Dialog`, `Tooltip`) get the app root as `container` so they stay visible in fullscreen. S-priority extras: the ladder collapses to badges only (`4rem`, `L`) and the side panel becomes an overlay toggled with `E`.
+- Second-half handover from the slides: the last slide links to `#/architecture` on the published URL (or the committed file as fallback); the presenter presses `F` there.
 
 ### 7.3 Radix primitives used
 
@@ -260,9 +270,11 @@ Composition follows the reference viewer (R-19.3, §9): header, then a three-col
 | Shortcut list (`?`, R-11) | `Dialog` | `<ShortcutsDialog>` |
 | Find (`/`, R-10) | `Dialog` + listbox built on `ScrollArea` (focus kept in the input, `aria-activedescendant`) | `<FindDialog>` |
 | Hotspot and rung labels | `Tooltip` (with `Tooltip.Provider` at the root) | `<Hotspot>`, `<LayerLadder>` |
-| Presented Example section, collapsed (R-8.3) | `Collapsible` | `<EvidencePage>` |
+| Architecture tabs (R-21.1) | `Tabs` | `<ArchitectureView>` |
+| Connection-kind filter chips (R-20.3) | `ToggleGroup` (`type="multiple"`) | `<KindFilter>` |
+| Presented Example section, collapsed (R-8.3) | `Collapsible` | `<CodePage>` |
 | Card sections per pattern (R-6) | `Accordion` (`type="multiple"`, all open by default) | `<ModuleCard>` |
-| Long panes | `ScrollArea` | `<EvidencePanel>`, `<EvidencePage>`, `<ModuleIndex>` |
+| Long panes | `ScrollArea` | `<SidePanel>`, `<CodePage>`, `<ModuleIndex>` |
 | Zoom buttons, ladder collapse | `Toolbar` with `Toolbar.Button` / `Toolbar.ToggleGroup` | `<ZoomControls>` |
 | Hidden labels, live region text | `VisuallyHidden` | `<Announcer>` (R-16.2) |
 | Dividers | `Separator` | layout |
@@ -286,7 +298,7 @@ Geometry, computed in a `useLayoutEffect` after the base layer mounts, per manif
 ### 7.5 State and routing
 
 - `types.ts` defines `Route` (one per view kind, §6) and `PathStep`.
-- `useHashRoute()`: parses `location.hash` into a `Route`, subscribes to `hashchange`, exposes `navigate(route)` which sets `location.hash` (history entries for free, R-4.3). Unknown hash → L0 + toast-style message in `<Announcer>` (R-9.2).
+- `useHashRoute()`: parses `location.hash` into a `Route`, subscribes to `hashchange`, exposes `navigate(route)` which sets `location.hash` (history entries for free, R-4.3). Unknown hash → Architecture (Communication) + toast-style message in `<Announcer>` (R-9.2).
 - `canonicalPath(route, data)` builds the breadcrumb path (§4.1) from the route alone, so deep links and clicks produce the same breadcrumb.
 - Per-view UI state (zoom, selected element) lives in the view component; zoom can be mirrored to the hash suffix `&z=` (S).
 - `data.json` is imported statically (`import data from './generated/data.json'`), typed as `ViewerData`; no fetching, so `file://` works (C-3).
@@ -304,16 +316,21 @@ A hook of ~120 lines, no library: holds `{s, x, y}`, applies `transform: transla
 
 ```
 <App>                         Tooltip.Provider, keyboard shortcuts, presentation mode
- ├─ <Header/>                 eyebrow pill, h1 with gradient accent, subtitle (R-19.3)
+ ├─ <Topbar/>                 BBB logo, title, Find / Present / Keys (R-19.3)
+ ├─ <LevelBand/>              step badge, level name + purpose, breadcrumb
  ├─ <LayerLadder/>            R-2
  ├─ <Breadcrumb/>             R-4
  ├─ <ViewHeader/>             level name + purpose (R-1.2), diagram status (R-7.1)
  ├─ <main> one of:
- │   ├─ <DiagramView/>        L0, L1, L3 → <DiagramCanvas/> (+ <Hotspot/>*, <EvidencePanel/>), <ZoomControls/>
- │   ├─ <ModuleIndex/>        L2 index → <ModuleCard/>*
- │   ├─ <ModuleCard/>         L2 card (R-6)
- │   ├─ <PatternIndex/>       L3 index (R-7.4)
- │   └─ <EvidencePage/>       L4 (R-8) → <FindingRow/>, <Markdown/>, Collapsible "Presented Example"
+ │   ├─ <ArchitectureView/>   Radix Tabs: Communication | Code layers (R-20, R-21)
+ │   │    ├─ <KindFilter/>     ToggleGroup of connection kinds (R-20.3)
+ │   │    ├─ <DiagramCanvas/>  + <SelectionOverlay/> (§7.11), <Hotspot/>* on Code layers, <ZoomControls/>
+ │   │    └─ <SidePanel/>      channel / subsystem / kind details, module links
+ │   ├─ <ModuleIndex/>        Module index → <ModuleCard/>*
+ │   ├─ <ModuleCard/>         Module card (R-6)
+ │   ├─ <PatternIndex/>       Design index (R-7.4)
+ │   ├─ <DesignView/>         <DiagramCanvas/>, <SidePanel/> with evidence comments (R-7.3), "Code" action
+ │   └─ <CodePage/>           Code level (R-8) → <FindingRow/>, <Markdown/>, Collapsible "Presented Example"
  ├─ <Footer/>                 content commit + date (R-14.4)
  ├─ <FindDialog/>  <ShortcutsDialog/>  <Announcer/>
 ```
@@ -324,7 +341,7 @@ Global shortcuts (one `keydown` listener in `<App>`, ignored when the event targ
 
 `build-data.ts` precomputes `data.evidence[diagram][line0] = string[]` from the `.puml`: for every declaration line, the contiguous block of `' evidence:` comment lines directly above it, with header abbreviations (`'   AB = akka-bbb-apps/src/…`, also directory abbreviations used as `CMR/File.scala:12`) expanded to full paths. A click on the base layer is delegated: `event.target.closest('[data-source-line]')` gives `N` (F-2), and `<EvidencePanel>` (a `ScrollArea`) shows `data.evidence[diagram][N]`. `path:line` tokens become links to the pinned GitHub commit (R-8.5). Empty block → "No evidence comment above this element".
 
-### 7.9 L2 module card (R-6)
+### 7.9 Module card (R-6)
 
 ```
 ┌ bbb-common-web ─────────────────────────────── Java/Scala · Core-JVM ┐
@@ -338,11 +355,25 @@ Global shortcuts (one `keydown` listener in `<App>`, ignored when the event targ
 │   rejected: 0                                                         │
 └───────────────────────────────────────────────────────────────────────┘
 ```
-(Values illustrative; real ones come from the tables at build time.) Each pattern is an `Accordion` item; `▸` rows are links to L3; rows without diagram are plain text. Patterns are ordered as in the log's Patterns Summary. `<ModuleIndex>` lays cards out with `grid grid-cols-[repeat(auto-fill,minmax(22rem,1fr))] gap-4`.
+(Values illustrative; real ones come from the tables at build time.) Each pattern is an `Accordion` item; `▸` rows are links to their Design diagram; rows without diagram are plain text. Patterns are ordered as in the log's Patterns Summary. `<ModuleIndex>` lays cards out with `grid grid-cols-[repeat(auto-fill,minmax(22rem,1fr))] gap-4`.
 
-### 7.10 L4 evidence page (R-8)
+### 7.10 Code page (R-8)
 
 Sections, top to bottom: diagram thumbnail (C) · finding row as a `<dl>` (Pattern, Central class, Participants, Evidence, Confidence, Presented) · snippet through `<Markdown>` (`react-markdown` + `remark-gfm`; raw HTML disabled, which is the library default; code blocks in monospace; `path:line-line` headings linked) · "Presented Example" section of the findings file in a Radix `Collapsible`, closed by default (S). Each section shows its source file, so nothing on the page reads as the viewer's own claim (C-7).
+
+### 7.11 Communication tab: selection and kind filter (R-20)
+
+`build-data.ts` derives a **graph** of the Communication diagram from the `.puml` and the SVG (F-13), stored as `data.comm`:
+- `nodes`: every entity alias (`data-qualified-name`), with its kind (`subsystem`, `channel` if nested in `REDIS`, `external`) and label;
+- `edges`: one per `<g class="link">`: `from`, `to` (entity aliases resolved through the `.puml` declaration order, cross-checked with `<!--link A to B-->`), `label` (text after `:` on the `.puml` line given by `data-source-line`), `kind` (the `connectionKinds` entry whose `arrowLabels` contains the label; build error if none, R-20.3), and `svgId` (`lnk32`).
+
+In the browser, `<SelectionOverlay>` draws on the overlay layer (§7.4), never on the base SVG (C-2):
+1. **Highlight an edge**: read the link group's `<path d>` and arrowhead `<polygon points>` from the base layer and redraw them in the overlay with `stroke="#0F70D7"` and `stroke-width="3"` (same `viewBox`, so they sit exactly on top).
+2. **Highlight a node**: a rounded rect from `getBBox()` (§7.4 step 1), 2 px blue outline and 10 % blue fill.
+3. **Fade the rest**: one white path over the whole diagram at 60 % opacity with a hole (`fill-rule="evenodd"`) for each highlighted node's box, drawn *below* the highlighted arrow copies, so the selected elements keep full contrast and their arrows are redrawn on top.
+4. Selection rules: channel → the channel + all edges touching it + their other ends (R-20.1); subsystem → the same around the subsystem (R-20.2); kind chips → all edges of the active kinds and their ends (R-20.3); a node selection and kind chips combine by intersection. Esc or a click on empty canvas clears.
+
+`<SidePanel>` lists, for a selection, the edges grouped by `label` with the other end as a button that moves the selection there (so the presenter can walk `bbb-web → to-akka-apps → akka-apps` by clicking), and, for subsystems, the `modules` as links to their cards and a "Show code layers" button that switches tab (R-21.2). The kind chips show their edge count. Everything listed is a diagram arrow or manifest entry (C-7).
 
 ## 8. Data generator `viewer/scripts/build-data.ts`
 
@@ -390,78 +421,64 @@ viewer: render
 	cd viewer && ( [ -d node_modules ] || npm ci ) && npm run build
 ```
 
-## 9. Visual design — similar to the reference viewer
+## 9. Visual design — BigBlueButton look
 
-Light theme only (C-8). The look is taken from the reference viewer's light theme (R-19, F-9); the UML diagrams themselves stay black on white and are never restyled (C-2, R-19.4).
+Light theme only (C-8). The look follows the BBB project (R-19, user decision 2026-12-09, Q-13) and the reference design canvas "Diagram viewer pages"; the UML diagrams themselves stay black on white and are never restyled (C-2). It replaces the 2026-12-08 similarity to konraddzbik/architecture-diagram-skill (F-9 kept for the record).
 
 ### 9.1 Tokens
 
-Declared once in `src/index.css` with Tailwind 4's `@theme`, so they become utilities (`bg-panel`, `text-muted`, `border-border-2`, `rounded-card`). Values are the reference's `body.light` block, re-expressed as Tailwind theme variables (R-19.1, R-19.5):
+Declared once in `src/index.css` with Tailwind 4's `@theme`:
 
 ```css
 @import "tailwindcss";
-/* Palette, radii, shadows and typefaces adapted from konraddzbik/architecture-diagram-skill
-   (assets/css-tokens.css, body.light), MIT License, Copyright (c) 2026 Konrad Dzbik. */
 @theme {
-  --color-bg: #f6f7fa;        --color-bg-2: #ffffff;
-  --color-panel: #ffffff;     --color-panel-2: #f1f3f8;
-  --color-border: #e2e6ee;    --color-border-2: #c8d0dd;
-  --color-text: #0f1419;      --color-muted: #555f70;     --color-dim: #5f6b7e;
-  --color-accent-fg: #00714a; --color-accent-bg: rgb(0 179 119 / .12);
-  --color-mode-a-fg: #1f5fc4; --color-mode-a-bg: rgb(42 111 219 / .12);
-  --color-mode-b-fg: #6d28d9; --color-mode-b-bg: rgb(122 28 217 / .12);
-  --color-user: #00b377;  --color-orch: #2a6fdb;   --color-compute: #d63a5f;
-  --color-embed: #c98a00; --color-vector: #7a4ed1; --color-seed: #d96e2c; --color-ext: #64748b;
-  --color-brand-violet: #7a1cd9; --color-brand-mint: #00b377;
-  --radius-card: 18px; --radius-lg: 14px; --radius-sm: 8px;
-  --shadow-soft: 0 4px 18px rgb(15 20 25 / .06);
-  --shadow-pop: 0 0 0 1px rgb(15 20 25 / .04), 0 8px 24px rgb(15 20 25 / .08);
+  --color-bbb-navy: #283274;   /* BigBlueButton logo navy: topbar, titles, Code layers focus */
+  --color-bbb-blue: #0F70D7;   /* html5 client primary: current rung, level badge, highlights, buttons */
+  --color-link: #0B5CB5;       /* links and small blue text, ≥ 4.5:1 on white */
+  --color-bg: #f4f6fa;  --color-panel: #ffffff;  --color-panel-2: #f1f3f8;
+  --color-border: #dfe3ec;  --color-border-2: #c8d0dd;
+  --color-text: #0f1419;  --color-muted: #555f70;  --color-ext: #64748b;
+  --color-rejected: #d63a5f;  --color-probable: #6d28d9;
+  --radius-lg: 14px; --radius-sm: 8px;
+  --shadow-card: 0 1px 2px rgb(15 20 25 / .06), 0 4px 16px rgb(15 20 25 / .05);
   --font-sans: "Space Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 ```
 
-Meaning in this viewer (the reference's role colours are reused for our own roles):
-
 | Token | Used for |
 |---|---|
-| `accent-fg` / `accent-bg` | current rung, focus ring, links, hotspot outline and hover fill, PRESENTED chip |
-| `brand-mint` | pressed-tab border and halo (current rung), eyebrow dot |
-| `orch` | `finding` chip; L1 focus highlight (at 12 % alpha) |
-| `compute` | `rejected` chip |
-| `mode-a` / `mode-b` | confidence chips: `confirmed` = mode-a, `probable` = mode-b, `hypothesis` = `ext` |
-| `ext` | skipped rungs, external components' (no hotspot) tooltip text |
+| `bbb-navy` | topbar background, `h1`, Code layers focus overlay (12 % fill, 60 % outline), `confirmed` chip text |
+| `bbb-blue` | level badge, current rung, hotspot and selection highlights, primary buttons, `presented` chip |
+| `link` | links, breadcrumb segments, `path:line` citations |
+| `rejected` / `probable` | `rejected` chip; `probable` confidence chip (`hypothesis` = `ext`) |
+
+**No gradients** anywhere (R-19.2): flat page background, flat cards, flat rungs, solid text. Shadows stay as the only depth cue.
 
 ### 9.2 Typography
 
-- Space Grotesk 400/500/600 for text, JetBrains Mono 400/600 for captions, badges, breadcrumb, code, paths and chips — the reference's pairing (R-19.2).
+- Space Grotesk 400/500/600/700 for text, JetBrains Mono 400/600 for captions, badges, breadcrumb, code, paths and chips.
 - Bundled with `@fontsource/*` (latin subset, woff2) and inlined by the single-file build: no request to Google Fonts (C-3). About 150 KB base64 in total.
-- `font-feature-settings: "ss01","ss02","cv11"` on `body`, as in the reference.
-- Sizes: h1 `clamp(28px, 3.6vw, 44px)` weight 600, tracking −0.02em; subtitle 15 px muted; mono captions 11 px, uppercase, tracking 0.16em; base text 16 px (R-12.2).
+- Sizes: topbar title 22 px / 700; level `h1` 36 px / 600 navy with the purpose at 22 px muted; mono captions 11 px uppercase, tracking 0.16em; base text 16 px (R-12.2).
 
-### 9.3 Components, mapped to the reference
+### 9.3 Components
 
-| Reference element (F-9) | Viewer element | Notes |
-|---|---|---|
-| `body` radial gradients + `body::before` 48 px grid with radial mask | page background | same three soft gradients (blue, violet, mint), grid lines `rgb(0 0 0 / .03)` |
-| `header` · `.eyebrow` pill with glowing `.dot` · `h1 .accent` gradient · `.sub` | `<Header>` | eyebrow "BigBlueButton · reverse-engineered UML"; gradient accent `accent-fg → orch → brand-violet` |
-| `.flowtab` + `.num`, `[aria-pressed=true]` | `<LayerLadder>` rungs | vertical instead of horizontal; `.num` shows `L0`…`L4` |
-| `.canvas` (18 px radius, panel→bg-2 gradient, `shadow-soft`, inner grid) + `.canvas-title` | `<DiagramCanvas>` card + `<ViewHeader>` caption | the PlantUML SVG sits on its own white background inside the card |
-| `aside` sticky panel, `.panel-head` dashed divider, `.panel-step` caption, `.panel-src` evidence lines, `.panel-meta` chips | `<EvidencePanel>` | `.panel-src` is a natural fit for evidence comments (`path:line` links in accent, dotted underline) |
-| `.chip` | status and confidence chips | rounded full, mono 10.5 px |
-| `.player button` | `<ZoomControls>` (Radix `Toolbar`) | same small bordered buttons |
-| `.scenario-note` with `kbd` | hint line under the canvas | lists the main shortcuts (R-11) |
-| `.node` card (`--radius`, `panel-2`, `shadow-pop`, role colour on hover) | `<ModuleCard>` on L2 | module cards borrow the node-card look; the L2 grid is the closest thing we have to the reference's node stage |
-| focus ring `2px solid accent-fg` | all focusable elements, hotspots | R-16.1 |
-
-Not reproduced (no counterpart in R): the flow/step player and animated packets, mode toggle, draggable nodes, the theme toggle (light only, C-8).
+| Element | Look |
+|---|---|
+| `<Topbar>` | navy bar, 14 px vertical padding; logo `img` 44 px (`viewer/src/assets/bbb-logo.svg`, copied from `bbb-source/docs/static/img/logo.svg` once and committed, since the build must not need `bbb-source/`, C-6); white title; translucent white-bordered buttons with `kbd` |
+| `<LevelBand>` | white, bottom border; 72 px blue badge with the step number in mono 26 px; navy `h1` |
+| `<LayerLadder>` rungs | 48 px tall, 14 px radius, step badge 8 px radius; states of §7.2 |
+| Canvas card | 14 px radius, white, `shadow-card`, a toolbar row (caption, tabs, zoom); the diagram sits on `panel-2` with a white inner card |
+| `<SidePanel>` | white card, dashed dividers between sections, mono uppercase captions, chips at the bottom |
+| Chips | rounded full, mono 11 px uppercase, text + colour, never colour alone |
+| `<ModuleCard>` | white card, `shadow-card`, accordion per pattern; other modules as `panel-2` mini cards |
+| Focus ring | `2px solid bbb-blue` on all focusable elements, hotspots and channels (R-16.1) |
 
 ### 9.4 Rules
 
-- Radix primitives are unstyled; each gets Tailwind classes, using Radix `data-state` attributes for states (`data-[state=open]:…`, `data-[highlighted]:…`).
-- Status chips are text + colour, never colour alone.
+- Radix primitives are unstyled; each gets Tailwind classes, using Radix `data-state` attributes for states (`data-[state=active]:…`, `data-[state=on]:…`).
 - Tailwind's preflight must not touch the inlined SVG: the base layer gets `[&_svg]:max-w-none [&_svg]:h-auto`.
-- Animations follow the reference's 0.2 s ease and are wrapped in `motion-safe:` (R-16.3).
+- Animations 0.2 s ease, wrapped in `motion-safe:` (R-16.3).
 
 ## 10. Testing
 
@@ -477,26 +494,28 @@ Not reproduced (no counterpart in R): the flow/step player and animated packets,
 | Single file | after `vite build`, assert `dist/` contains only `index.html` and it has no `src=`/`href=` to relative or remote assets, and no `fonts.googleapis` | R-14.2, C-3 |
 | Offline | open `viewer/dist/index.html` with network disabled; console clean (Claude in Chrome: `read_console_messages`) | C-3 |
 | Demo paths | the two paths of requirements §8, mouse and keyboard; recorded as a GIF | R-2–R-5 |
-| Similarity | screenshot of the viewer next to the reference template in light mode (open `template.html`, press `T`); compare palette, type, header, tabs, canvas, panel | R-19 |
+| Look | screenshot of each level next to the reference design canvas; compare topbar, level band, ladder, colours, no gradients | R-19 |
+| Communication graph | build asserts 42 edges, every label mapped to a kind; `to-akka-apps-redis-channel` has 5 incoming `publishes` and 1 outgoing `subscribes` edge | R-20 |
 | Published site | open the `*.pages.dev` URL and a deep link; footer content commit equals the local build's | R-18 |
 | Walk-through rehearsal | second-half script (requirements §8 demo paths) in presentation mode, 1280×720 window, on the published URL | R-12 |
 
 ## 11. Implementation plan
 
-Order chosen so that a usable viewer exists after step 5 even if the session ends early (C-9). The reference look (R-19) is built in from step 1, not added at the end, because it shapes every component.
+Order chosen so that a usable viewer exists after step 5 even if the session ends early (C-9). The BBB look (R-19) is built in from step 1, not added at the end, because it shapes every component.
 
 | # | Step | Req. | Est. |
 |---|---|---|---|
-| 1 | Scaffold `viewer/` (Vite React-TS, Tailwind 4 with the §9.1 tokens, bundled fonts, `radix-ui`, single-file plugin), `types.ts`, `.gitignore`, `make viewer`; an empty page with the reference header and background opens from `file://` | R-14, R-19, C-3 | 45 min |
+| 1 | Scaffold `viewer/` (Vite React-TS, Tailwind 4 with the §9.1 tokens, bundled fonts, `radix-ui`, single-file plugin), `types.ts`, `.gitignore`, `make viewer`; an empty page with the topbar and level band opens from `file://` | R-14, R-19, C-3 | 45 min |
 | 2 | `diagrams/viewer.json` from §4 tables; `build-data.ts`: freshness, manifest validation, SVG loading, labels, reachability eval, `data.json` | R-13, R-14 | 1 h |
 | 3 | App shell: `useHashRoute`, `canonicalPath`, `<Header>`, `<LayerLadder>` (flow-tab style), `<Breadcrumb>`, `<ViewHeader>`, `<DiagramView>` in the canvas card with fit | R-1, R-2, R-4, R-9, R-19.3 | 1.5 h |
-| 4 | `usePanZoom`, overlay layer and `<Hotspot>` (both resolution paths), L1 focus | R-3, R-5 | 1.5 h |
-| 5 | `<ModuleIndex>`/`<ModuleCard>` (node-card look, diagrams only), `<PatternIndex>`, `<EvidencePage>` with row + snippet | R-6.1–2, R-7, R-8.1–2 | 1.5 h |
+| 4 | `usePanZoom`, overlay layer and `<Hotspot>` (both resolution paths), Code layers focus | R-3, R-5, R-21 | 1.5 h |
+| 4b | Communication graph in `build-data.ts`, `<SelectionOverlay>`, `<SidePanel>` for channels and subsystems, `<KindFilter>` | R-20 | 1 h |
+| 5 | `<ModuleIndex>`/`<ModuleCard>` (node-card look, diagrams only), `<PatternIndex>`, `<CodePage>` with row + snippet | R-6.1–2, R-7, R-8.1–2 | 1.5 h |
 | 5b | Presentation mode core: `F` fullscreen with portal container, legibility at 1280×720 (Must since Q-8) | R-12.1, R-12.2 | 20 min |
 | — | **MVP cut: demo paths pass, rehearsed in presentation mode** | §8 checklist | |
 | 6 | Publish on Cloudflare Pages (§14): user creates the project; verify URL and deep link | R-18 | 20 min + user |
 | 7 | Card counts and rows without diagram; Presented Example collapsible; GitHub links | R-6.3–4, R-8.3, R-8.5 | 1 h |
-| 8 | Evidence side panel (reference `.panel-src` style) | R-7.3 | 45 min |
+| 8 | Evidence comments in the Design side panel | R-7.3 | 45 min |
 | 9 | Search, presentation-mode extras (`L`, `E`), accessibility pass, similarity check | R-10, R-12.3, R-16, R-19 | 1 h |
 | 10 | Skill `build-diagram-viewer` via skill-creator; Vitest parser tests; log Diagram Index entry for the viewer | R-15 | 45 min |
 
@@ -514,7 +533,8 @@ Order chosen so that a usable viewer exists after step 5 even if the session end
 | A future PlantUML version stops embedding `plantuml-src` | The check fails loudly ("no embedded source in <svg>"); fallback: re-render and accept, as `make viewer` does |
 | Two machines/accounts commit different builds of `viewer/dist/index.html` | Marked binary (no line merges); on conflict take either side and rebuild (§2); reproducible output makes the rebuild match |
 | The committed bundle lags behind the inputs (someone edits findings and forgets `make viewer`) | Footer shows the content commit; the build skill (R-15) and the Wed 12-09 "viewer pointed at final diagrams" milestone end with `make viewer` and a commit |
-| Similarity pulls the design toward the reference's dark, animated style | R-19.4: UML diagrams and the requirements win; light palette only; player and animations not reproduced |
+| The edge highlight drifts from the SVG arrow (stroke copied into the overlay) | Overlay uses the same `viewBox` and the path data verbatim; checked on `to-akka-apps` in the browser smoke test |
+| Channel boxes in `REDIS` are small at fit zoom on a projector | Selecting a channel zooms to the selection's bounding box (S); the side panel names it in large type |
 | Bundle size (React + Radix + markdown ≈ 250–350 KB, fonts ≈ 150 KB, SVG ≈ 390 KB) | Well under 3 MB (R-14.2); latin subsets only; only the Radix primitives of §7.3 imported |
 | Cloudflare project not created in time (needs the user's account) | Step 6 is right after the MVP; fallback: open `viewer/dist/index.html` from disk at the class |
 | The site is public while the repository is private (F-12) | Accepted by the user (Q-6, R-18.7). The site contains only what the viewer shows; nothing from `prompts/`, `plans/`, screenshots or `bbb-source/` (R-18.6) |
@@ -525,7 +545,10 @@ Order chosen so that a usable viewer exists after step 5 even if the session end
 | Decision | Chosen | Rejected alternatives |
 |---|---|---|
 | Front-end stack | React 19 + Tailwind 4 + Radix primitives (user decision 2026-12-08, C-10) | Vanilla JS + hand-written CSS (first draft of this design) |
-| Look | Similar to the reference viewer, light palette (user decision 2026-12-08, R-19) | Own neutral palette (first draft); the reference's dark default (C-8) |
+| Look | BBB palette (navy `#283274`, blue `#0F70D7`), no gradients, navy topbar with logo (user decision 2026-12-09, Q-13, R-19) | Reference viewer's light palette with gradient accent and eyebrow pill (2026-12-08); own neutral palette (first draft) |
+| Level model | Four levels; System and Architecture merged into one Architecture level with Communication and Code layers tabs (user decision 2026-12-09, Q-10) | Five levels L0–L4 (skips L1 on most paths; numbering clashed with the diagram's frames L1–L5) |
+| Last level name | Code (user decision 2026-12-09, Q-11) | Evidence |
+| Communication interaction | Derived graph + overlay redraw of arrows; channel / subsystem selection and kind filter (R-20) | Scenario tour of one message flow (needs new evidence per step, C-7; later) |
 | Fonts | Space Grotesk + JetBrains Mono bundled via `@fontsource` | Google Fonts link (network, C-3); system fonts only (less similar) |
 | Hosting | Cloudflare Pages serving the committed `viewer/dist/`, public (user decisions 2026-12-08, §14, Q-6, Q-7) | GitHub Pages; Cloudflare Access in front of the site; building on Cloudflare (would need only Node since the SVGs are committed and freshness is content-based, but the user chose the committed bundle so it also opens without Node) |
 | Build info in the footer | Content commit (last commit changing an input) + dirty flag, no timestamp | HEAD commit (impossible: the bundle is committed after it is built); build time (breaks byte-identical rebuilds and makes every rebuild a new binary blob) |
@@ -539,9 +562,9 @@ Order chosen so that a usable viewer exists after step 5 even if the session end
 | Pan / zoom | Own `usePanZoom` hook | `react-zoom-pan-pinch` (extra dependency; click-vs-drag rule R-5.4 still custom) |
 | Diagram format in the page | Inline PlantUML SVG, untouched, with a React overlay layer | Mermaid conversion (loses notation, second source); `<img>`/`<object>` (no hotspots, no text search); parsing SVG into React elements (risks altering it, C-2) |
 | Level links | Manifest `diagrams/viewer.json` | `[[url]]` in `.puml` (breaks C-1) |
-| L2 | Generated module cards | Module `.puml` per subsystem (possible later, R-6.6) |
+| Module level | Generated module cards | Module `.puml` per subsystem (possible later, R-6.6) |
 | Generation | Deterministic build; skill maintains manifest and runs it (user decision 2026-12-08, Q-5) | Skill/LLM writes the HTML each time (slow, not reproducible) |
-| L0 multi-module components | Open L1 with their packages highlighted (user decision 2026-12-08, Q-1) | Chooser dialog |
+| Multi-module subsystems | Panel lists their code modules; Code layers tab highlights their source roots (Q-1 superseded by Q-10) | Chooser dialog; separate focused L1 level |
 | Theme | Light only | Dark and theme toggle (deferred, R-17) |
 
 ## 14. Deployment — Cloudflare Pages
