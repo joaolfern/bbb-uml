@@ -1,6 +1,6 @@
 # Diagram Viewer — Tasks
 
-Status: not started, 2026-12-08; refined the same day for user decisions Q-6–Q-9 (public site, committed bundle, presentation mode in the MVP, English UI); revised 2026-12-09 for Q-10–Q-13 (one Architecture level with Communication and Code layers tabs, four levels, last level Code, BBB look); revised again 2026-12-09 for the in-app code viewer (R-22) and language chips (R-23). Implements [requirements.md](requirements.md) through [design.md](design.md). Phases follow the design's implementation plan (§11). Each task names the requirements it covers (`R-n`, `C-n`, `N-n`) and the design section it builds (`§n`).
+Status: not started, 2026-12-08; refined the same day for user decisions Q-6–Q-9 (public site, committed bundle, presentation mode in the MVP, English UI); revised 2026-12-09 for Q-10–Q-13 (one Architecture level with Communication and Code layers tabs, four levels, last level Code, BBB look); revised again 2026-12-09 for the in-app code viewer (R-22) and language chips (R-23), then for Q-16/Q-17 (three levels Architecture → Design → Code; level icons). Implements [requirements.md](requirements.md) through [design.md](design.md). Phases follow the design's implementation plan (§11). Each task names the requirements it covers (`R-n`, `C-n`, `N-n`) and the design section it builds (`§n`).
 
 Rules for whoever runs these:
 - Work in order. **Phases 1–5 are the MVP** and must pass the checkpoint before any task in phase 6 or later starts (C-9).
@@ -9,7 +9,7 @@ Rules for whoever runs these:
 - No session handoff (CLAUDE.md, Session Handoff exception). This file is the state: before ending a session, tick finished tasks, add a one-line note to any task left in progress, and commit.
 - The look follows the BBB design (R-19, design §9) from the first task. Keep the reference design canvas "Diagram viewer pages" (claude.ai artifact `Np9JLbqAd2Vd1cWxYKxri8`) open for comparison; it shows every level.
 - User decisions of 2026-12-08: the code lives in `viewer/`; the site is published on Cloudflare Pages, publicly, although the repository is private; `viewer/dist/index.html` is committed; the build is deterministic; UI text is English; in the class the first half is slides and the second half a live walk-through in the viewer.
-- User decisions of 2026-12-09: four levels (Architecture with Communication and Code layers tabs, Module, Design, Code); BBB navy and blue, no gradients, topbar with the BBB logo.
+- User decisions of 2026-12-09: three levels (Architecture with Communication and Code layers tabs, Design with an index by module or by pattern, Code), shown with icons, not numbers; BBB navy and blue, no gradients, topbar with the BBB logo.
 - `viewer/dist/index.html` is binary in git. On a merge conflict, take either side, run `make viewer` and commit the result; never edit it by hand.
 
 ## Phase 1 — Scaffold and base look (≈ 45 min)
@@ -38,7 +38,7 @@ Rules for whoever runs these:
 ## Phase 2 — Manifest and data generator (≈ 1 h)
 
 - [ ] **2.1 Write `diagrams/viewer.json`.** — R-13.1, R-1, §4.2–4.4, §5.1
-  - The four levels of §5.1 and 15 modules (14 + `bbb-shared-notes-server`).
+  - The three levels of §5.1 and 15 modules (14 + `bbb-shared-notes-server`).
   - All 19 diagrams: the two Architecture tabs with the subsystems of §4.2 (modules, `focus`), the `connectionKinds` of R-20.3 and the Code layers hotspots of §4.3.
   - The Design metadata of §4.4. Copy each one-line description from the log's Diagram Index.
 - [ ] **2.2 SVG freshness check in `scripts/build-data.ts`.** — R-14.5, F-11, §8.1-1
@@ -64,10 +64,10 @@ Rules for whoever runs these:
 - [ ] **3.1 `useHashRoute`.** Parse and format the routes of §6, `navigate()`, `hashchange`. — R-9, R-4.3, §6, §7.5
   - Done when: an unknown hash falls back to Architecture (Communication) with a message.
 - [ ] **3.2 `canonicalPath(route, data)`.** — R-4.1, R-9.1, §4.1
-  - Builds the breadcrumb path Architecture → Module → Design → Code, keeping the Architecture tab and selection.
+  - Builds the breadcrumb path Architecture → Design (index, optional module) → Design diagram → Code, keeping the Architecture tab and selection.
 - [ ] **3.3 Layout grid and hint line.** Three columns, `13rem / 1fr / 400px`, max width 1480 px. The hint line shows `kbd` shortcuts and the content commit with its date ("+ local changes" when dirty). — R-14.4, R-19.3, §7.2, §9.3
 - [ ] **3.4 `<LayerLadder>`.** — R-2, R-1.2, R-19.3, §7.2, §7.3, §9.3
-  - Four rungs, each with a step-number badge (1–4), the name and the count; no "L" codes.
+  - Three rungs, each with its level icon (§7.2: connected nodes, class boxes, `</>`), the name and the count; no numbers or "L" codes.
   - States: current = blue border, light blue fill, solid blue badge; on path = darker blue border; available.
   - `aria-current`; a Radix `Tooltip` with each level's purpose.
   - Clicking a rung behaves as in R-2.4.
@@ -97,11 +97,10 @@ Rules for whoever runs these:
 - [ ] **4.6 `<SidePanel>` for channels and subsystems.** Edges grouped by label, other ends as buttons that move the selection, code-module links, "Show code layers". — R-20.1, R-20.2, R-3.1, §7.11
 - [ ] **4.7 `<KindFilter>`.** Radix `ToggleGroup` of connection kinds with edge counts; combines with a node selection. — R-20.3, §7.3, §7.11
 
-## Phase 5 — Module, Design index, Code (≈ 1.5 h)
+## Phase 5 — Design index, Code (≈ 1.5 h)
 
-- [ ] **5.1 `<ModuleIndex>`.** Card grid; modules without findings are marked. — R-6.5, §7.9
-- [ ] **5.2 `<ModuleCard>`, diagrams only.** A Radix `Accordion` per pattern; Design links with role chip and central class. — R-6.1, R-6.2, R-19.3, §7.9, §9.3
-- [ ] **5.3 `<PatternIndex>`.** Grouped by pattern: presented first, rejected last. — R-7.4
+- [ ] **5.1 `<DesignIndex>` By module.** Radix `Tabs` By module / By pattern; one `<ModuleGroup>` per module (Accordion per pattern, Design links with role chip and central class); module filter from the URL shows that group in full and the others as compact cards; modules without findings are marked. — R-6.1, R-6.2, R-6.5, R-19.3, §7.9, §9.3
+- [ ] **5.2 `<DesignIndex>` By pattern.** Grouped by pattern, presented first, rejected last, each entry with its module. — R-6.6, R-7.4
 - [ ] **5.4 Findings parser in `build-data.ts`.** Parse the `## Findings` and `## Rejected Candidates` tables and assign modules. — R-8.2, N-5, §8.3
   - Done when: every Design diagram's row is found, or a warning names it.
 - [ ] **5.5 `<CodePage>`.** — R-8.1, R-8.2, R-8.4, C-7, §7.10, §8.4
@@ -117,10 +116,10 @@ Rules for whoever runs these:
 ### MVP checkpoint
 - [ ] **5.7** `make viewer` succeeds on a clean clone without `bbb-source/`; a second run leaves `viewer/dist/index.html` byte-identical. — R-14, R-14.3, C-6
 - [ ] **5.8** Communication demo path, by mouse and by keyboard. — requirements §8
-  - Architecture › Communication → channel `to-akka-apps-redis-channel` → filter "Shared database" → subsystem `bbb-web` → Code layers (8 roots highlighted) → `bbb-common-web/src/main/java` → module card → `Strategy: RecordingService` → Design → Code.
+  - Architecture › Communication → channel `to-akka-apps-redis-channel` → filter "Shared database" → subsystem `bbb-web` → Code layers (8 roots highlighted) → `bbb-common-web/src/main/java` → Design index filtered to `bbb-common-web` → `Strategy: RecordingService` → Code.
   - Backspace ×3 returns to Architecture with the same tab and selection.
 - [ ] **5.9** Non-JVM demo path. — R-20.2, R-21.2
-  - Architecture › Communication → `html5 client` → panel link `bigbluebutton-html5` → `Observer: ObservableStorage` → Code; Code layers shows the Core-JVM-only notice.
+  - Architecture › Communication → `html5 client` → panel link `bigbluebutton-html5` (Design index filtered) → `Observer: ObservableStorage` → Code; Code layers shows the Core-JVM-only notice.
 - [ ] **5.10** `viewer/dist/index.html` opens from disk with the network off and a clean console. — C-3
 - [ ] **5.10a** Rehearse both demo paths in presentation mode (`F`) at 1280×720, as the second half of the class will run them. — R-12.4
 - [ ] **5.11** Commit `viewer/dist/index.html`, the manifest and the sources, and push.
@@ -149,7 +148,7 @@ Rules for whoever runs these:
 - [ ] **7.5 `<CodeDialog>`.** Radix `Dialog` with Prism (GitHub-light token colours), line numbers, cited-line highlight, ‹ / › between sibling citations, "Open on GitHub ↗". — R-22.1–22.3, §7.12
   - Done when: clicking `MeetingService.java:870` in the Design side panel opens the excerpt 858–886 with line 870 highlighted, in and out of fullscreen, with the network off.
 - [ ] **7.6 Wire every citation.** Side panel, finding rows, snippet headings and subsystem panel use `<Citation>`; missing excerpts show the GitHub fallback. — R-8.5, R-22.4
-- [ ] **7.7 Language chips.** `languages` per module in the manifest; `simple-icons` paths into `data.icons`; `<LangChip>` on module cards, mini cards, the code dialog and Code-page snippet parts. — R-23, §7.13
+- [ ] **7.7 Language chips.** `languages` per module in the manifest; `simple-icons` paths into `data.icons`; `<LangChip>` on module groups, compact cards, the code dialog and Code-page snippet parts. — R-23, §7.13
 
 ## Phase 8 — Evidence comments in the Design side panel (≈ 45 min)
 
@@ -191,7 +190,7 @@ Rules for whoever runs these:
 
 - [ ] **11.1 Code-page diagram thumbnail.** — R-8.6
 - [ ] **11.2 Zoom in the URL hash.** Add the `&z=` suffix. — R-9 (S)
-- [ ] **11.3 Module `.puml` diagrams.** They would replace generated cards; hotspots already target module ids. — R-6.6
+- [ ] **11.3 Module `.puml` diagrams.** They would replace the generated module groups; hotspots already target module ids. — R-6.6
 - [ ] **11.4 Dark mode.** A navy-based dark palette, with diagrams on a white paper card. — R-17
 - [ ] **11.6 Message tour.** Step through one evidence-backed message flow on the Communication tab (needs source evidence per step, C-7). — design §13
 - [ ] **11.5 Switch the Cloudflare production branch to `main`.** Do it once `refactor` is merged. — §14.1

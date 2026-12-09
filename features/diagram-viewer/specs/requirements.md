@@ -1,6 +1,6 @@
 # Diagram Viewer — Requirements
 
-Status: draft, 2026-12-08; revised the same day (user decisions: stack React + Tailwind + Radix, C-10; Q-1 answered); revised again 2026-12-08 (user decisions: code stays in `viewer/`, publish on Cloudflare Pages, deterministic build accepted on condition the result resembles the reference skill — R-18, R-19); refined 2026-12-08 (user decisions Q-6–Q-9: public site, committed build output, live walk-through in the second half of the class, English UI); revised 2026-12-09 (user decisions Q-10–Q-13: System and Architecture merged into one Architecture level with Communication and Code layers tabs, four levels, last level renamed Code, BBB palette with a page topbar); revised again 2026-12-09 (user requests: in-app code viewer instead of a GitHub tab, R-22; language icons, R-23). Companion: [design.md](design.md).
+Status: draft, 2026-12-08; revised the same day (user decisions: stack React + Tailwind + Radix, C-10; Q-1 answered); revised again 2026-12-08 (user decisions: code stays in `viewer/`, publish on Cloudflare Pages, deterministic build accepted on condition the result resembles the reference skill — R-18, R-19); refined 2026-12-08 (user decisions Q-6–Q-9: public site, committed build output, live walk-through in the second half of the class, English UI); revised 2026-12-09 (user decisions Q-10–Q-13: System and Architecture merged into one Architecture level with Communication and Code layers tabs, four levels, last level renamed Code, BBB palette with a page topbar); revised again 2026-12-09 (user requests: in-app code viewer instead of a GitHub tab, R-22; language icons, R-23); revised again 2026-12-09 (user decision Q-16: three levels Architecture → Design → Code, the Module level folded into the Design index; Q-17: level icons instead of numbers). Companion: [design.md](design.md).
 Origin: final-week plan, section "Diagram viewer" ([plans/2026-12-05-final-week.md](../../../plans/2026-12-05-final-week.md)), and the decisions taken in session `2026-12-05_10-51_final-week-plan` (inputs 03, 05, 06).
 
 ## 1. Purpose
@@ -12,9 +12,9 @@ Primary use: the class presentation on Thu 2026-12-10. The first half of the tal
 ## 2. Scope
 
 In scope:
-- Showing the existing rendered diagrams (`diagrams/rendered/*.svg`) on a four-level ladder (1 Architecture, 2 Module, 3 Design, 4 Code; §4).
+- Showing the existing rendered diagrams (`diagrams/rendered/*.svg`) on a three-level ladder (Architecture, Design, Code; §4).
 - Interactive communication view on the Architecture level: channel tracing, subsystem panel, connection-kind filter (R-20), and a Code layers tab (R-21).
-- Generated module cards (Module level) and code pages (Code level) built from `findings/` and `findings/snippets/`.
+- A Design index grouped by code module or by pattern, and code pages, generated from `findings/` and `findings/snippets/`.
 - Navigation between levels: ladder, drill-down from diagram elements, breadcrumb, deep links.
 - Pan and zoom of diagrams.
 - A build step and a manifest (`diagrams/viewer.json`) that defines which diagram sits on which level and what each clickable element leads to.
@@ -29,15 +29,15 @@ Out of scope:
 - Dark mode (user decision 2026-12-05: light only; dark only if time allows, see R-17).
 - C4 or other modelling tools (Structurizr, LikeC4, C4Drill): they need their own model format.
 - Producing, interpreting or summarizing SonarGraph results (CLAUDE.md, SonarGraph section).
-- New module-level `.puml` diagrams for the Module level (user decision 2026-12-05: generated cards for now; may migrate later, see R-6.6).
+- New module-level `.puml` diagrams (user decision 2026-12-05: generated module groups for now; may migrate later, see R-6.6).
 
 ## 3. Glossary
 
 | Term | Meaning |
 |---|---|
-| Level | One of the four levels of §4. Every view belongs to exactly one level. Shown by name and step number (1–4); there are no "L" codes in the UI, so nothing clashes with the layer frames L1–L5 inside the Code layers diagram. |
+| Level | One of the three levels of §4. Every view belongs to exactly one level. Shown by name and a level icon (R-2.3); there are no numbers or "L" codes in the UI, so nothing clashes with the layer frames L1–L5 inside the Code layers diagram. |
 | Layer ladder | The vertical, always-visible control listing the five levels. |
-| View | What the main pane shows: an Architecture tab (Communication or Code layers), a module card, a pattern diagram (Design) or a code page (Code). |
+| View | What the main pane shows: an Architecture tab (Communication or Code layers), the Design index (by module or by pattern), a pattern diagram (Design) or a code page (Code). |
 | Subsystem | A running process or deployable shown on the Communication tab (e.g. `bbb-web`, `akka-apps`, `html5 client`). Its code may span several modules. |
 | Channel | A Redis pub/sub channel, Redis key or Redis list drawn inside the Redis node of the Communication diagram. |
 | Connection kind | A group of arrow labels of the Communication diagram (e.g. Redis pub/sub = `publishes`, `subscribes`), defined in the manifest (R-20.3). |
@@ -52,11 +52,12 @@ Out of scope:
 | # | Id | Name | Contents | Source |
 |---|---|---|---|---|
 | 1 | `architecture` | Architecture | Tab **Communication** (default): running subsystems and how they communicate. Tab **Code layers**: layers of the Core-JVM source roots | `diagrams/architecture/view-system-pubsub.puml`, `diagrams/architecture/view-module-layers.puml` |
-| 2 | `module` | Module | One generated card per code module, listing the patterns found in it | generated from the manifest and `findings/*.md` |
-| 3 | `design` | Design | Pattern class diagrams, presented and rejected | `diagrams/design-patterns/*.puml` |
-| 4 | `code` | Code | Code snippet, findings row, SonarGraph checklist and outcome | `findings/snippets/*.md`, `findings/<pattern>.md` |
+| 2 | `design` | Design | **Index**: the design patterns found, grouped by code module (default) or by pattern, with counts and rejected candidates. **Diagram**: one pattern class diagram, presented or rejected | `diagrams/design-patterns/*.puml`, generated module groups from the manifest and `findings/*.md` |
+| 3 | `code` | Code | Code snippet, findings row, SonarGraph checklist and outcome | `findings/snippets/*.md`, `findings/<pattern>.md` |
 
 Why one Architecture level (user decision 2026-12-09, Q-10): the two architecture diagrams are not two zoom steps of one picture. Communication is a runtime view of the whole system (13 components; answers "is it publish-subscribe?"); Code layers is a static view of the Core-JVM source roots only (answers "is it layered?"). As separate levels, most paths skipped the second one and its numbering clashed with the diagram's own layer frames L1–L5. As two tabs of one level they are two views of the same subsystems, and the selection carries over (R-21).
+
+Why no Module level (user decision 2026-12-09, Q-16): a module is a way to *find* design patterns, not a level of abstraction of its own. Architecture, design and code are the three traditional levels (system structure, class-level design, implementation); the module card becomes the Design index's default grouping, so nothing it showed is lost, and the Architecture level links straight into Design filtered to a module.
 
 ## 5. Constraints
 
@@ -81,7 +82,7 @@ Acceptance criteria use EARS (WHEN / WHILE / IF … THE viewer SHALL …).
 
 ### R-1 Level model — M
 *As a reader, I want every diagram placed on a level, so that I know its purpose before reading it.*
-1. THE viewer SHALL assign every view to exactly one of the four levels.
+1. THE viewer SHALL assign every view to exactly one of the three levels.
 2. THE viewer SHALL show, on every view, the level's name and a one-line purpose (from the manifest).
 3. THE build SHALL fail IF a `.puml` under `diagrams/` (excluding `style.iuml`) has no manifest entry, or has more than one.
 
@@ -89,14 +90,14 @@ Acceptance criteria use EARS (WHEN / WHILE / IF … THE viewer SHALL …).
 *As the presenter, I want the five levels always visible, so that the audience sees where we are in the hierarchy.*
 1. THE viewer SHALL show the layer ladder on every view, ordered Architecture at the top to Code at the bottom.
 2. THE ladder SHALL highlight the current level and mark the levels on the current path (the ones in the breadcrumb).
-3. Each rung SHALL show the level code, name and the number of views on that level.
-4. WHEN a rung is clicked, THE viewer SHALL open that level: Architecture opens its last-used tab (Communication by default); Module opens the module index (all cards); Design opens the diagram index (all pattern diagrams grouped by pattern); Code opens the code page of the current Design diagram, or is disabled IF no Design diagram is on the current path.
-5. Every path passes through all four levels in order; no rung is ever skipped. (Replaces the skipped-rung rule of the five-level model.)
+3. Each rung SHALL show the level's icon, name and the number of views on that level. Icons (Q-17): Architecture = connected nodes (subsystems and their links), Design = two linked class boxes (a class diagram), Code = `</>`. They are inline stroke SVGs drawn for the viewer, not numbers.
+4. WHEN a rung is clicked, THE viewer SHALL open that level: Architecture opens its last-used tab (Communication by default); Design opens the Design index with its last grouping (by module by default); Code opens the code page of the current Design diagram, or is disabled IF no Design diagram is on the current path.
+5. Every path passes through all three levels in order; no rung is ever skipped. (Replaces the skipped-rung rule of the five-level model.)
 
 ### R-3 Drill-down — M
 *As the presenter, I want to click an element to go one level down, so that the talk follows the hierarchy.*
-1. WHEN a module link is chosen on the Architecture level (a source root on the Code layers tab, or a module listed in the subsystem panel, R-20.2), THE viewer SHALL open that module's card.
-2. WHEN a pattern entry on a module card is clicked, THE viewer SHALL open its Design diagram.
+1. WHEN a module link is chosen on the Architecture level (a source root on the Code layers tab, or a module listed in the subsystem panel, R-20.2), THE viewer SHALL open the Design index grouped by module and filtered to that module.
+2. WHEN a pattern entry in the Design index is clicked, THE viewer SHALL open its Design diagram.
 3. WHEN "Code" is chosen on a Design diagram, THE viewer SHALL open its code page.
 4. THE viewer SHALL mark every hotspot: a drill badge next to the element and a highlight on hover and on keyboard focus.
 5. Elements that are not hotspots SHALL show no badge and no pointer cursor.
@@ -104,7 +105,7 @@ Acceptance criteria use EARS (WHEN / WHILE / IF … THE viewer SHALL …).
 
 ### R-4 Going up and back — M
 *As a reader, I want to go back up the way I came.*
-1. THE viewer SHALL show a breadcrumb of the current path, e.g. `Architecture › bbb-common-web › Strategy: RecordingService › Code`. Each segment SHALL be clickable.
+1. THE viewer SHALL show a breadcrumb of the current path, e.g. `Architecture › Design › bbb-common-web › Strategy: RecordingService › Code` (the module segment appears when the Design index was filtered to it). Each segment SHALL be clickable.
 2. WHEN Backspace or `Alt+↑` is pressed, THE viewer SHALL go one level up the current path.
 3. THE browser's Back and Forward buttons SHALL move through the views visited.
 
@@ -116,23 +117,24 @@ Acceptance criteria use EARS (WHEN / WHILE / IF … THE viewer SHALL …).
 4. A drag that moves less than 4 px SHALL count as a click (so hotspots stay clickable while panning is enabled).
 5. Zoom range SHALL be at least 10 %–800 %.
 
-### R-6 Module cards (level 2, Module) — M
-*As a reader, I want one card per module listing the patterns found in it, so that I see what each module contributes.*
-1. THE viewer SHALL generate one card per manifest module.
-2. Each card SHALL list the module's Design diagrams grouped by pattern, each marked `presented`, `finding` or `rejected`, with its central class.
-3. Each card SHALL show, per pattern, the count of finding rows located in that module by confidence (`confirmed` / `probable` / `hypothesis`) and the count of rejected candidates, read from `findings/<pattern>.md`. *(S: first release may show diagrams only.)*
-4. Finding rows without a diagram SHALL appear on the card as non-clickable lines (central class + confidence), so the card does not suggest the module has fewer findings than it has. They SHALL be folded under one count line per pattern (e.g. "12 more rows without diagram"), closed by default, because some modules have many (Singleton alone has ~28 finding rows, most in `bigbluebutton-html5`) and the cards are projected. *(S)*
-5. The module index (Module level without a module selected) SHALL show all cards in a grid; a module with no analysed pattern SHALL still appear, marked "no pattern findings".
-6. The card generator SHALL be replaceable by a module `.puml` later without changing the Architecture links (they target a module id, not a card). *(C)*
+### R-6 Design index (level 2, Design) — M
+*As a reader, I want to see which design patterns were found where, so that I see what each module contributes and what each pattern search produced.*
+1. THE Design index SHALL offer two groupings as tabs: **By module** (default) and **By pattern**; the grouping and an optional module filter are part of the URL (R-9).
+2. By module: one group per manifest module, listing its Design diagrams grouped by pattern, each marked `presented`, `finding` or `rejected`, with its central class and its language chips (R-23). With a module filter, that module's group is shown in full and the other modules as compact cards beside it.
+3. Each group SHALL show, per pattern, the count of finding rows located in that module by confidence (`confirmed` / `probable` / `hypothesis`) and the count of rejected candidates, read from `findings/<pattern>.md`. *(S: first release may show diagrams only.)*
+4. Finding rows without a diagram SHALL appear as non-clickable lines (central class + confidence), folded under one count line per pattern (e.g. "12 more rows without diagram"), closed by default (Singleton alone has ~28 finding rows, most in `bigbluebutton-html5`). *(S)*
+5. Unfiltered, every module appears, including modules with no analysed pattern, marked "no pattern findings".
+6. By pattern: one group per pattern, presented first, rejected last, each entry naming its module (R-7.4).
+7. The module groups SHALL be replaceable by module `.puml` diagrams later without changing the Architecture links (they target a module id). *(C)*
 
-### R-7 Pattern diagram view (level 3, Design) — M
+### R-7 Pattern diagram view (level 2, Design) — M
 *As a reader, I want the pattern diagram with its status, so that I know whether it is the presented example or a rejected candidate.*
 1. THE view SHALL show the diagram's pattern, central class, status (`presented` / `finding` / `rejected`), confidence, and the one-line description from the manifest.
-2. THE view SHALL offer "Code" (→ level 4) and a link to the findings file.
+2. THE view SHALL offer "Code" (→ level 3) and a link to the findings file.
 3. WHEN an element is clicked, THE viewer SHALL show in a side panel the element's evidence comments, with header abbreviations expanded to full paths. *(S)*
-4. THE Design index SHALL group diagrams by pattern, presented first, rejected last.
+4. THE Design index's By pattern grouping SHALL list diagrams presented first, rejected last.
 
-### R-8 Code page (level 4, Code) — M
+### R-8 Code page (level 3, Code) — M
 *Named Code, not Evidence (user decision 2026-12-09, Q-11): the page is where the reader sees the code. "Evidence comment" keeps its meaning (a `' evidence:` line in a `.puml`).*
 *As a reader, I want the code behind a diagram, so that I can check the claim.*
 1. THE page SHALL show the snippet `findings/snippets/<diagram-id>.md` rendered (headings, paragraphs, lists, tables, fenced code in monospace), verbatim (C-7).
@@ -199,7 +201,7 @@ Acceptance criteria use EARS (WHEN / WHILE / IF … THE viewer SHALL …).
 *Revised 2026-12-09 (user decision Q-13): "use bbb project blue, no gradient" and "an impactful layout with a page topbar … include bbb project logo". Replaces the 2026-12-08 similarity to konraddzbik/architecture-diagram-skill.* Reference: the design canvas "Diagram viewer pages" (claude.ai artifact, 2026-12-09).
 1. Colours: BBB logo navy `#283274` (topbar, titles, Code layers focus), html5 client primary blue `#0F70D7` (current rung, level badge, hotspots, highlights, primary buttons), darker blue `#0B5CB5` for links and small blue text (contrast ≥ 4.5:1 on white). Neutrals: page `#f4f6fa`, cards `#ffffff`, borders `#dfe3ec`, text `#0f1419`, muted `#555f70`.
 2. **No gradients** anywhere in the UI (backgrounds, text, cards, rungs). The BBB logo keeps its own artwork.
-3. Layout: a full-width navy **topbar** with the BBB logo, "BigBlueButton" and "Reverse-engineered UML", and Find / Present / Keys buttons on the right; under it a white **level band** with the level's step number in a blue badge, the level name as `h1`, its purpose, and the breadcrumb; then ladder, main pane and side panel.
+3. Layout: a full-width navy **topbar** with the BBB logo, "BigBlueButton" and "Reverse-engineered UML", and Find / Present / Keys buttons on the right; under it a white **level band** with the level's icon in a blue badge, the level name as `h1`, its purpose, and the breadcrumb; then ladder, main pane and side panel.
 4. Typefaces Space Grotesk (text) and JetBrains Mono (labels, code), bundled (C-3).
 5. The BBB logo is `docs/static/img/logo.svg` of the pinned BigBlueButton commit (LGPL repository), copied into `viewer/` at build time with its `<style>` block inlined as attributes. The look never restyles the UML diagrams (C-2).
 
@@ -215,7 +217,7 @@ Acceptance criteria use EARS (WHEN / WHILE / IF … THE viewer SHALL …).
 *As a reader, I want to switch from how subsystems talk to how their code is layered without losing my place.*
 1. THE Architecture level SHALL show two tabs, Communication and Code layers, as a Radix `Tabs` control; the active tab is part of the URL (R-9).
 2. WHEN a subsystem with Core-JVM modules is selected and the user switches to Code layers, THE viewer SHALL highlight that subsystem's source roots (manifest `focus`, e.g. `bbb-web` → 8 roots). WHEN the selected subsystem has none, THE tab SHALL show the diagram with the message "Code layers cover Core-JVM only".
-3. WHEN a source root is clicked, THE viewer SHALL open its module card (R-3.1).
+3. WHEN a source root is clicked, THE viewer SHALL open the Design index filtered to its module (R-3.1).
 
 ### R-22 In-app code viewer — M (after the MVP checkpoint)
 *As the presenter, I want a cited line to open inside the viewer, like a GitHub file view, so that the room stays on the page instead of a new tab (user request 2026-12-09).*
@@ -228,7 +230,7 @@ Acceptance criteria use EARS (WHEN / WHILE / IF … THE viewer SHALL …).
 
 ### R-23 Language chips — S
 *As a reader, I want to see at a glance which language a module or file is written in (user request 2026-12-09).*
-1. Wherever the viewer names a programming language (module cards, mini cards, code viewer header, snippet parts on the Code page), THE viewer SHALL show a **language chip**: the language's brand icon plus its name in JetBrains Mono 600, in a rounded bordered chip.
+1. Wherever the viewer names a programming language (Design index module groups and compact cards, code viewer header, snippet parts on the Code page), THE viewer SHALL show a **language chip**: the language's brand icon plus its name in JetBrains Mono 600, in a rounded bordered chip.
 2. Icons come from `simple-icons` (CC0-1.0), inlined as SVG paths at build time (no icon font, no network, C-3). First set: Java (OpenJDK mark), Scala, Groovy, TypeScript, JavaScript, Ruby, Go, Hasura. A language with no icon (e.g. XML, YAML) gets a text-only chip.
 3. Each module declares its `languages` in the manifest, ordered by share of analysed code (e.g. `bbb-common-web`: Java, Scala; `bigbluebutton-html5`: TypeScript, JavaScript; `record-and-playback`: Ruby, JavaScript). A file's language is derived from its extension.
 4. Chips are text + icon, never icon alone; the icon is `aria-hidden`. Icons keep their brand colour; JavaScript's yellow mark sits on a dark tile so it keeps ≥ 3:1 contrast.
@@ -250,8 +252,8 @@ Only if time allows. Diagrams then sit on a white "paper" card; their SVG is nev
 
 - [ ] `make viewer` succeeds on a clean clone without `bbb-source/` (network needed only for the first `npm ci`), and a second run leaves `viewer/dist/index.html` byte-identical (R-14.3).
 - [ ] Every `.puml` under `diagrams/` is in the manifest once and reachable from the Architecture level (build eval passes).
-- [ ] Communication demo works with mouse only and with keyboard only: Architecture › Communication → select channel `to-akka-apps-redis-channel` (5 publishers, 1 subscriber highlighted) → filter "Shared database" → select subsystem `bbb-web` → switch to Code layers (its 8 source roots stay highlighted) → click `bbb-common-web/src/main/java` → module card → `Strategy: RecordingService` → Design → Code → Backspace ×3 back to Architecture.
-- [ ] A non-JVM path works: Architecture › Communication → select `html5 client` → panel link `bigbluebutton-html5` → `Observer: ObservableStorage` → Code. On the Code layers tab, a non-JVM selection shows "Code layers cover Core-JVM only".
+- [ ] Communication demo works with mouse only and with keyboard only: Architecture › Communication → select channel `to-akka-apps-redis-channel` (5 publishers, 1 subscriber highlighted) → filter "Shared database" → select subsystem `bbb-web` → switch to Code layers (its 8 source roots stay highlighted) → click `bbb-common-web/src/main/java` → Design index filtered to `bbb-common-web` → `Strategy: RecordingService` → Code → Backspace ×3 back to Architecture.
+- [ ] A non-JVM path works: Architecture › Communication → select `html5 client` → panel link `bigbluebutton-html5` (Design index filtered) → `Observer: ObservableStorage` → Code. On the Code layers tab, a non-JVM selection shows "Code layers cover Core-JVM only".
 - [ ] Opening `viewer/dist/index.html` from disk with the network disabled shows no errors in the console.
 - [ ] Every diagram's SVG is byte-identical to `diagrams/rendered/<id>.svg` apart from added attributes (C-2).
 - [ ] Second-half walk-through rehearsed in presentation mode (`F`) at 1280×720; the ladder and breadcrumb are readable from the back of the room (manual check, R-12).
@@ -264,7 +266,7 @@ Only if time allows. Diagrams then sit on a white "paper" card; their SVG is nev
 |---|---|---|
 | Q-1 | Should L0 components that map to several modules (bbb-web, akka-apps) open L1 or a chooser? | Decided 2026-12-08 (user): open L1 with those modules' packages highlighted. **Superseded 2026-12-09 by Q-10**: the selection now carries over to the Code layers tab (R-21.2). |
 | Q-2 | Should the viewer be published, and where? | **Decided 2026-12-08 (user): Cloudflare Pages** (R-18). Was: commit only; publishing is the user's call. |
-| Q-3 | Where should finding rows whose module cannot be determined go on the Module level? | An "Unassigned" card, listed last, plus a build warning. |
+| Q-3 | Where should finding rows whose module cannot be determined go in the Design index? | An "Unassigned" module group, listed last, plus a build warning. |
 | Q-4 | Where does the app code live? | **Decided 2026-12-08 (user): `viewer/`** (design §2). |
 | Q-5 | May the HTML be produced by a deterministic build instead of the skill writing it? | **Decided 2026-12-08 (user): yes, provided the result resembles the reference viewer** (R-19). The reference look was replaced by the BBB look on 2026-12-09 (Q-13). |
 | Q-6 | The GitHub repository is private; may the Cloudflare site be public? | **Decided 2026-12-08 (user): public is fine** (R-18.7). Rejected: Cloudflare Access; not publishing. |
@@ -273,7 +275,10 @@ Only if time allows. Diagrams then sit on a white "paper" card; their SVG is nev
 | Q-9 | UI language? | **Decided 2026-12-08 (user): English** (C-11). |
 | Q-10 | Keep System (L0) and Architecture (L1) as separate levels? | **Decided 2026-12-09 (user): merge** into one Architecture level with Communication and Code layers tabs (§4, R-20, R-21). Four levels; no skipped rungs. |
 | Q-11 | Name of the last level? | **Decided 2026-12-09 (user): Code** (was Evidence; R-8). |
-| Q-12 | Name of the Module level? | **Kept "Module"** (2026-12-09); purpose line says "code module (a top-level directory of the BBB repository)" to separate it from subsystems and source roots. |
+| Q-12 | Name of the Module level? | Kept "Module" (2026-12-09). **Superseded by Q-16**: there is no Module level; "code module" remains the Design index's grouping. |
 | Q-13 | Look? | **Decided 2026-12-09 (user): BBB palette, no gradients, page topbar with the BBB logo** (R-19); replaces the reference-viewer similarity. |
 | Q-14 | Should code citations open GitHub in a new tab or inside the viewer? | **Decided 2026-12-09 (user): inside the viewer, like a GitHub popup** (R-22); GitHub stays one click away. |
 | Q-15 | How are programming languages shown? | **Decided 2026-12-09 (user): icons and a distinct font** (R-23). Interpreted as brand icon + JetBrains Mono name in a chip. |
+| Q-16 | Keep a Module level? | **Decided 2026-12-09 (user): no** — three levels Architecture → Design → Code; module cards become the Design index's "By module" grouping (R-6). |
+| Q-17 | Level numbers 1–3 or icons? | **Decided 2026-12-09 (user): meaningful icons** for each level (R-2.3, R-19.3). |
+| Q-18 | Where would sequence diagrams go? | **Open (proposal 2026-12-09)**: not a new level. Pattern sequence diagrams (one request through the participants, the order the snippets already follow) go on **Design** as a "Behaviour" tab beside the class diagram. System scenarios (a message across subsystems and Redis channels) go on **Architecture** as a "Scenarios" tab, which is where task 11.6 "Message tour" would live. Both need new `.puml` files and a CLAUDE.md naming rule (e.g. `sequence-<ClassName>.puml`, `scenario-<name>.puml`). |

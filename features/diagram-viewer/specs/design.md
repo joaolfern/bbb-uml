@@ -1,10 +1,10 @@
 # Diagram Viewer — Design
 
-Status: draft, 2026-12-08; revised the same day for the user-mandated stack (React + Tailwind + Radix, requirement C-10) and the Q-1 answer; revised again 2026-12-08 for the user decisions on hosting (Cloudflare Pages, §14), visual similarity to the reference viewer (§9) and code location (`viewer/`, Q-4); refined 2026-12-08 for Q-6–Q-9 (public site, committed output with content-commit footer, presentation mode in the MVP, English UI) and content-based SVG freshness (F-11); revised 2026-12-09 for Q-10–Q-13 (one Architecture level with Communication and Code layers tabs, four levels, last level Code, BBB look with page topbar; §4, §7.11, §9); revised again 2026-12-09 for the in-app code viewer and language chips (§7.12, §7.13, §8.6). Implements [requirements.md](requirements.md) (IDs `R-n`, `C-n`, `N-n` refer to it).
+Status: draft, 2026-12-08; revised the same day for the user-mandated stack (React + Tailwind + Radix, requirement C-10) and the Q-1 answer; revised again 2026-12-08 for the user decisions on hosting (Cloudflare Pages, §14), visual similarity to the reference viewer (§9) and code location (`viewer/`, Q-4); refined 2026-12-08 for Q-6–Q-9 (public site, committed output with content-commit footer, presentation mode in the MVP, English UI) and content-based SVG freshness (F-11); revised 2026-12-09 for Q-10–Q-13 (one Architecture level with Communication and Code layers tabs, four levels, last level Code, BBB look with page topbar; §4, §7.11, §9); revised again 2026-12-09 for the in-app code viewer and language chips (§7.12, §7.13, §8.6); revised again 2026-12-09 for Q-16/Q-17 (three levels Architecture → Design → Code, module groups in the Design index, level icons). Implements [requirements.md](requirements.md) (IDs `R-n`, `C-n`, `N-n` refer to it).
 
 ## 1. Overview
 
-A React single-page app, styled with Tailwind and built from Radix primitives, shows one view at a time on a four-level ladder (Architecture → Module → Design → Code) and moves between levels through hotspots, cards, the breadcrumb and the URL hash. Its content comes from one generated data file: a TypeScript script reads the manifest, the rendered SVGs, the `.puml` sources and the findings files, validates them, and writes `viewer/src/generated/data.json`. Vite bundles the app and the data into one self-contained `viewer/dist/index.html`.
+A React single-page app, styled with Tailwind and built from Radix primitives, shows one view at a time on a three-level ladder (Architecture → Design → Code) and moves between levels through hotspots, cards, the breadcrumb and the URL hash. Its content comes from one generated data file: a TypeScript script reads the manifest, the rendered SVGs, the `.puml` sources and the findings files, validates them, and writes `viewer/src/generated/data.json`. Vite bundles the app and the data into one self-contained `viewer/dist/index.html`.
 
 ```
 diagrams/**/*.puml ──(PlantUML, existing make render)──► diagrams/rendered/*.svg ─┐
@@ -75,14 +75,15 @@ Facts checked on 2026-12-08 against the files in this repository and the npm reg
 The app state is a **path**: an ordered list of steps, one per level, always in level order (R-2.5), e.g.
 
 ```
-[ {architecture, tab:"communication", select:"WEB"}, {module:"bbb-common-web"}, {design:"strategy-RecordingService"}, {code:"strategy-RecordingService"} ]
+[ {architecture, tab:"communication", select:"WEB"}, {design, by:"module", module:"bbb-common-web"}, {design:"strategy-RecordingService"}, {code:"strategy-RecordingService"} ]
 ```
 
 - The breadcrumb renders the path (R-4.1); the ladder highlights the last step's level and marks the others (R-2.2). No level is ever skipped, so there is no skipped-rung state.
 - The Architecture step keeps its tab and selection (subsystem, channel or kind filter), so going back up restores the picture the presenter left.
 - Going up (Backspace, breadcrumb) truncates the path (R-4.2).
-- Index pages (ladder click on Module or Design without context) are steps with no selection.
-- Every diagram has one **primary module** in the manifest; a deep link or search result builds the canonical path Architecture (Communication, primary module's subsystem selected) → Module → Design → Code (R-10.2).
+- The Design level can hold two steps: the index (with its grouping and module filter) and a diagram. The breadcrumb shows them as `Design › bbb-common-web › Strategy: RecordingService`.
+- A ladder click on Design without context opens the index unfiltered, by module.
+- Every diagram has one **primary module** in the manifest; a deep link or search result builds the canonical path Architecture (Communication, primary module's subsystem selected) → Design index filtered to the primary module → Design diagram → Code (R-10.2).
 
 ### 4.2 Subsystems on the Communication tab
 
@@ -107,7 +108,7 @@ Channels are the 16 elements nested in `REDIS` (`REDIS.C_TOAPPS`, `REDIS.K_INFO`
 
 ### 4.3 Source roots on the Code layers tab
 
-| Aliases | Module card |
+| Aliases | Design index filtered to module |
 |---|---|
 | `CTRL`, `SVC`, `GRV`, `INIT` | `bigbluebutton-web` |
 | `CWJAVA`, `CWSCALA` | `bbb-common-web` |
@@ -154,10 +155,9 @@ Modules with findings rows but no diagram (e.g. `bbb-graphql-middleware`: `Hasur
   "version": 1,
   "source": { "repo": "https://github.com/bigbluebutton/bigbluebutton",
               "commit": "4c3a477fe3e34a7da6854c491be2c8d02e83c083" },      // for R-8.5 links
-  "levels": [                                                                // exactly these four, in order
+  "levels": [                                                                // exactly these three, in order
     { "id": "architecture", "name": "Architecture", "purpose": "How the subsystems communicate, and how the Core-JVM code is layered" },
-    { "id": "module",       "name": "Module",       "purpose": "Patterns found in one code module (a top-level directory of the BBB repository)" },
-    { "id": "design",       "name": "Design",       "purpose": "Pattern class diagrams, presented and rejected" },
+    { "id": "design",       "name": "Design",       "purpose": "Design patterns found in the code, by module or by pattern" },
     { "id": "code",         "name": "Code",         "purpose": "The code and the findings behind a diagram" }
   ],
   "modules": [
@@ -179,7 +179,7 @@ Modules with findings rows but no diagram (e.g. `bbb-graphql-middleware`: `Hasur
       ] },
     { "id": "view-module-layers", "level": "architecture", "tab": "code-layers",
       "puml": "diagrams/architecture/view-module-layers.puml",
-      "hotspots": [ { "alias": "CWJAVA", "to": { "level": "module", "module": "bbb-common-web" } } ] },
+      "hotspots": [ { "alias": "CWJAVA", "to": { "level": "design", "module": "bbb-common-web" } } ] },
     { "id": "strategy-RecordingService", "level": "design",
       "puml": "diagrams/design-patterns/strategy-RecordingService.puml",
       "pattern": "strategy", "central": "RecordingService", "module": "bbb-common-web",
@@ -200,7 +200,7 @@ Kept from the 2026-12-05 decision: links between levels live outside the `.puml`
 ### 5.3 Validation (build fails on any)
 
 1. Every `diagrams/**/*.puml` except `style.iuml` appears exactly once; every `puml` path exists (R-1.3).
-2. Level ids are exactly `architecture`, `module`, `design`, `code`; there is exactly one `communication` and one `code-layers` diagram on `architecture`; pattern diagrams are `design`.
+2. Level ids are exactly `architecture`, `design`, `code`; there is exactly one `communication` and one `code-layers` diagram on `architecture`; pattern diagrams are `design`.
 3. Every `module`, subsystem `modules` entry and hotspot `to.module` is a declared module; every subsystem alias exists in the Communication SVG; every `focus` alias exists in the Code layers SVG. Every arrow label of the Communication diagram belongs to exactly one `connectionKinds` entry (R-20.3).
 4. Every hotspot alias resolves in its SVG (§7.4) to exactly one element (R-3.6).
 5. Every Design diagram's `central` matches exactly one row in its findings file (Findings or Rejected table) — warning, not error, if zero (R-8.2 then shows "row not found").
@@ -216,8 +216,8 @@ One canonical form per view, built from the path (R-9):
 |---|---|
 | Architecture, Communication tab (optional selection) | `#/architecture` · `#/architecture?select=WEB` · `#/architecture?select=REDIS.C_TOAPPS` · `#/architecture?kind=shared-db` |
 | Architecture, Code layers tab | `#/architecture/code-layers` · `#/architecture/code-layers?select=WEB` (focus from the subsystem) |
-| Module index / card | `#/module` · `#/module/bbb-common-web` |
-| Design index / diagram | `#/design` · `#/design/strategy-RecordingService` |
+| Design index | `#/design` (by module) · `#/design?module=bbb-common-web` · `#/design?by=pattern` |
+| Design diagram | `#/design/strategy-RecordingService` |
 | Code | `#/code/strategy-RecordingService` |
 
 Optional suffix `&z=<scale>,<x>,<y>` restores zoom/pan (S). On load the app rebuilds the canonical path for the view (§4.1), so the breadcrumb is the same whether the view was reached by clicking or by link. Navigation pushes history entries (`location.hash = …`); `hashchange` re-renders (R-4.3).
@@ -246,22 +246,26 @@ Composition follows the reference design canvas (R-19.3, §9): navy topbar, whit
 ```
 ███ [BBB logo] BigBlueButton │ Reverse-engineered UML                    [Find /] [Present F] [Keys ?] ███  topbar, navy #283274
 ┌──────────────────────────────────────────────────────────────────────────────────────────────────────┐
-│ [1]  Architecture — How the subsystems communicate, and how the Core-JVM code is layered             │  level band: blue badge, h1,
+│ [⚇]  Architecture — How the subsystems communicate, and how the Core-JVM code is layered             │  level band: blue badge, h1,
 │      Architecture                                                                                     │  purpose, <Breadcrumb>
 └──────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ┌───────────────┐ ┌─────────────────────────────────────────────────┐ ┌─────────────────────────────┐
-│ 1 Architecture│ │ [Communication] [Code layers]          [−][+][Fit]│ │ CHANNEL                     │  side panel: selection
-│ 2 Module    15│ │ (Redis pub/sub)(Shared DB)(GraphQL)(HTTP)(…)      │ │ to-akka-apps-redis-channel  │  (channel, subsystem,
-│ 3 Design    17│ │                                                   │ │ ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄ │  kind) or, on Design,
-│ 4 Code      10│ │   inline PlantUML SVG on white, selected element   │ │ PUBLISHES · 5               │  evidence comments
+│⚇ Architecture │ │ [Communication] [Code layers]          [−][+][Fit]│ │ CHANNEL                     │  side panel: selection
+│⧉ Design     17│ │ (Redis pub/sub)(Shared DB)(GraphQL)(HTTP)(…)      │ │ to-akka-apps-redis-channel  │  (channel, subsystem,
+│</> Code     10│ │                                                   │ │ ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄ │  kind) or, on Design,
+│               │ │   inline PlantUML SVG on white, selected element   │ │ PUBLISHES · 5               │  evidence comments
 └───────────────┘ │   and its arrows highlighted, the rest faded       │ │ SUBSCRIBES · 1              │
                   └─────────────────────────────────────────────────┘ └─────────────────────────────┘
   Navigate: [↑↓] levels · [Backspace] up · [/] find · [F] present · [?] keys          content abc1234 · 2026-12-09
 ```
 
+- Level icons (Q-17, R-2.3): inline stroke SVGs, 24×24 viewBox, `stroke-width 2`, round caps, `currentColor`:
+  - Architecture: three circles joined by lines from a central node (subsystems and their connections);
+  - Design: two class boxes with a header line each, joined by an elbow connector (a class diagram);
+  - Code: `</>` (two chevrons and a slash).
 - `<Topbar>`: full width, navy `#283274`; BBB logo (44 px), "BigBlueButton" (22 px, 700), a thin divider, "Reverse-engineered UML"; Find / Present / Keys buttons with their `kbd` keys on the right (R-19.3).
-- `<LevelBand>`: white band with bottom border; the level's step number (1–4) in a 72 px blue `#0F70D7` badge, the level name as `h1` in navy with the purpose beside it, the breadcrumb below.
-- `<LayerLadder>`: four rungs stacked top to bottom (higher = more abstract): step-number badge, name, count. Current rung = blue border, light blue fill, solid blue badge; rungs on the path = darker blue border (R-2.2). No skipped state (R-2.5).
+- `<LevelBand>`: white band with bottom border; the level's icon (36 px, white stroke) in a 72 px blue `#0F70D7` badge, the level name as `h1` in navy with the purpose beside it, the breadcrumb below.
+- `<LayerLadder>`: three rungs stacked top to bottom (higher = more abstract): icon badge (34 px tile, 18 px icon), name, count. Current rung = blue border, light blue fill, solid blue badge; rungs on the path = darker blue border (R-2.2). No skipped state (R-2.5).
 - Main area: `flex flex-wrap gap-6`, max width 1480 px centred; ladder `13rem`, canvas `flex-[999_1_560px]`, side panel up to 400 px. The side panel is shown on Architecture and Design; on Module and Code the content spans both right columns.
 - Presentation mode (R-12, Must since Q-8): `F` requests fullscreen on the app root; the topbar and level band collapse to one 56 px navy row (logo, level, breadcrumb). Radix portals (`Dialog`, `Tooltip`) get the app root as `container` so they stay visible in fullscreen. S-priority extras: the ladder collapses to badges only (`4rem`, `L`) and the side panel becomes an overlay toggled with `E`.
 - Second-half handover from the slides: the last slide links to `#/architecture` on the published URL (or the committed file as fallback); the presenter presses `F` there.
@@ -276,8 +280,9 @@ Composition follows the reference design canvas (R-19.3, §9): navy topbar, whit
 | Architecture tabs (R-21.1) | `Tabs` | `<ArchitectureView>` |
 | Connection-kind filter chips (R-20.3) | `ToggleGroup` (`type="multiple"`) | `<KindFilter>` |
 | Presented Example section, collapsed (R-8.3) | `Collapsible` | `<CodePage>` |
-| Card sections per pattern (R-6) | `Accordion` (`type="multiple"`, all open by default) | `<ModuleCard>` |
-| Long panes | `ScrollArea` | `<SidePanel>`, `<CodePage>`, `<ModuleIndex>` |
+| Design index grouping (R-6.1) | `Tabs` (By module / By pattern) | `<DesignIndex>` |
+| Pattern sections in a module group (R-6) | `Accordion` (`type="multiple"`, all open by default) | `<ModuleGroup>` |
+| Long panes | `ScrollArea` | `<SidePanel>`, `<CodePage>`, `<DesignIndex>` |
 | Zoom buttons, ladder collapse | `Toolbar` with `Toolbar.Button` / `Toolbar.ToggleGroup` | `<ZoomControls>` |
 | Hidden labels, live region text | `VisuallyHidden` | `<Announcer>` (R-16.2) |
 | Dividers | `Separator` | layout |
@@ -329,9 +334,7 @@ A hook of ~120 lines, no library: holds `{s, x, y}`, applies `transform: transla
  │   │    ├─ <KindFilter/>     ToggleGroup of connection kinds (R-20.3)
  │   │    ├─ <DiagramCanvas/>  + <SelectionOverlay/> (§7.11), <Hotspot/>* on Code layers, <ZoomControls/>
  │   │    └─ <SidePanel/>      channel / subsystem / kind details, module links
- │   ├─ <ModuleIndex/>        Module index → <ModuleCard/>*
- │   ├─ <ModuleCard/>         Module card (R-6)
- │   ├─ <PatternIndex/>       Design index (R-7.4)
+ │   ├─ <DesignIndex/>        Tabs By module | By pattern (R-6) → <ModuleGroup/>* + compact cards, or <PatternGroup/>*
  │   ├─ <DesignView/>         <DiagramCanvas/>, <SidePanel/> with evidence comments (R-7.3), "Code" action
  │   └─ <CodePage/>           Code level (R-8) → <FindingRow/>, <Markdown/>, Collapsible "Presented Example"
  ├─ <Footer/>                 content commit + date (R-14.4)
@@ -342,9 +345,9 @@ Global shortcuts (one `keydown` listener in `<App>`, ignored when the event targ
 
 ### 7.8 Evidence side panel (R-7.3, S)
 
-`build-data.ts` precomputes `data.evidence[diagram][line0] = string[]` from the `.puml`: for every declaration line, the contiguous block of `' evidence:` comment lines directly above it, with header abbreviations (`'   AB = akka-bbb-apps/src/…`, also directory abbreviations used as `CMR/File.scala:12`) expanded to full paths. A click on the base layer is delegated: `event.target.closest('[data-source-line]')` gives `N` (F-2), and `<EvidencePanel>` (a `ScrollArea`) shows `data.evidence[diagram][N]`. `path:line` tokens become links to the pinned GitHub commit (R-8.5). Empty block → "No evidence comment above this element".
+`build-data.ts` precomputes `data.evidence[diagram][line0] = string[]` from the `.puml`: for every declaration line, the contiguous block of `' evidence:` comment lines directly above it, with header abbreviations (`'   AB = akka-bbb-apps/src/…`, also directory abbreviations used as `CMR/File.scala:12`) expanded to full paths. A click on the base layer is delegated: `event.target.closest('[data-source-line]')` gives `N` (F-2), and `<SidePanel>` (a `ScrollArea`) shows `data.evidence[diagram][N]`. `path:line` tokens become `<Citation>`s that open the code viewer (R-8.5, §7.12). Empty block → "No evidence comment above this element".
 
-### 7.9 Module card (R-6)
+### 7.9 Design index, By module (R-6)
 
 ```
 ┌ bbb-common-web ─────────────────────────────── Java/Scala · Core-JVM ┐
@@ -358,7 +361,7 @@ Global shortcuts (one `keydown` listener in `<App>`, ignored when the event targ
 │   rejected: 0                                                         │
 └───────────────────────────────────────────────────────────────────────┘
 ```
-(Values illustrative; real ones come from the tables at build time.) Each pattern is an `Accordion` item; `▸` rows are links to their Design diagram; rows without diagram are plain text. Patterns are ordered as in the log's Patterns Summary. `<ModuleIndex>` lays cards out with `grid grid-cols-[repeat(auto-fill,minmax(22rem,1fr))] gap-4`.
+(Values illustrative; real ones come from the tables at build time.) Each pattern is an `Accordion` item; `▸` rows are links to their Design diagram; rows without diagram are plain text. Patterns are ordered as in the log's Patterns Summary. Unfiltered, `<DesignIndex>` lays module groups out with `grid grid-cols-[repeat(auto-fill,minmax(22rem,1fr))] gap-4`.
 
 ### 7.10 Code page (R-8)
 
@@ -508,12 +511,12 @@ Declared once in `src/index.css` with Tailwind 4's `@theme`:
 | Element | Look |
 |---|---|
 | `<Topbar>` | navy bar, 14 px vertical padding; logo `img` 44 px (`viewer/src/assets/bbb-logo.svg`, copied from `bbb-source/docs/static/img/logo.svg` once and committed, since the build must not need `bbb-source/`, C-6); white title; translucent white-bordered buttons with `kbd` |
-| `<LevelBand>` | white, bottom border; 72 px blue badge with the step number in mono 26 px; navy `h1` |
+| `<LevelBand>` | white, bottom border; 72 px blue badge with the level icon; navy `h1` |
 | `<LayerLadder>` rungs | 48 px tall, 14 px radius, step badge 8 px radius; states of §7.2 |
 | Canvas card | 14 px radius, white, `shadow-card`, a toolbar row (caption, tabs, zoom); the diagram sits on `panel-2` with a white inner card |
 | `<SidePanel>` | white card, dashed dividers between sections, mono uppercase captions, chips at the bottom |
 | Chips | rounded full, mono 11 px uppercase, text + colour, never colour alone |
-| `<ModuleCard>` | white card, `shadow-card`, accordion per pattern; other modules as `panel-2` mini cards |
+| `<ModuleGroup>` | white card, `shadow-card`, accordion per pattern; other modules as `panel-2` compact cards |
 | Focus ring | `2px solid bbb-blue` on all focusable elements, hotspots and channels (R-16.1) |
 
 ### 9.4 Rules
@@ -552,7 +555,7 @@ Order chosen so that a usable viewer exists after step 5 even if the session end
 | 3 | App shell: `useHashRoute`, `canonicalPath`, `<Header>`, `<LayerLadder>` (flow-tab style), `<Breadcrumb>`, `<ViewHeader>`, `<DiagramView>` in the canvas card with fit | R-1, R-2, R-4, R-9, R-19.3 | 1.5 h |
 | 4 | `usePanZoom`, overlay layer and `<Hotspot>` (both resolution paths), Code layers focus | R-3, R-5, R-21 | 1.5 h |
 | 4b | Communication graph in `build-data.ts`, `<SelectionOverlay>`, `<SidePanel>` for channels and subsystems, `<KindFilter>` | R-20 | 1 h |
-| 5 | `<ModuleIndex>`/`<ModuleCard>` (node-card look, diagrams only), `<PatternIndex>`, `<CodePage>` with row + snippet | R-6.1–2, R-7, R-8.1–2 | 1.5 h |
+| 5 | `<DesignIndex>` (By module with filter, By pattern; diagrams only), `<CodePage>` with row + snippet | R-6.1–2, R-7, R-8.1–2 | 1.5 h |
 | 5b | Presentation mode core: `F` fullscreen with portal container, legibility at 1280×720 (Must since Q-8) | R-12.1, R-12.2 | 20 min |
 | — | **MVP cut: demo paths pass, rehearsed in presentation mode** | §8 checklist | |
 | 6 | Publish on Cloudflare Pages (§14): user creates the project; verify URL and deep link | R-18 | 20 min + user |
@@ -590,7 +593,7 @@ Order chosen so that a usable viewer exists after step 5 even if the session end
 |---|---|---|
 | Front-end stack | React 19 + Tailwind 4 + Radix primitives (user decision 2026-12-08, C-10) | Vanilla JS + hand-written CSS (first draft of this design) |
 | Look | BBB palette (navy `#283274`, blue `#0F70D7`), no gradients, navy topbar with logo (user decision 2026-12-09, Q-13, R-19) | Reference viewer's light palette with gradient accent and eyebrow pill (2026-12-08); own neutral palette (first draft) |
-| Level model | Four levels; System and Architecture merged into one Architecture level with Communication and Code layers tabs (user decision 2026-12-09, Q-10) | Five levels L0–L4 (skips L1 on most paths; numbering clashed with the diagram's frames L1–L5) |
+| Level model | (superseded by "Level model (2)") Four levels; System and Architecture merged into one Architecture level with Communication and Code layers tabs (user decision 2026-12-09, Q-10) | Five levels L0–L4 (skips L1 on most paths; numbering clashed with the diagram's frames L1–L5) |
 | Last level name | Code (user decision 2026-12-09, Q-11) | Evidence |
 | Code citations | In-app `Dialog` with a bundled, committed excerpt cache and Prism highlighting (user request 2026-12-09, R-22) | New GitHub tab (leaves the page during the talk); fetching from GitHub at runtime (breaks offline, C-3); whole files in the bundle (too large); build-time Shiki HTML (3–5× larger than plain text) |
 | Language display | `simple-icons` brand marks + mono name in a chip (R-23) | Text only; an icon font (Devicon: larger, not CC0) |
@@ -608,7 +611,9 @@ Order chosen so that a usable viewer exists after step 5 even if the session end
 | Pan / zoom | Own `usePanZoom` hook | `react-zoom-pan-pinch` (extra dependency; click-vs-drag rule R-5.4 still custom) |
 | Diagram format in the page | Inline PlantUML SVG, untouched, with a React overlay layer | Mermaid conversion (loses notation, second source); `<img>`/`<object>` (no hotspots, no text search); parsing SVG into React elements (risks altering it, C-2) |
 | Level links | Manifest `diagrams/viewer.json` | `[[url]]` in `.puml` (breaks C-1) |
-| Module level | Generated module cards | Module `.puml` per subsystem (possible later, R-6.6) |
+| Level model (2) | Three levels Architecture → Design → Code; modules are the Design index's default grouping (user decision 2026-12-09, Q-16) | A Module level between Architecture and Design (a grouping, not a level of abstraction) |
+| Level markers | Icons (connected nodes, class boxes, `</>`) (Q-17) | Step numbers 1–4 |
+| Module groups | Generated from manifest + findings | Module `.puml` per subsystem (possible later, R-6.6) |
 | Generation | Deterministic build; skill maintains manifest and runs it (user decision 2026-12-08, Q-5) | Skill/LLM writes the HTML each time (slow, not reproducible) |
 | Multi-module subsystems | Panel lists their code modules; Code layers tab highlights their source roots (Q-1 superseded by Q-10) | Chooser dialog; separate focused L1 level |
 | Theme | Light only | Dark and theme toggle (deferred, R-17) |
