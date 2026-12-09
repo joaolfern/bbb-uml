@@ -1,7 +1,7 @@
 # Diagram Viewer — Requirements
 
 Status: draft, 2026-12-08; revised the same day (user decisions: stack React + Tailwind + Radix, C-10; Q-1 answered). Companion: [design.md](design.md).
-Origin: final-week plan, section "Diagram viewer" ([plans/2026-12-05-final-week.md](../../plans/2026-12-05-final-week.md)), and the decisions taken in session `2026-12-05_10-51_final-week-plan` (inputs 03, 05, 06).
+Origin: final-week plan, section "Diagram viewer" ([plans/2026-12-05-final-week.md](../../../plans/2026-12-05-final-week.md)), and the decisions taken in session `2026-12-05_10-51_final-week-plan` (inputs 03, 05, 06).
 
 ## 1. Purpose
 
