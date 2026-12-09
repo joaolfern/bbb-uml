@@ -1,13 +1,13 @@
 # Diagram Viewer — Requirements
 
-Status: draft, 2026-12-08; revised the same day (user decisions: stack React + Tailwind + Radix, C-10; Q-1 answered); revised again 2026-12-08 (user decisions: code stays in `viewer/`, publish on Cloudflare Pages, deterministic build accepted on condition the result resembles the reference skill — R-18, R-19). Companion: [design.md](design.md).
+Status: draft, 2026-12-08; revised the same day (user decisions: stack React + Tailwind + Radix, C-10; Q-1 answered); revised again 2026-12-08 (user decisions: code stays in `viewer/`, publish on Cloudflare Pages, deterministic build accepted on condition the result resembles the reference skill — R-18, R-19); refined 2026-12-08 (user decisions Q-6–Q-9: public site, committed build output, live walk-through in the second half of the class, English UI). Companion: [design.md](design.md).
 Origin: final-week plan, section "Diagram viewer" ([plans/2026-12-05-final-week.md](../../../plans/2026-12-05-final-week.md)), and the decisions taken in session `2026-12-05_10-51_final-week-plan` (inputs 03, 05, 06).
 
 ## 1. Purpose
 
 A static, interactive page for browsing the PlantUML diagrams of this study **by level of abstraction**. A reader starts at the whole system, drills down through the architecture and the modules to a pattern's class diagram, and ends at the code evidence behind it. The level a diagram sits on tells the reader its purpose: architecture views are high, design-pattern diagrams are low.
 
-Primary use: the class presentation on Thu 2026-12-10, projected, driven by one presenter. Secondary use: the authors and the professor browsing the results afterwards.
+Primary use: the class presentation on Thu 2026-12-10. The first half of the talk uses slides; the **second half is a live walk-through in the viewer**, projected and driven by one presenter (user decision 2026-12-08, Q-8). The viewer must therefore be rehearsable and readable from the back of the room before Thursday; anything not needed for that walk-through can wait. Secondary use: the authors and the professor browsing the results afterwards at the public URL (R-18).
 
 ## 2. Scope
 
@@ -61,11 +61,12 @@ Out of scope:
 | C-2 | Diagrams are shown from the SVGs PlantUML rendered, without changing their notation, colours or text. Overlays (highlight, badge) are drawn on top and never alter the SVG content. |
 | C-3 | The built viewer works offline from `file://` and from any static host: no network request at runtime, no CDN, no remotely loaded fonts (fonts are bundled into the file, R-19.2). |
 | C-4 | The viewer has its own Node toolchain under `viewer/` (npm, lockfile committed, `npm ci` reproducible). Dependencies are limited to the C-10 stack, its build tooling, the Markdown renderer and the two bundled fonts named in the design; adding another runtime dependency needs a design change. No build-time AI. The rest of the repository keeps its Python + Java tooling. |
-| C-5 | Nothing is written inside `bbb-source/`. The viewer reads `bbb-source/` only optionally (C-6). |
+| C-5 | The viewer neither reads nor writes `bbb-source/`. Code links point to GitHub at the pinned commit (R-8.5); snippets come from `findings/snippets/`. |
 | C-6 | The build must succeed when `bbb-source/` is absent (it is git-ignored and missing in fresh worktrees). |
 | C-7 | Text from `findings/` and `findings/snippets/` is shown verbatim; the viewer never rewrites, summarizes or re-scores a finding, and never states a SonarGraph result that is not written in the repository. |
 | C-8 | Light theme only for the first release. |
 | C-9 | The first release must be buildable in one working session (deadline: before the class on Thu 2026-12-10). Priorities in §6 reflect that. |
+| C-11 | All UI text written by the viewer (header, level names and purposes, buttons, messages, tooltips) is in **English** (user decision 2026-12-08, Q-9). Diagrams and findings are shown verbatim (C-7) and are English already. |
 | C-10 | The front-end is built with **React**, **Tailwind CSS** and **Radix UI** primitives (user decision, 2026-12-08). Interactive widgets (dialogs, tooltips, collapsibles, scroll areas, toggles) use Radix rather than hand-made equivalents; styling uses Tailwind utilities and theme tokens, not separate CSS files per component. |
 
 ## 6. Functional requirements
@@ -115,7 +116,7 @@ Acceptance criteria use EARS (WHEN / WHILE / IF … THE viewer SHALL …).
 1. THE viewer SHALL generate one card per manifest module.
 2. Each card SHALL list the module's L3 diagrams grouped by pattern, each marked `presented`, `finding` or `rejected`, with its central class.
 3. Each card SHALL show, per pattern, the count of finding rows located in that module by confidence (`confirmed` / `probable` / `hypothesis`) and the count of rejected candidates, read from `findings/<pattern>.md`. *(S: first release may show diagrams only.)*
-4. Finding rows without a diagram SHALL appear on the card as non-clickable lines (central class + confidence), so the card does not suggest the module has fewer findings than it has. *(S)*
+4. Finding rows without a diagram SHALL appear on the card as non-clickable lines (central class + confidence), so the card does not suggest the module has fewer findings than it has. They SHALL be folded under one count line per pattern (e.g. "12 more rows without diagram"), closed by default, because some modules have many (Singleton alone has ~28 finding rows, most in `bigbluebutton-html5`) and the cards are projected. *(S)*
 5. The module index (L2 without a module selected) SHALL show all cards in a grid; a module with no analysed pattern SHALL still appear, marked "no pattern findings".
 6. The card generator SHALL be replaceable by a module `.puml` later without changing L0/L1 hotspots (hotspots target a module id, not a card). *(C)*
 
@@ -149,10 +150,12 @@ Acceptance criteria use EARS (WHEN / WHILE / IF … THE viewer SHALL …).
 1. Every action SHALL be reachable from the keyboard; `?` SHALL show the shortcut list (in a dialog).
 2. Shortcuts SHALL be ignored while typing in the search box.
 
-### R-12 Presentation mode — S
-1. WHEN `F` is pressed, THE viewer SHALL go fullscreen (Fullscreen API) and hide everything but the ladder, the breadcrumb and the main pane.
+### R-12 Presentation mode — M (12.1, 12.2, 12.4) / S (12.3)
+*As the presenter, I want to switch from the slides to the viewer and walk the levels full-screen (second half of the class, Q-8).*
+1. WHEN `F` is pressed, THE viewer SHALL go fullscreen (Fullscreen API) and hide everything but the ladder, the breadcrumb and the main pane. Dialogs and tooltips SHALL stay visible in fullscreen.
 2. All text outside the diagrams SHALL be legible on a 1280×720 projector: base font ≥ 16 px, ladder labels ≥ 14 px.
 3. WHEN `L` is pressed, THE ladder SHALL collapse to level codes only.
+4. THE walk-through script (§8, demo paths) SHALL be rehearsed once in presentation mode at 1280×720 before the class, on the published URL and on the committed file.
 
 ### R-13 Manifest — M
 *As a maintainer, I want one file that places diagrams on levels, so that diagrams stay pure UML.*
@@ -163,9 +166,9 @@ Acceptance criteria use EARS (WHEN / WHILE / IF … THE viewer SHALL …).
 ### R-14 Build — M
 1. `make viewer` SHALL re-render stale SVGs (as `make render` does), run `npm ci` if `viewer/node_modules` is missing, generate the viewer data, and run the production build, writing `viewer/dist/index.html`.
 2. The output SHALL be one self-contained HTML file (JS, CSS, SVGs and data inline; no external chunks or assets) under 3 MB, so it opens from `file://` (C-3).
-3. Two builds from the same commit SHALL produce byte-identical output, apart from the build timestamp.
-4. THE viewer SHALL show the build time and the short git commit in its footer.
-5. IF any `.svg` is missing or out of date with its `.puml` after rendering, THEN THE build SHALL fail. Freshness SHALL NOT rely on file modification times alone, because a fresh clone (including Cloudflare's) resets them (design §8.1).
+3. Two builds from the same inputs SHALL produce byte-identical output (no build timestamp), so rebuilding without input changes leaves `viewer/dist/index.html` unchanged in git.
+4. THE viewer SHALL show in its footer the **content commit**: short hash and date of the last commit that changed any viewer input (manifest, `.puml`, rendered SVGs, findings, snippets, `viewer/` sources), followed by "+ local changes" IF inputs had uncommitted changes at build time. (HEAD cannot be shown: the output is committed after it is built, Q-7.)
+5. IF any `.svg` is missing or out of date with its `.puml`, THEN THE build SHALL fail. Freshness SHALL be decided from file contents (the source PlantUML embeds in every SVG, design §8.1), not from modification times, which a fresh clone resets.
 
 ### R-15 Skill — S
 1. A project skill `.claude/skills/build-diagram-viewer/SKILL.md`, created with `anthropic-skills:skill-creator`, SHALL describe how to add a new diagram to the manifest (level, module, pattern, status, hotspots), run `make viewer`, and read build errors.
@@ -182,8 +185,9 @@ Acceptance criteria use EARS (WHEN / WHILE / IF … THE viewer SHALL …).
 2. Cloudflare SHALL serve the committed build output; it SHALL NOT need Java, PlantUML or `bbb-source/` (design §14).
 3. WHEN a commit that changes `viewer/dist/` is pushed to the production branch, THE site SHALL update without a manual step.
 4. Deep links (R-9) SHALL work on the published URL without server-side rewrite rules (hash routing).
-5. THE footer's build commit (R-14.4) SHALL let a viewer of the site tell which commit it shows.
-6. THE published page SHALL contain only what the viewer already shows (diagrams, findings, snippets); nothing from `prompts/`, `sonargraph/` screenshots or `bbb-source/` is uploaded.
+5. THE footer's content commit (R-14.4) SHALL let a viewer of the site tell which state of the analysis it shows.
+6. THE published page SHALL contain only what the viewer already shows (diagrams, findings rows, snippets, Presented Example sections); nothing from `prompts/`, `plans/`, `sonargraph/` screenshots or `bbb-source/` is uploaded.
+7. THE site is public (`*.pages.dev`, no access control) while the GitHub repository is private: publishing makes the shown content public. Accepted by the user 2026-12-08 (Q-6).
 
 ### R-19 Similarity to the reference viewer — M (tokens, type, layout) / S (details)
 *As the user, I want the viewer to look like the architecture-diagram-skill viewer it was modelled on (decision 2026-12-08: "aim for a result with similarities").*
@@ -209,15 +213,15 @@ Only if time allows. Diagrams then sit on a white "paper" card; their SVG is nev
 
 ## 8. Acceptance (release checklist)
 
-- [ ] `make viewer` succeeds on a clean clone without `bbb-source/` (network needed only for the first `npm ci`).
+- [ ] `make viewer` succeeds on a clean clone without `bbb-source/` (network needed only for the first `npm ci`), and a second run leaves `viewer/dist/index.html` byte-identical (R-14.3).
 - [ ] Every `.puml` under `diagrams/` is in the manifest once and reachable from L0 (build eval passes).
 - [ ] Demo path works with mouse only and with keyboard only: L0 → click `bbb-web` → L1 → click `bbb-common-web/src/main/java` → L2 card → `Strategy: RecordingService` → L3 → Evidence → L4 → Backspace ×4 back to L0.
 - [ ] A non-JVM path works: L0 → `html5 client` → L2 `bigbluebutton-html5` (L1 shown as skipped) → `Observer: ObservableStorage` → L4.
 - [ ] Opening `viewer/dist/index.html` from disk with the network disabled shows no errors in the console.
 - [ ] Every L3 diagram's SVG is byte-identical to `diagrams/rendered/<id>.svg` apart from added attributes (C-2).
-- [ ] Projected at 1280×720, the ladder and breadcrumb are readable from the back of the room (manual check).
+- [ ] Second-half walk-through rehearsed in presentation mode (`F`) at 1280×720; the ladder and breadcrumb are readable from the back of the room (manual check, R-12).
 - [ ] Side by side with the reference template in light mode, palette, typefaces, header, tabs, canvas card and side panel are recognisably the same family (manual check, R-19).
-- [ ] The Cloudflare Pages URL serves the latest `viewer/dist/index.html`; a deep link such as `#/L3/strategy-RecordingService` opens directly (R-18).
+- [ ] The Cloudflare Pages URL serves the latest committed `viewer/dist/index.html`: its footer shows the same content commit as the local build; a deep link such as `#/L3/strategy-RecordingService` opens directly (R-18).
 
 ## 9. Open questions
 
@@ -228,3 +232,7 @@ Only if time allows. Diagrams then sit on a white "paper" card; their SVG is nev
 | Q-3 | Where should finding rows whose module cannot be determined go on L2? | An "Unassigned" card, listed last, plus a build warning. |
 | Q-4 | Where does the app code live? | **Decided 2026-12-08 (user): `viewer/`** (design §2). |
 | Q-5 | May the HTML be produced by a deterministic build instead of the skill writing it? | **Decided 2026-12-08 (user): yes, provided the result resembles the reference viewer** (R-19). |
+| Q-6 | The GitHub repository is private; may the Cloudflare site be public? | **Decided 2026-12-08 (user): public is fine** (R-18.7). Rejected: Cloudflare Access; not publishing. |
+| Q-7 | Build the viewer on Cloudflare (dist git-ignored) or commit `viewer/dist/index.html`? | **Decided 2026-12-08 (user): commit it, as specced.** Consequences: footer shows the content commit, not HEAD (R-14.4); no build timestamp (R-14.3); `index.html` is marked binary in git and rebuilt, never merged, on conflict (design §2). |
+| Q-8 | What role does the viewer play in the class? | **Decided 2026-12-08 (user): first half slides, second half the viewer** (live walk-through). Presentation mode becomes Must (R-12). |
+| Q-9 | UI language? | **Decided 2026-12-08 (user): English** (C-11). |
