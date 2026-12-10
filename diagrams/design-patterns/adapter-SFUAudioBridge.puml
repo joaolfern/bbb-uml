@@ -1,0 +1,63 @@
+@startuml adapter-SFUAudioBridge
+!include ../style.iuml
+' Paths below are relative to the repo root. Abbreviations used in evidence comments:
+'   H5   = bigbluebutton-html5/imports
+'   BR  = bigbluebutton-html5/imports/api/audio/client/bridge
+'   AM  = bigbluebutton-html5/imports/ui/services/audio-manager/index.js
+'   SFU = bigbluebutton-html5/imports/ui/services/bbb-webrtc-sfu
+' Relationship kinds are decided from the code: a field of the other type used by the class's methods
+' is an association (solid, open arrow); instantiation is a «create» dependency.
+' Clients: every module that calls a bridge operation (grep "bridge.<op>(" 2026-12-09: only AudioManager).
+title Adapter — SFUAudioBridge (bigbluebutton-html5)
+
+hide empty members
+skinparam nodesep 60
+skinparam ranksep 70
+
+' evidence: AM:71 class AudioManager
+class AudioManager
+
+' evidence: BR/base.js:9 export default class BaseAudioBridge; stub operations :39 exitAudio, :43 joinAudio, :58 sendDtmf
+' evidence: setInputStream is called on the Target by AudioManager but stubbed only in the subclasses (BR/sfu-audio-bridge.js:134)
+abstract class BaseAudioBridge <<Target>> {
+  + joinAudio(...) : void
+  + exitAudio() : void
+  + sendDtmf(...) : void
+}
+
+' evidence: BR/sfu-audio-bridge.js:73 export default class SFUAudioBridge extends BaseAudioBridge
+' evidence: operations BR/sfu-audio-bridge.js:452 joinAudio, :547 exitAudio, :459 sendDtmf, :134 setInputStream
+class SFUAudioBridge <<Adapter>> {
+  + joinAudio(...) : Promise
+  + exitAudio() : Promise
+  + sendDtmf(...) : void
+  + setInputStream(...) : void
+}
+
+' evidence: SFU/audio-broker.js:11 class AudioBroker extends BaseBroker; operations :146 joinAudio, :252 dtmf, :45 setLocalStream; stop SFU/sfu-base-broker.js:436
+class AudioBroker <<Adaptee>> {
+  + joinAudio() : Promise
+  + dtmf(...) : void
+  + setLocalStream(...) : void
+  + stop() : void
+}
+
+' --- Client → Target ---
+' evidence: AM:624 await this.bridge.joinAudio(callOptions, callStateCallback); AM:720 return this.bridge.exitAudio()
+' kind: association, field `fullAudioBridge` (AM:436), read through `get bridge()` (AM:1227-1228)
+AudioManager -down-> BaseAudioBridge
+
+' --- Adapter specializes the Target ---
+' evidence: BR/sfu-audio-bridge.js:73 extends BaseAudioBridge
+BaseAudioBridge <|-down- SFUAudioBridge
+
+' --- Adapter → Adaptee ---
+' evidence: field BR/sfu-audio-bridge.js:89 this.broker = null; set BR/sfu-audio-bridge.js:424 this.broker = new AudioBroker(
+' evidence: translation BR/sfu-audio-bridge.js:136 broker.setLocalStream(stream), :461 broker.dtmf(tones), :557 broker.stop(), :445 broker.joinAudio()
+' kind: association, field `broker` (BR/sfu-audio-bridge.js:89)
+SFUAudioBridge -right-> AudioBroker
+' evidence: BR/sfu-audio-bridge.js:424 new AudioBroker( (created on each join)
+' kind: dependency, «create»
+SFUAudioBridge ..> AudioBroker : <<create>>
+
+@enduml

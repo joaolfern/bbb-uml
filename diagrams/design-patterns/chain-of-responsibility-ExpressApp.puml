@@ -1,0 +1,80 @@
+@startuml chain-of-responsibility-ExpressApp
+!include ../style.iuml
+' Paths below are relative to the repo root. Abbreviations used in evidence comments:
+'   SN = bbb-shared-notes-server/src
+'   EI = bbb-shared-notes-server/src/express/index.ts
+' Framework-imposed Chain of Responsibility: the Handler type (RequestHandler), the successor link (`next`) and the
+' dispatch loop belong to Express; the project supplies one middleware, the order and the route handlers.
+' Order: express.json → limiter → express.raw → meeting-id check → documentApi.export / documentApi.get (end of chain).
+' Relationship kinds are decided from the code: a function value of the Handler type is a realization;
+' registration with app.use / app.get is a dependency.
+title Chain of Responsibility (framework-imposed) — Express app (bbb-shared-notes-server)
+
+hide empty members
+set separator none
+skinparam nodesep 50
+skinparam ranksep 70
+
+' evidence: SN/redis/handler.ts:212 apiEndpoint (local export route of this server); :218 fetch(apiEndpoint, { method: 'GET' })
+class "redis/handler" as RedisHandler <<module>>
+
+' evidence: EI:51 const startExpressApp; EI:54 const { app } = wsInstance
+class "express/index::startExpressApp" as StartExpressApp <<function>>
+
+package "express (framework)" as Express {
+  ' evidence: EI:1 import express from "express"; app.use / app.get at EI:80-83, :105-106
+  class Application {
+    + use(...) : Application
+    + get(...) : Application
+  }
+  ' evidence: SN/express/rest-api.ts:13-14 get: RequestHandler; export: RequestHandler
+  interface RequestHandler <<interface>> <<Handler>> {
+    {method} + (..., next : NextFunction) : void
+  }
+  ' evidence: EI:80 app.use(express.json())
+  class "express.json()" as JsonMw <<function>> <<ConcreteHandler>>
+  ' evidence: EI:82 app.use('/api/documents', express.raw(...))
+  class "express.raw()" as RawMw <<function>> <<ConcreteHandler>>
+}
+
+' evidence: EI:2 import { rateLimit } from 'express-rate-limit'; EI:17 const limiter = rateLimit({...})
+class "limiter" as Limiter <<function>> <<ConcreteHandler>>
+
+' evidence: EI:83 app.use('/api/documents/:documentName', (req, res, next) => {...}); passes on next() EI:86, :98; stops with res.sendStatus(403) EI:95
+class "meeting-id check" as MeetingIdCheck <<function>> <<ConcreteHandler>>
+
+' evidence: SN/express/rest-api.ts:36 const documentApi; handlers get :37, export :97
+class "documentApi.export" as ExportHandler <<function>> <<ConcreteHandler>>
+' evidence: SN/express/rest-api.ts:37 get: async (request, response) => {...}
+class "documentApi.get" as GetHandler <<function>> <<ConcreteHandler>>
+
+' --- Successor link held by the framework ---
+' evidence: EI:86 next(); EI:98 next() (the next handler registered after this one, EI:80-83, :105-106)
+' kind: association, the next handler reached through `next`
+RequestHandler -right-> "0..1" RequestHandler : successor
+
+' --- Concrete handlers ---
+' evidence: EI:80 express.json() returns a RequestHandler
+JsonMw .up.|> RequestHandler
+' evidence: EI:17 rateLimit(...) returns a RequestHandler
+Limiter .up.|> RequestHandler
+' evidence: EI:82 express.raw(...) returns a RequestHandler
+RawMw .up.|> RequestHandler
+' evidence: EI:83 arrow function (req, res, next) registered as middleware
+MeetingIdCheck .up.|> RequestHandler
+' evidence: SN/express/rest-api.ts:14 export: RequestHandler
+ExportHandler .up.|> RequestHandler
+' evidence: SN/express/rest-api.ts:13 get: RequestHandler
+GetHandler .up.|> RequestHandler
+
+' --- Assembly ---
+' evidence: EI:80-83 app.use(...) in sequence; EI:105-106 app.get(...) terminal routes
+' kind: dependency, registration calls in chain order
+StartExpressApp ..> Application
+
+' --- Client ---
+' evidence: SN/redis/handler.ts:218 fetch(apiEndpoint, { method: 'GET', ... }) to the export route EI:105
+' kind: dependency, HTTP request into the chain
+RedisHandler .down.> Application : HTTP GET
+
+@enduml

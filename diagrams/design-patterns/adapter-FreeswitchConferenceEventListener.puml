@@ -1,0 +1,81 @@
+@startuml adapter-FreeswitchConferenceEventListener
+!include ../style.iuml
+' Paths below are relative to the repo root. Abbreviations used in evidence comments:
+'   VO   = akka-bbb-fsesl/src/main/java/org/bigbluebutton/freeswitch/voice
+'   ACT = akka-bbb-fsesl/src/main/java/org/bigbluebutton/freeswitch/voice/freeswitch/actions
+'   FCL = akka-bbb-fsesl/src/main/java/org/bigbluebutton/freeswitch/voice/FreeswitchConferenceEventListener.java
+' Relationship kinds are decided from the code: a field of the other type used by the class's methods
+' is an association (solid, open arrow); a parameter used in a method is a dependency (dashed).
+' Clients: every main-code class that calls handleConferenceEvent (grep 2026-12-09: 5 classes).
+title Adapter — FreeswitchConferenceEventListener (akka-bbb-fsesl)
+
+hide empty members
+skinparam nodesep 60
+skinparam ranksep 70
+
+package "Clients" as Clients {
+  ' evidence: VO/freeswitch/ESLEventListener.java:19
+  class ESLEventListener
+  ' evidence: ACT/GetAllUsersCommand.java:42
+  class GetAllUsersCommand
+  ' evidence: ACT/GetUsersStatusCommand.java:22
+  class GetUsersStatusCommand
+  ' evidence: ACT/ConferenceCheckRecordCommand.java:23
+  class ConferenceCheckRecordCommand
+  ' evidence: ACT/CheckFreeswitchStatusCommand.java:11
+  class CheckFreeswitchStatusCommand
+}
+
+' omitted: ConnectionManager (forwarder: holds the Target in a field and passes it to the commands' handleResponse without calling it, VO/freeswitch/ConnectionManager.java:55, :142)
+' omitted: Boot (creates and wires the adapter at startup, akka-bbb-fsesl/src/main/scala/org/bigbluebutton/Boot.scala:38)
+
+' evidence: VO/events/ConferenceEventListener.java:22 interface; operation :23
+interface ConferenceEventListener <<interface>> <<Target>> {
+  + handleConferenceEvent(event : VoiceConferenceEvent) : void
+}
+
+' evidence: FCL:30 class FreeswitchConferenceEventListener implements ConferenceEventListener
+' evidence: operations FCL:156 handleConferenceEvent (queues the event), FCL:45 queueMessage, FCL:54 sendMessageToBigBlueButton (instanceof dispatch to the adaptee)
+class FreeswitchConferenceEventListener <<Adapter>> {
+  + handleConferenceEvent(event : VoiceConferenceEvent) : void
+  - queueMessage(...) : void
+  - sendMessageToBigBlueButton(...) : void
+}
+
+' evidence: VO/IVoiceConferenceService.java:9 interface; operations :18 userJoinedVoiceConf, :33 userLeftVoiceConf, :40 userMutedInVoiceConf, :44 userTalkingInVoiceConf, :15 voiceConfRunning (5 of 14 operations shown)
+interface IVoiceConferenceService <<interface>> <<Adaptee>> {
+  + userJoinedVoiceConf(...) : void
+  + userLeftVoiceConf(...) : void
+  + userMutedInVoiceConf(...) : void
+  + userTalkingInVoiceConf(...) : void
+  + voiceConfRunning(...) : void
+}
+
+' --- Clients → Target ---
+' evidence: VO/freeswitch/ESLEventListener.java:160 conferenceEventListener.handleConferenceEvent(pm)
+' kind: association, field `conferenceEventListener: ConferenceEventListener` (VO/freeswitch/ESLEventListener.java:33)
+ESLEventListener -down-> ConferenceEventListener
+' evidence: ACT/GetAllUsersCommand.java:114 eventListener.handleConferenceEvent(pj)
+' kind: dependency, parameter of handleResponse (ACT/GetAllUsersCommand.java:55)
+GetAllUsersCommand .down.> ConferenceEventListener
+' evidence: ACT/GetUsersStatusCommand.java:122 eventListener.handleConferenceEvent(voiceUsersStatusEvent)
+' kind: dependency, parameter of handleResponse (ACT/GetUsersStatusCommand.java:37)
+GetUsersStatusCommand .down.> ConferenceEventListener
+' evidence: ACT/ConferenceCheckRecordCommand.java:46 eventListener.handleConferenceEvent(
+' kind: dependency, parameter of handleResponse (ACT/ConferenceCheckRecordCommand.java:36)
+ConferenceCheckRecordCommand .down.> ConferenceEventListener
+' evidence: ACT/CheckFreeswitchStatusCommand.java:39 eventListener.handleConferenceEvent(
+' kind: dependency, parameter of handleResponse (ACT/CheckFreeswitchStatusCommand.java:32)
+CheckFreeswitchStatusCommand .down.> ConferenceEventListener
+
+' --- Adapter realizes the Target ---
+' evidence: FCL:30 implements ConferenceEventListener
+ConferenceEventListener <|.down. FreeswitchConferenceEventListener
+
+' --- Adapter → Adaptee ---
+' evidence: FCL:39 private final IVoiceConferenceService vcs; set in the constructor FCL:41-43
+' evidence: translation FCL:59 vcs.userJoinedVoiceConf(...), FCL:73 vcs.voiceConfRunning(...), FCL:79 vcs.userMutedInVoiceConf(...)
+' kind: association, field `vcs: IVoiceConferenceService` (FCL:39)
+FreeswitchConferenceEventListener -right-> IVoiceConferenceService
+
+@enduml

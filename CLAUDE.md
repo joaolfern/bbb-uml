@@ -11,6 +11,8 @@ File names use lowercase kebab-case:
 - Architectural patterns: `pattern-<name>.puml` (e.g. `pattern-layers.puml`)
 - Design patterns: `<pattern>-<ClassName>.puml`, named after the class that plays the central role (e.g. `facade-RunningMeeting.puml`, `state-MeetingState.puml`)
 
+Every finding row with confidence `confirmed` (deliberate, framework-imposed or language-imposed) has a diagram, linked from its Diagram cell and listed in the viewer manifest. `probable` and `hypothesis` rows and rejected candidates get one only when presented.
+
 Before creating a diagram, check whether one already exists for the same subject and update it instead of creating a duplicate.
 
 Every `.puml` under `diagrams/` includes the shared style right after `@startuml` with `!include ../style.iuml` (classic GoF/UML look: no class circles, `strictuml`, white backgrounds, black lines, no shadows, sans-serif font). Declare interfaces with the `<<interface>>` stereotype so it shows above the name.

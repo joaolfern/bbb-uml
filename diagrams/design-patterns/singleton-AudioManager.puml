@@ -1,0 +1,95 @@
+@startuml singleton-AudioManager
+!include ../style.iuml
+' Paths below are relative to the repo root. Abbreviations used in evidence comments:
+'   H5 = bigbluebutton-html5
+' Singleton imposed by the language: an ES module is evaluated once, so the instance it exports is shared; the class itself is not exported.
+' Clients: every module that imports `services/audio-manager` (grep 2026-12-09: 20 modules).
+' Relationship kinds: a call on the imported instance is a dependency (dashed).
+title Singleton (language-imposed) — AudioManager (bigbluebutton-html5)
+
+hide empty members
+skinparam nodesep 40
+skinparam ranksep 80
+
+' evidence: H5/imports/ui/services/audio-manager/index.js:71 class AudioManager (not exported); operations :364 init, :387 loadBridges, :525 joinMicrophone, :670 joinListenOnly,
+' evidence: :715 exitAudio, :729 transferCall, :1223 get inputStream, :1390 setSenderTrackEnabled (8 of 71 members shown)
+class AudioManager <<Singleton>> {
+  + inputStream : MediaStream
+  + init(...) : void
+  + loadBridges(...) : void
+  + joinMicrophone(...) : Promise
+  + joinListenOnly() : Promise
+  + exitAudio() : Promise
+  + transferCall() : Promise
+  + setSenderTrackEnabled(...) : void
+}
+
+' evidence: H5/imports/ui/services/audio-manager/index.js:1632 const audioManager = new AudioManager(); :1633 export default audioManager
+class "services/audio-manager" as Mod <<module>> {
+  + default : AudioManager
+}
+
+' evidence: H5/imports/ui/services/audio-manager/index.js:1632 the module's only instance, created at module evaluation
+' kind: association, module-level constant holding the only instance
+Mod --> "1" AudioManager
+' evidence: H5/imports/ui/services/audio-manager/index.js:1632 new AudioManager()
+' kind: dependency, creation at module load
+Mod ..> AudioManager : <<create>>
+
+' omitted: H5/imports/ui/components/audio/audio-graphql/audio-captions/speech/component.tsx (partial view: 8 of 20 shown)
+' omitted: H5/imports/ui/components/audio/audio-graphql/audio-controls/component.tsx (partial view: 8 of 20 shown)
+' omitted: H5/imports/ui/components/audio/audio-graphql/audio-controls/input-stream-live-selector/component.tsx (partial view: 8 of 20 shown)
+' omitted: H5/imports/ui/components/audio/audio-graphql/audio-controls/input-stream-live-selector/service.ts (partial view: 8 of 20 shown)
+' omitted: H5/imports/ui/components/audio/audio-graphql/audio-controls/service.ts (partial view: 8 of 20 shown)
+' omitted: H5/imports/ui/components/audio/audio-graphql/hooks/useIsAudioConnected.ts (partial view: 8 of 20 shown)
+' omitted: H5/imports/ui/components/audio/audio-settings/component.jsx (partial view: 8 of 20 shown)
+' omitted: H5/imports/ui/components/audio/audio-test/container.jsx (partial view: 8 of 20 shown)
+' omitted: H5/imports/ui/components/breakout-room/breakout-room/service.ts (partial view: 8 of 20 shown)
+' omitted: H5/imports/ui/components/external-video-player/external-video-player-graphql/component.tsx (partial view: 8 of 20 shown)
+' omitted: H5/imports/ui/components/livekit/selective-subscription/hooks.ts (partial view: 8 of 20 shown)
+' omitted: H5/imports/ui/core/hooks/useMuteSoundAlert.ts (partial view: 8 of 20 shown)
+package "Clients (8 of 20 shown)" as Clients {
+  ' evidence: H5/imports/utils/stats.js:2 import AudioManager from '/imports/ui/services/audio-manager';
+  class "stats" as C1 <<module>>
+  ' evidence: H5/imports/ui/components/settings/submenus/notification/component.jsx:4 import AudioManager from '/imports/ui/services/audio-manager';
+  class "settings/submenus/notification" as C2 <<module>>
+  ' evidence: H5/imports/ui/components/audio/service.js:2 import AudioManager from '/imports/ui/services/audio-manager';
+  class "audio/service" as C3 <<module>>
+  ' evidence: H5/imports/ui/components/audio/audio-modal/container.jsx:18 import AudioManager from '/imports/ui/services/audio-manager';
+  class "audio/audio-modal/container" as C4 <<module>>
+  ' evidence: H5/imports/ui/components/audio/hooks/useAudioManagerStateSync.ts:6 import AudioManager from '/imports/ui/services/audio-manager';
+  class "audio/hooks/useAudioManagerStateSync" as C5 <<module>>
+  ' evidence: H5/imports/ui/components/connection-status/service.js:11 import AudioManager from '/imports/ui/services/audio-manager';
+  class "connection-status/service" as C6 <<module>>
+  ' evidence: H5/imports/ui/components/livekit/component.tsx:26 import AudioManager from '/imports/ui/services/audio-manager';
+  class "livekit" as C7 <<module>>
+  ' evidence: H5/imports/ui/components/screenshare/container.jsx:25 import AudioManager from '/imports/ui/services/audio-manager';
+  class "screenshare/container" as C8 <<module>>
+}
+
+' evidence: H5/imports/utils/stats.js:104 AudioManager.getStats().then((results) => {
+' kind: dependency, call on the imported instance
+C1 ..> Mod
+' evidence: H5/imports/ui/components/settings/submenus/notification/component.jsx:72 const isLiveKit = AudioManager.bridge?.bridgeName === 'livekit';
+' kind: dependency, call on the imported instance
+C2 ..> Mod
+' evidence: H5/imports/ui/components/audio/service.js:53 if ((muted === undefined) || (muted === null) || AudioManager.inputDeviceId === 'listen-only') {
+' kind: dependency, call on the imported instance
+C3 ..> Mod
+' evidence: H5/imports/ui/components/audio/audio-modal/container.jsx:81 const inputDeviceId = useReactiveVar(AudioManager._inputDeviceId.value);
+' kind: dependency, call on the imported instance
+C4 ..> Mod
+' evidence: H5/imports/ui/components/audio/hooks/useAudioManagerStateSync.ts:22 const currentMuteState = useReactiveVar(AudioManager._isMuted.value) as boolean;
+' kind: dependency, call on the imported instance
+C5 ..> Mod
+' evidence: H5/imports/ui/components/connection-status/service.js:409 const audioIsLK = AudioManager.isUsingLiveKit();
+' kind: dependency, call on the imported instance
+C6 ..> Mod
+' evidence: H5/imports/ui/components/livekit/component.tsx:88 const isMuted = useReactiveVar(AudioManager._isMuted.value) as boolean;
+' kind: dependency, call on the imported instance
+C7 ..> Mod
+' evidence: H5/imports/ui/components/screenshare/container.jsx:154 const outputDeviceId = useReactiveVar(AudioManager._outputDeviceId.value);
+' kind: dependency, call on the imported instance
+C8 ..> Mod
+
+@enduml

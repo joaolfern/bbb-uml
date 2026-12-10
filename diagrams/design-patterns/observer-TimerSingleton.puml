@@ -1,0 +1,92 @@
+@startuml observer-TimerSingleton
+!include ../style.iuml
+' Paths below are relative to the repo root. Abbreviations used in evidence comments:
+'   TS  = bigbluebutton-html5/imports/ui/core/singletons/timer.ts
+'   UT  = bigbluebutton-html5/imports/ui/core/hooks/useTimer.ts
+'   CMP = bigbluebutton-html5/imports/ui/components
+' Relationship kinds are decided from the code: a field of the other type used by the class's methods
+' is an association (solid, open arrow); a call or hook call is a dependency (dashed); a function value
+' passed where the callback type is expected is a realization; a function value created inside another
+' function is a «create» dependency.
+' Clients: the only importer of the Subject is useTimer (grep "singletons/timer" 2026-12-09); every caller of useTimer is drawn (4).
+' Layout: GoF Observer layout — Subject left of the Observer type, concrete observer below, components at the bottom.
+title Observer — TimerSingleton (bigbluebutton-html5)
+
+hide empty members
+set separator none
+skinparam nodesep 60
+skinparam ranksep 70
+
+' --- Subject ---
+' evidence: TS:6 class TimerSingleton; state TS:7 timer, TS:9 timeOffset; collection TS:11 listeners
+' evidence: operations TS:17 subscribe (returns the detach closure TS:21-28), TS:31 updateTimerInfo, TS:43 setTimeOffset, TS:82 notify
+class TimerSingleton <<Subject>> {
+  - timer : Partial<TimerData>
+  - timeOffset : number
+  + subscribe(listener : TimerListener) : () => void
+  + updateTimerInfo(...) : void
+  + setTimeOffset(...) : void
+  - notify(...) : void
+}
+
+' --- Observer (callback type) ---
+' evidence: TS:4 type TimerListener = (timePassed: number) => void
+interface TimerListener <<interface>> <<Observer>> {
+  {method} + (timePassed : number) : void
+}
+
+' --- Concrete observer: the callback the hook creates ---
+' evidence: UT:35-37 (timePassed) => { setTimePassed(timePassed); }
+class "useTimer::listener" as HookListener <<function>> <<ConcreteObserver>> {
+  {method} + (timePassed : number) : void
+}
+
+' --- Hook that creates the concrete observer, registers it and changes the Subject's state ---
+' evidence: UT:9 export const useTimer; options isIndicator UT:10, enableNotifications UT:11
+class useTimer {
+  + useTimer(...) : object
+}
+
+' --- Components that call the hook ---
+' evidence: CMP/timer/panel/component.tsx:374 const TimerPanelContaier
+class TimerPanelContaier
+' evidence: CMP/timer/indicator/component.tsx:149 const TimerIndicatorContainer
+class TimerIndicatorContainer
+' evidence: CMP/plugins-engine/data-consumption/domain/timer/hook-manager.tsx:13 const TimerHookContainer
+class TimerHookContainer
+' evidence: CMP/user-list/user-list-content/timer/container.jsx:7 const TimerContainer
+class TimerContainer
+
+' --- Subject holds its observers and notifies them ---
+' evidence: TS:11 private listeners: Set<TimerListener>; add TS:18; delete TS:22; notify loop TS:109-115 (after TS:32 this.timer = timer, TS:34 this.notify())
+' kind: association, field `listeners` (TS:11)
+TimerSingleton -right-> "*" TimerListener
+
+' --- Concrete observer realizes the callback type ---
+' evidence: UT:35 arrow function of type (timePassed: number) => void passed to subscribe
+' kind: realization, function value of the callback type
+HookListener .up.|> TimerListener
+
+' --- Hook creates the concrete observer, registers it and updates the Subject ---
+' evidence: UT:35 TimerSingleton.subscribe((timePassed) => {...}) (created inside the effect UT:33)
+' kind: dependency, «create» of the function value
+useTimer .right.> HookListener : <<create>>
+' evidence: UT:35 TimerSingleton.subscribe(...) (detach returned as the effect cleanup); UT:30 TimerSingleton.updateTimerInfo(timer); UT:22 setTimeOffset
+' kind: dependency, call on the imported module instance (UT:4, instance TS:119)
+useTimer .up.> TimerSingleton
+
+' --- Components register through the hook ---
+' evidence: CMP/timer/panel/component.tsx:379 useTimer() (enableNotifications defaults to true, UT:11)
+' kind: dependency, hook call
+TimerPanelContaier .up.> useTimer : subscribes
+' evidence: CMP/timer/indicator/component.tsx:156 useTimer({ isIndicator: true }) (also the state changer, UT:26-30)
+' kind: dependency, hook call
+TimerIndicatorContainer .up.> useTimer : subscribes
+' evidence: CMP/plugins-engine/data-consumption/domain/timer/hook-manager.tsx:14 useTimer({ enableNotifications: true, isIndicator: false })
+' kind: dependency, hook call
+TimerHookContainer .up.> useTimer : subscribes
+' evidence: CMP/user-list/user-list-content/timer/container.jsx:16 useTimer({ enableNotifications: false }) (does not register, UT:34)
+' kind: dependency, hook call
+TimerContainer .up.> useTimer
+
+@enduml

@@ -1,0 +1,137 @@
+@startuml singleton-Auth
+!include ../style.iuml
+' Paths below are relative to the repo root. Abbreviations used in evidence comments:
+'   H5 = bigbluebutton-html5
+' Singleton imposed by the language: an ES module is evaluated once, so the instance it exports is shared; the class itself is not exported.
+' Clients: every module that imports `services/auth` (grep 2026-12-09: 60 modules).
+' Relationship kinds: a call on the imported instance is a dependency (dashed).
+title Singleton (language-imposed) — Auth (bigbluebutton-html5)
+
+hide empty members
+skinparam nodesep 40
+skinparam ranksep 80
+
+' evidence: H5/imports/ui/services/auth/index.js:18 class Auth (not exported); constructor :19; accessors :48 meetingID, :79 userID, :88 token, :145 credentials, :158 fullInfo
+' evidence: operations :190 clearCredentials, :204 logout, :222 allowRedirectToLogoutURL, :240 authenticateURL (accessors: 5 of 23 shown)
+class Auth <<Singleton>> {
+  + Auth()
+  + meetingID : string
+  + userID : string
+  + token : string
+  + credentials : object
+  + fullInfo : object
+  + clearCredentials(...) : Promise
+  + logout() : Promise
+  + allowRedirectToLogoutURL() : boolean
+  + authenticateURL(...) : string
+}
+
+' evidence: H5/imports/ui/services/auth/index.js:253 const AuthSingleton = new Auth(); :254 export default AuthSingleton
+class "services/auth" as Mod <<module>> {
+  + default : Auth
+}
+
+' evidence: H5/imports/ui/services/auth/index.js:253 the module's only instance, created at module evaluation
+' kind: association, module-level constant holding the only instance
+Mod --> "1" Auth
+' evidence: H5/imports/ui/services/auth/index.js:253 new Auth()
+' kind: dependency, creation at module load
+Mod ..> Auth : <<create>>
+
+' omitted: H5/imports/api/screenshare/client/bridge/kurento.js (partial view: 8 of 60 shown)
+' omitted: H5/imports/api/screenshare/client/bridge/livekit.ts (partial view: 8 of 60 shown)
+' omitted: H5/imports/startup/client/logger/ServerStream.ts (partial view: 8 of 60 shown)
+' omitted: H5/imports/ui/components/actions-bar/actions-dropdown/container.jsx (partial view: 8 of 60 shown)
+' omitted: H5/imports/ui/components/actions-bar/container.jsx (partial view: 8 of 60 shown)
+' omitted: H5/imports/ui/components/actions-bar/raise-hand-button/container.jsx (partial view: 8 of 60 shown)
+' omitted: H5/imports/ui/components/actions-bar/reactions-button/container.jsx (partial view: 8 of 60 shown)
+' omitted: H5/imports/ui/components/actions-bar/service.js (partial view: 8 of 60 shown)
+' omitted: H5/imports/ui/components/audio/audio-graphql/audio-captions/speech/service.ts (partial view: 8 of 60 shown)
+' omitted: H5/imports/ui/components/audio/audio-graphql/audio-controls/input-stream-live-selector/service.ts (partial view: 8 of 60 shown)
+' omitted: H5/imports/ui/components/audio/hooks/useAudioManagerStateSync.ts (partial view: 8 of 60 shown)
+' omitted: H5/imports/ui/components/bn-shared-notes/hooks.ts (partial view: 8 of 60 shown)
+' omitted: H5/imports/ui/components/breakout-room/create-breakout-room/breakout-room-user-assignment/component.tsx (partial view: 8 of 60 shown)
+' omitted: H5/imports/ui/components/chat/chat-graphql/alert/component.tsx (partial view: 8 of 60 shown)
+' omitted: H5/imports/ui/components/chat/chat-graphql/chat-message-form/component.tsx (partial view: 8 of 60 shown)
+' omitted: H5/imports/ui/components/chat/chat-graphql/chat-message-list/page/chat-message/message-content/presentation-content/service.ts (partial view: 8 of 60 shown)
+' omitted: H5/imports/ui/components/chat/chat-graphql/chat-message-list/page/chat-message/message-read-confirmation/component.tsx (partial view: 8 of 60 shown)
+' omitted: H5/imports/ui/components/connection-status/modal/component.jsx (partial view: 8 of 60 shown)
+' omitted: H5/imports/ui/components/connection-status/service.js (partial view: 8 of 60 shown)
+' omitted: H5/imports/ui/components/join-handler/custom-users-settings/component.tsx (partial view: 8 of 60 shown)
+' omitted: H5/imports/ui/components/join-handler/guest-wait/component.tsx (partial view: 8 of 60 shown)
+' omitted: H5/imports/ui/components/join-handler/presenceManager/component.tsx (partial view: 8 of 60 shown)
+' omitted: H5/imports/ui/components/learning-dashboard/service.js (partial view: 8 of 60 shown)
+' omitted: H5/imports/ui/components/livekit/component.tsx (partial view: 8 of 60 shown)
+' omitted: H5/imports/ui/components/livekit/selective-subscription/hooks.ts (partial view: 8 of 60 shown)
+' omitted: H5/imports/ui/components/mobile-app-modal/mobile-app-modal-graphql/component.tsx (partial view: 8 of 60 shown)
+' omitted: H5/imports/ui/components/nav-bar/container.jsx (partial view: 8 of 60 shown)
+' omitted: H5/imports/ui/components/nav-bar/options-dropdown/container.jsx (partial view: 8 of 60 shown)
+' omitted: H5/imports/ui/components/notes/notes-dropdown/component.tsx (partial view: 8 of 60 shown)
+' omitted: H5/imports/ui/components/notes/notes-dropdown/service.ts (partial view: 8 of 60 shown)
+' omitted: H5/imports/ui/components/pads/pads-graphql/service.ts (partial view: 8 of 60 shown)
+' omitted: H5/imports/ui/components/plugins-engine/ui-commands/user-status/handler.tsx (partial view: 8 of 60 shown)
+' omitted: H5/imports/ui/components/presence-adapter/component.tsx (partial view: 8 of 60 shown)
+' omitted: H5/imports/ui/components/presentation/container.jsx (partial view: 8 of 60 shown)
+' omitted: H5/imports/ui/components/presentation/presentation-uploader/service.js (partial view: 8 of 60 shown)
+' omitted: H5/imports/ui/components/settings-loader/component.tsx (partial view: 8 of 60 shown)
+' omitted: H5/imports/ui/components/user-list/user-list-content/raised-hands/component.tsx (partial view: 8 of 60 shown)
+' omitted: H5/imports/ui/components/user-list/user-list-content/user-participants/user-list-participants/list-item/component.tsx (partial view: 8 of 60 shown)
+' omitted: H5/imports/ui/components/user-list/user-list-content/user-participants/user-list-participants/user-actions/service.ts (partial view: 8 of 60 shown)
+' omitted: H5/imports/ui/components/video-provider/hooks/index.ts (partial view: 8 of 60 shown)
+' omitted: H5/imports/ui/components/video-provider/stream-sorting.ts (partial view: 8 of 60 shown)
+' omitted: H5/imports/ui/components/video-provider/video-list/video-list-item/component.tsx (partial view: 8 of 60 shown)
+' omitted: H5/imports/ui/components/video-provider/video-list/video-list-item/drag-and-drop/component.tsx (partial view: 8 of 60 shown)
+' omitted: H5/imports/ui/components/video-provider/video-list/video-list-item/user-actions/component.tsx (partial view: 8 of 60 shown)
+' omitted: H5/imports/ui/components/whiteboard/container.jsx (partial view: 8 of 60 shown)
+' omitted: H5/imports/ui/core/hooks/livekit/useTalkingUsersLiveKit.tsx (partial view: 8 of 60 shown)
+' omitted: H5/imports/ui/core/hooks/livekit/useWhoIsTalkingLiveKit.tsx (partial view: 8 of 60 shown)
+' omitted: H5/imports/ui/core/hooks/livekit/useWhoIsUnmutedLiveKit.tsx (partial view: 8 of 60 shown)
+' omitted: H5/imports/ui/core/hooks/useCurrentUser.ts (partial view: 8 of 60 shown)
+' omitted: H5/imports/ui/core/utils/subscriptionFilters.ts (partial view: 8 of 60 shown)
+' omitted: H5/imports/ui/services/audio-manager/index.js (partial view: 8 of 60 shown)
+' omitted: H5/imports/ui/services/mobile-app/index.js (partial view: 8 of 60 shown)
+package "Clients (8 of 60 shown)" as Clients {
+  ' evidence: H5/imports/api/audio/client/bridge/sfu-audio-bridge.js:2 import Auth from '/imports/ui/services/auth';
+  class "audio/client/bridge/sfu-audio-bridge" as C1 <<module>>
+  ' evidence: H5/imports/api/audio/client/bridge/livekit.ts:15 import Auth from '/imports/ui/services/auth';
+  class "audio/client/bridge/livekit" as C2 <<module>>
+  ' evidence: H5/imports/ui/components/audio/service.js:1 import Auth from '/imports/ui/services/auth';
+  class "audio/service" as C3 <<module>>
+  ' evidence: H5/imports/ui/components/connection-manager/component.tsx:16 import Auth from '/imports/ui/services/auth';
+  class "connection-manager" as C4 <<module>>
+  ' evidence: H5/imports/ui/components/user-list/service.js:2 import Auth from '/imports/ui/services/auth';
+  class "user-list/service" as C5 <<module>>
+  ' evidence: H5/imports/ui/components/video-provider/service.ts:2 import Auth from '/imports/ui/services/auth';
+  class "video-provider/service" as C6 <<module>>
+  ' evidence: H5/imports/ui/components/whiteboard/service.js:1 import Auth from '/imports/ui/services/auth';
+  class "whiteboard/service" as C7 <<module>>
+  ' evidence: H5/imports/utils/logoutRouteHandler.js:1 import Auth from '/imports/ui/services/auth';
+  class "logoutRouteHandler" as C8 <<module>>
+}
+
+' evidence: H5/imports/api/audio/client/bridge/sfu-audio-bridge.js:425 Auth.authenticateURL(SFU_URL),
+' kind: dependency, call on the imported instance
+C1 ..> Mod
+' evidence: H5/imports/api/audio/client/bridge/livekit.ts:91 return `${Auth.userID}|${clientSessionId}|audio|${deviceId || 'default'}`;
+' kind: dependency, call on the imported instance
+C2 ..> Mod
+' evidence: H5/imports/ui/components/audio/service.js:43 : Auth.meetingID;
+' kind: dependency, call on the imported instance
+C3 ..> Mod
+' evidence: H5/imports/ui/components/connection-manager/component.tsx:204 const sessionToken = Auth.sessionToken as string | null;
+' kind: dependency, call on the imported instance
+C4 ..> Mod
+' evidence: H5/imports/ui/components/user-list/service.js:109 if (a.userId === Auth.userID) {
+' kind: dependency, call on the imported instance
+C5 ..> Mod
+' evidence: H5/imports/ui/components/video-provider/service.ts:102 userId: Auth.userID as string,
+' kind: dependency, call on the imported instance
+C6 ..> Mod
+' evidence: H5/imports/ui/components/whiteboard/service.js:86 userId: Auth.userID,
+' kind: dependency, call on the imported instance
+C7 ..> Mod
+' evidence: H5/imports/utils/logoutRouteHandler.js:4 Auth.logout()
+' kind: dependency, call on the imported instance
+C8 ..> Mod
+
+@enduml

@@ -1,0 +1,42 @@
+@startuml singleton-connection-registry
+!include ../style.iuml
+' Paths below are relative to the repo root. Abbreviations used in evidence comments:
+'   SN = bbb-shared-notes-server/src
+' Singleton imposed by the language: the module `common/singleton.ts` is evaluated once, so its module-level
+' maps and counter exist once per process.
+' Clients: every module that imports it (grep 2026-12-09: 3 modules).
+' Relationship kinds: a call on an imported binding is a dependency (dashed).
+title Singleton (language-imposed) — connection registry module (bbb-shared-notes-server)
+
+hide empty members
+skinparam nodesep 60
+skinparam ranksep 80
+
+' evidence: SN/common/singleton.ts:4 connectionsMap, :5 sessionTokenConnectionsMap, :6 connectionCounter; :8 nextConnectionKey; exports :13-17
+class "common/singleton" as Registry <<module>> <<Singleton>> {
+  + connectionsMap : Map<string, ConnectionInfo>
+  + sessionTokenConnectionsMap : Map<string, number>
+  - connectionCounter : number
+  + nextConnectionKey() : string
+}
+
+package "Clients" as Clients {
+  ' evidence: SN/hocuspocus/index.ts:2 import { connectionsMap, nextConnectionKey } from "../common/singleton"
+  class "hocuspocus/index" as HocuspocusIndex <<module>>
+  ' evidence: SN/redis/handler.ts:2 import { connectionsMap } from '../common/singleton'
+  class "redis/handler" as RedisHandler <<module>>
+  ' evidence: SN/express/handlers/sessionTokeConnectionLimiterHandler.ts:1 import { sessionTokenConnectionsMap } from "../../common/singleton"
+  class "sessionTokeConnectionLimiterHandler" as Limiter <<module>>
+}
+
+' evidence: SN/hocuspocus/index.ts:65 nextConnectionKey(); :66 connectionsMap.set(connectionKey, newConnection)
+' kind: dependency, call on the imported bindings
+HocuspocusIndex ..> Registry
+' evidence: SN/redis/handler.ts:26 connectionsMap.forEach(...); :32 connectionsMap.delete(connectionKey)
+' kind: dependency, call on the imported binding
+RedisHandler ..> Registry
+' evidence: SN/express/handlers/sessionTokeConnectionLimiterHandler.ts:9 sessionTokenConnectionsMap.get(sessionToken); :19 .set(
+' kind: dependency, call on the imported binding
+Limiter ..> Registry
+
+@enduml

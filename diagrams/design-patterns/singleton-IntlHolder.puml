@@ -1,0 +1,52 @@
+@startuml singleton-IntlHolder
+!include ../style.iuml
+' Paths below are relative to the repo root. Abbreviations used in evidence comments:
+'   H5 = bigbluebutton-html5
+' Singleton imposed by the language: an ES module is evaluated once, so the instance it exports is shared; the class itself is not exported.
+' Clients: every module that imports `singletons/intlHolder` (grep 2026-12-09: 3 modules).
+' Relationship kinds: a call on the imported instance is a dependency (dashed).
+title Singleton (language-imposed) — IntlHolder (bigbluebutton-html5)
+
+hide empty members
+skinparam nodesep 40
+skinparam ranksep 80
+
+' evidence: H5/imports/ui/core/singletons/intlHolder.ts:3 class IntlHolder (not exported); state :4 intl; :6 setIntl, :10 getIntl
+class IntlHolder <<Singleton>> {
+  - intl : IntlShape
+  + setIntl(...) : void
+  + getIntl() : IntlShape
+}
+
+' evidence: H5/imports/ui/core/singletons/intlHolder.ts:15 export default new IntlHolder()
+class "intlHolder" as Mod <<module>> {
+  + default : IntlHolder
+}
+
+' evidence: H5/imports/ui/core/singletons/intlHolder.ts:15 the module's only instance, created at module evaluation
+' kind: association, module-level default export holding the only instance
+Mod --> "1" IntlHolder
+' evidence: H5/imports/ui/core/singletons/intlHolder.ts:15 new IntlHolder()
+' kind: dependency, creation at module load
+Mod ..> IntlHolder : <<create>>
+
+package "Clients" as Clients {
+  ' evidence: H5/imports/startup/client/intlAdapter.tsx:10 import intlHolder from '/imports/ui/core/singletons/intlHolder';
+  class "intlAdapter" as C1 <<module>>
+  ' evidence: H5/imports/ui/components/error-screen/component.jsx:6 import intlHolder from '../../core/singletons/intlHolder';
+  class "error-screen" as C2 <<module>>
+  ' evidence: H5/imports/ui/components/settings/service.js:3 import intlHolder from '../../core/singletons/intlHolder';
+  class "settings/service" as C3 <<module>>
+}
+
+' evidence: H5/imports/startup/client/intlAdapter.tsx:36 intlHolder.setIntl(intl);
+' kind: dependency, call on the imported instance
+C1 ..> Mod
+' evidence: H5/imports/ui/components/error-screen/component.jsx:124 const intl = intlHolder.getIntl();
+' kind: dependency, call on the imported instance
+C2 ..> Mod
+' evidence: H5/imports/ui/components/settings/service.js:16 const intl = intlHolder.getIntl();
+' kind: dependency, call on the imported instance
+C3 ..> Mod
+
+@enduml

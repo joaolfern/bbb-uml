@@ -1,0 +1,69 @@
+@startuml singleton-ApolloContextHolder
+!include ../style.iuml
+' Paths below are relative to the repo root. Abbreviations used in evidence comments:
+'   H5 = bigbluebutton-html5
+' Singleton imposed by the language: an ES module is evaluated once, so the instance it exports is shared; the class itself is not exported.
+' Clients: every module that imports `apolloContextHolder/apolloContextHolder` (grep 2026-12-09: 5 modules).
+' Relationship kinds: a call on the imported instance is a dependency (dashed).
+title Singleton (language-imposed) — ApolloContextHolder (bigbluebutton-html5)
+
+hide empty members
+skinparam nodesep 40
+skinparam ranksep 80
+
+' evidence: H5/imports/ui/core/graphql/apolloContextHolder/apolloContextHolder.ts:4 class ApolloContextHolder (not exported); state :5 client, :7 link, :9 shouldRetry
+' evidence: operations :11 setClient, :15 getClient, :22 setLink, :26 getLink, :33 setShouldRetry, :37 getShouldRetry
+class ApolloContextHolder <<Singleton>> {
+  - client : ApolloClient
+  - link : Client
+  - shouldRetry : boolean
+  + setClient(...) : void
+  + getClient() : ApolloClient
+  + setLink(...) : void
+  + getLink() : Client
+  + setShouldRetry(...) : void
+  + getShouldRetry() : boolean
+}
+
+' evidence: H5/imports/ui/core/graphql/apolloContextHolder/apolloContextHolder.ts:42 export default new ApolloContextHolder()
+class "apolloContextHolder" as Mod <<module>> {
+  + default : ApolloContextHolder
+}
+
+' evidence: H5/imports/ui/core/graphql/apolloContextHolder/apolloContextHolder.ts:42 the module's only instance, created at module evaluation
+' kind: association, module-level default export holding the only instance
+Mod --> "1" ApolloContextHolder
+' evidence: H5/imports/ui/core/graphql/apolloContextHolder/apolloContextHolder.ts:42 new ApolloContextHolder()
+' kind: dependency, creation at module load
+Mod ..> ApolloContextHolder : <<create>>
+
+package "Clients" as Clients {
+  ' evidence: H5/imports/ui/components/common/error-boundary/component.jsx:4 import apolloContextHolder from '/imports/ui/core/graphql/apolloContextHolder/apolloContextHolder';
+  class "common/error-boundary" as C1 <<module>>
+  ' evidence: H5/imports/ui/components/connection-manager/component.tsx:11 import apolloContextHolder from '../../core/graphql/apolloContextHolder/apolloContextHolder';
+  class "connection-manager" as C2 <<module>>
+  ' evidence: H5/imports/ui/components/meeting-ended/component.tsx:24 import apolloContextHolder from '/imports/ui/core/graphql/apolloContextHolder/apolloContextHolder';
+  class "meeting-ended" as C3 <<module>>
+  ' evidence: H5/imports/ui/components/presentation/presentation-uploader/service.js:8 import apolloContextHolder from '/imports/ui/core/graphql/apolloContextHolder/apolloContextHolder';
+  class "presentation/presentation-uploader/service" as C4 <<module>>
+  ' evidence: H5/imports/ui/core/singletons/subscriptionStore.ts:9 import apolloContextHolder from '../graphql/apolloContextHolder/apolloContextHolder';
+  class "singletons/subscriptionStore" as C5 <<module>>
+}
+
+' evidence: H5/imports/ui/components/common/error-boundary/component.jsx:171 const apolloClient = apolloContextHolder.getClient();
+' kind: dependency, call on the imported instance
+C1 ..> Mod
+' evidence: H5/imports/ui/components/connection-manager/component.tsx:152 apolloContextHolder.getLink().terminate();
+' kind: dependency, call on the imported instance
+C2 ..> Mod
+' evidence: H5/imports/ui/components/meeting-ended/component.tsx:281 const apolloClient = apolloContextHolder.getClient();
+' kind: dependency, call on the imported instance
+C3 ..> Mod
+' evidence: H5/imports/ui/components/presentation/presentation-uploader/service.js:44 const client = apolloContextHolder.getClient();
+' kind: dependency, call on the imported instance
+C4 ..> Mod
+' evidence: H5/imports/ui/core/singletons/subscriptionStore.ts:56 const apolloClient = apolloContextHolder.getClient();
+' kind: dependency, call on the imported instance
+C5 ..> Mod
+
+@enduml

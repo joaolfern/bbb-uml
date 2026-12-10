@@ -22,8 +22,9 @@ Before starting, read `.claude/skills/detect-$ARGUMENTS/SKILL.md`. It defines th
    - Rejected Candidates: every candidate verified and rejected, with the reason.
    - Screening list: the candidates not verified, marked as unverified. They are not findings.
 
-4. For the confirmed example:
-   - diagram `diagrams/design-patterns/$ARGUMENTS-<ClassName>.puml`, following CLAUDE.md;
+4. For every confirmed row (the example and any other row classified `confirmed`):
+   - diagram `diagrams/design-patterns/$ARGUMENTS-<ClassName>.puml`, following CLAUDE.md, linked from the row's Diagram cell.
+   For the presented example only:
    - snippet `findings/snippets/$ARGUMENTS-<ClassName>.md`, following the detect skill's Snippet section.
 
 5. Finish:

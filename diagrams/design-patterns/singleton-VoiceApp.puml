@@ -1,0 +1,89 @@
+@startuml singleton-VoiceApp
+!include ../style.iuml
+' Paths below are relative to the repo root. Abbreviations used in evidence comments:
+'   AB  = akka-bbb-apps/src/main/scala/org/bigbluebutton
+'   VA = akka-bbb-apps/src/main/scala/org/bigbluebutton/core/apps/voice/VoiceApp.scala
+' Singleton imposed by the language: a Scala `object` has exactly one instance, created by the JVM on first access.
+' Clients: every main-code file that calls `VoiceApp.` (grep 2026-12-09: 21 files besides the object itself).
+' Operations: the ones that read or write the registries, plus the ones the drawn clients call (7 of 25 operations shown).
+' Relationship kinds: a call on the global object is a dependency (dashed).
+title Singleton (language-imposed) — VoiceApp (akka-bbb-apps)
+
+hide empty members
+skinparam nodesep 40
+skinparam ranksep 80
+
+' evidence: VA:22 object VoiceApp; state VA:24 toggleListenOnlyTasks, VA:25 recordingFileSplitters
+' evidence: registry access VA:51-53 (stop), VA:81-86 (start), VA:679-682 (removeToggleListenOnlyTask), VA:755 (toggleListenOnlyMode)
+' evidence: operations VA:48 stopRecordingVoiceConference, VA:67 startRecordingVoiceConference, VA:511 removeUserFromVoiceConf,
+' evidence: VA:625 toggleUserAudioInVoiceConf, VA:678 removeToggleListenOnlyTask, VA:713 toggleListenOnlyMode, VA:829 muteUserInVoiceConf
+class VoiceApp <<Singleton>> {
+  + toggleListenOnlyTasks : Map[String, Cancellable]
+  + recordingFileSplitters : Map[String, RecordingFileSplitter]
+  + startRecordingVoiceConference(...) : Unit
+  + stopRecordingVoiceConference(...) : Unit
+  + toggleListenOnlyMode(...) : Unit
+  + removeToggleListenOnlyTask(...) : Unit
+  + toggleUserAudioInVoiceConf(...) : Unit
+  + removeUserFromVoiceConf(...) : Unit
+  + muteUserInVoiceConf(...) : Unit
+}
+
+' omitted: LockSettingsUtil (partial view: 8 of 21 shown)
+' omitted: AudioFloorChangedVoiceConfEvtMsgHdlr (partial view: 8 of 21 shown)
+' omitted: AudioFloorManager (partial view: 8 of 21 shown)
+' omitted: ChannelHoldChangedVoiceConfEvtMsgHdlr (partial view: 8 of 21 shown)
+' omitted: DeafenUserCmdMsgHdlr (partial view: 8 of 21 shown)
+' omitted: ListenOnlyModeToggledInSfuEvtMsgHdlr (partial view: 8 of 21 shown)
+' omitted: SetUserListenOnlyInputCmdMsgHdlr (partial view: 8 of 21 shown)
+' omitted: SetUserTalkingReqMsgHdlr (partial view: 8 of 21 shown)
+' omitted: UserMutedInVoiceConfEvtMsgHdlr (partial view: 8 of 21 shown)
+' omitted: UserStatusVoiceConfEvtMsgHdlr (partial view: 8 of 21 shown)
+' omitted: UserTalkingInVoiceConfEvtMsgHdlr (partial view: 8 of 21 shown)
+' omitted: MuteAllExceptPresentersCmdMsgHdlr (partial view: 8 of 21 shown)
+' omitted: GuestsWaitingApprovedMsgHdlr (partial view: 8 of 21 shown)
+package "Clients (8 of 21 shown)" as Clients {
+  ' evidence: AB/core2/message/handlers/meeting/DestroyMeetingSysCmdMsgHdlr.scala:8 trait DestroyMeetingSysCmdMsgHdlr
+  class DestroyMeetingSysCmdMsgHdlr
+  ' evidence: AB/core/apps/users/SetRecordingStatusCmdMsgHdlr.scala:14 trait SetRecordingStatusCmdMsgHdlr
+  class SetRecordingStatusCmdMsgHdlr
+  ' evidence: AB/core/apps/voice/VoiceConfRunningEvtMsgHdlr.scala:9 trait VoiceConfRunningEvtMsgHdlr
+  class VoiceConfRunningEvtMsgHdlr
+  ' evidence: AB/core/running/HandlerHelpers.scala:18 trait HandlerHelpers
+  class HandlerHelpers
+  ' evidence: AB/core/running/MeetingActor.scala:73 class MeetingActor
+  class MeetingActor
+  ' evidence: AB/core/apps/users/MuteUserCmdMsgHdlr.scala:10 trait MuteUserCmdMsgHdlr
+  class MuteUserCmdMsgHdlr
+  ' evidence: AB/core/apps/voice/UserJoinedVoiceConfEvtMsgHdlr.scala:14 trait UserJoinedVoiceConfEvtMsgHdlr
+  class UserJoinedVoiceConfEvtMsgHdlr
+  ' evidence: AB/core/apps/voice/UserLeftVoiceConfEvtMsgHdlr.scala:11 trait UserLeftVoiceConfEvtMsgHdlr
+  class UserLeftVoiceConfEvtMsgHdlr
+}
+
+' evidence: AB/core2/message/handlers/meeting/DestroyMeetingSysCmdMsgHdlr.scala:32 VoiceApp.stopRecordingVoiceConference(liveMeeting, outGW)
+' kind: dependency, call on the global object
+DestroyMeetingSysCmdMsgHdlr ..> VoiceApp
+' evidence: AB/core/apps/users/SetRecordingStatusCmdMsgHdlr.scala:73 VoiceApp.startRecordingVoiceConference(
+' kind: dependency, call on the global object
+SetRecordingStatusCmdMsgHdlr ..> VoiceApp
+' evidence: AB/core/apps/voice/VoiceConfRunningEvtMsgHdlr.scala:24 VoiceApp.startRecordingVoiceConference(liveMeeting, outGW)
+' kind: dependency, call on the global object
+VoiceConfRunningEvtMsgHdlr ..> VoiceApp
+' evidence: AB/core/running/HandlerHelpers.scala:278 VoiceApp.stopRecordingVoiceConference(liveMeeting, outGW)
+' kind: dependency, call on the global object
+HandlerHelpers ..> VoiceApp
+' evidence: AB/core/running/MeetingActor.scala:1067 VoiceApp.stopRecordingVoiceConference(liveMeeting, outGW)
+' kind: dependency, call on the global object
+MeetingActor ..> VoiceApp
+' evidence: AB/core/apps/users/MuteUserCmdMsgHdlr.scala:54 VoiceApp.muteUserInVoiceConf(
+' kind: dependency, call on the global object
+MuteUserCmdMsgHdlr ..> VoiceApp
+' evidence: AB/core/apps/voice/UserJoinedVoiceConfEvtMsgHdlr.scala:101 VoiceApp.toggleUserAudioInVoiceConf(
+' kind: dependency, call on the global object
+UserJoinedVoiceConfEvtMsgHdlr ..> VoiceApp
+' evidence: AB/core/apps/voice/UserLeftVoiceConfEvtMsgHdlr.scala:45 VoiceApp.removeUserFromVoiceConf(liveMeeting, outGW, msg.body.voiceUserId)
+' kind: dependency, call on the global object
+UserLeftVoiceConfEvtMsgHdlr ..> VoiceApp
+
+@enduml

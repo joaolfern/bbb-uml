@@ -1,0 +1,115 @@
+@startuml singleton-DatabaseConnection
+!include ../style.iuml
+' Paths below are relative to the repo root. Abbreviations used in evidence comments:
+'   AB  = akka-bbb-apps/src/main/scala/org/bigbluebutton
+'   DB = akka-bbb-apps/src/main/scala/org/bigbluebutton/core/db
+' Singleton imposed by the language: a Scala `object` has exactly one instance, created by the JVM on first access.
+' Clients: every main-code file that calls `DatabaseConnection.` (grep 2026-12-09: 52 files besides the object itself).
+' Relationship kinds: a call on the global object is a dependency (dashed).
+title Singleton (language-imposed) — DatabaseConnection (akka-bbb-apps)
+
+hide empty members
+skinparam nodesep 40
+skinparam ranksep 80
+
+' evidence: DB/DatabaseConnection.scala:13 object DatabaseConnection
+' evidence: state DB/DatabaseConnection.scala:18 db, :21 queue, :22 isProcessing; operations :33 initialize, :42 enqueue, :47 tryProcessBatch, :53 processBatch
+class DatabaseConnection <<Singleton>> {
+  + db : Database
+  + queue : ConcurrentLinkedQueue
+  + isProcessing : AtomicBoolean
+  + initialize() : Unit
+  + enqueue(...) : Unit
+  - tryProcessBatch() : Unit
+  - processBatch() : Unit
+}
+
+' omitted: BreakoutRoomDAO (partial view: 8 of 52 shown)
+' omitted: BreakoutRoomUserDAO (partial view: 8 of 52 shown)
+' omitted: CaptionTypes (partial view: 8 of 52 shown)
+' omitted: CaptionLocaleDAO (partial view: 8 of 52 shown)
+' omitted: ChatDAO (partial view: 8 of 52 shown)
+' omitted: ChatMessageReactionDAO (partial view: 8 of 52 shown)
+' omitted: ChatUserDAO (partial view: 8 of 52 shown)
+' omitted: ExternalVideoDAO (partial view: 8 of 52 shown)
+' omitted: LayoutDAO (partial view: 8 of 52 shown)
+' omitted: MediaGroupDAO (partial view: 8 of 52 shown)
+' omitted: MediaGroupUserDAO (partial view: 8 of 52 shown)
+' omitted: MeetingBreakoutRoomPropsDAO (partial view: 8 of 52 shown)
+' omitted: MeetingClientSettingsDAO (partial view: 8 of 52 shown)
+' omitted: MeetingGroupDAO (partial view: 8 of 52 shown)
+' omitted: MeetingLockSettingsDAO (partial view: 8 of 52 shown)
+' omitted: MeetingRecordingDAO (partial view: 8 of 52 shown)
+' omitted: MeetingRecordingPoliciesDAO (partial view: 8 of 52 shown)
+' omitted: MeetingUsersPoliciesDAO (partial view: 8 of 52 shown)
+' omitted: MeetingVoiceDAO (partial view: 8 of 52 shown)
+' omitted: MeetingWelcomeDAO (partial view: 8 of 52 shown)
+' omitted: NotificationDAO (partial view: 8 of 52 shown)
+' omitted: PluginDAO (partial view: 8 of 52 shown)
+' omitted: PluginDataChannelEntryDAO (partial view: 8 of 52 shown)
+' omitted: PollResponseDAO (partial view: 8 of 52 shown)
+' omitted: PresAnnotationDAO (partial view: 8 of 52 shown)
+' omitted: PresAnnotationHistoryDAO (partial view: 8 of 52 shown)
+' omitted: PresPageCursorDAO (partial view: 8 of 52 shown)
+' omitted: ScreenshareDAO (partial view: 8 of 52 shown)
+' omitted: SharedNotesDAO (partial view: 8 of 52 shown)
+' omitted: SharedNotesRevDAO (partial view: 8 of 52 shown)
+' omitted: SharedNotesSessionDAO (partial view: 8 of 52 shown)
+' omitted: TimerDAO (partial view: 8 of 52 shown)
+' omitted: UserActivityDAO (partial view: 8 of 52 shown)
+' omitted: UserCameraDAO (partial view: 8 of 52 shown)
+' omitted: UserClientSettingsDAO (partial view: 8 of 52 shown)
+' omitted: UserConnectionStatusDAO (partial view: 8 of 52 shown)
+' omitted: UserGraphqlConnectionDAO (partial view: 8 of 52 shown)
+' omitted: UserLivekitDAO (partial view: 8 of 52 shown)
+' omitted: UserLockSettingsDAO (partial view: 8 of 52 shown)
+' omitted: UserMetadataDAO (partial view: 8 of 52 shown)
+' omitted: UserReactionDAO (partial view: 8 of 52 shown)
+' omitted: UserSessionTokenDAO (partial view: 8 of 52 shown)
+' omitted: UserTranscriptionErrorDAO (partial view: 8 of 52 shown)
+' omitted: UserVoiceDAO (partial view: 8 of 52 shown)
+package "Clients (8 of 52 shown)" as Clients {
+  ' evidence: AB/core/BigBlueButtonActor.scala:25 object BigBlueButtonActor
+  class BigBlueButtonActor
+  ' evidence: DB/MeetingDAO.scala:104 object MeetingDAO
+  class MeetingDAO
+  ' evidence: DB/UserDAO.scala:69 object UserDAO
+  class UserDAO
+  ' evidence: DB/UserStateDAO.scala:68 object UserStateDAO
+  class UserStateDAO
+  ' evidence: DB/ChatMessageDAO.scala:54 object ChatMessageDAO
+  class ChatMessageDAO
+  ' evidence: DB/PollDAO.scala:41 object PollDAO
+  class PollDAO
+  ' evidence: DB/PresPresentationDAO.scala:68 object PresPresentationDAO
+  class PresPresentationDAO
+  ' evidence: DB/PresPageDAO.scala:61 object PresPageDAO
+  class PresPageDAO
+}
+
+' evidence: AB/core/BigBlueButtonActor.scala:76 DatabaseConnection.initialize()
+' kind: dependency, call on the global object
+BigBlueButtonActor ..> DatabaseConnection
+' evidence: DB/MeetingDAO.scala:106 DatabaseConnection.enqueue(
+' kind: dependency, call on the global object
+MeetingDAO ..> DatabaseConnection
+' evidence: DB/UserDAO.scala:71 DatabaseConnection.enqueue(
+' kind: dependency, call on the global object
+UserDAO ..> DatabaseConnection
+' evidence: DB/UserStateDAO.scala:70 DatabaseConnection.enqueue(
+' kind: dependency, call on the global object
+UserStateDAO ..> DatabaseConnection
+' evidence: DB/ChatMessageDAO.scala:56 DatabaseConnection.enqueue(
+' kind: dependency, call on the global object
+ChatMessageDAO ..> DatabaseConnection
+' evidence: DB/PollDAO.scala:46 DatabaseConnection.enqueue(
+' kind: dependency, call on the global object
+PollDAO ..> DatabaseConnection
+' evidence: DB/PresPresentationDAO.scala:76 DatabaseConnection.enqueue(
+' kind: dependency, call on the global object
+PresPresentationDAO ..> DatabaseConnection
+' evidence: DB/PresPageDAO.scala:71 DatabaseConnection.enqueue(
+' kind: dependency, call on the global object
+PresPageDAO ..> DatabaseConnection
+
+@enduml

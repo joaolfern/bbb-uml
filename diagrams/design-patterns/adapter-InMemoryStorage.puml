@@ -1,0 +1,74 @@
+@startuml adapter-InMemoryStorage
+!include ../style.iuml
+' Paths below are relative to the repo root. Abbreviations used in evidence comments:
+'   ST = bigbluebutton-html5/imports/ui/services/storage
+' Relationship kinds are decided from the code: a field of the other type used by the class's methods
+' is an association (solid, open arrow); instantiation is a «create» dependency.
+' Clients: the classes that hold a `Storage` filled with an InMemoryStorage and call it (2026-12-09: only ObservableStorage;
+' the other Storage values it receives are the browser's localStorage and sessionStorage, ST/local.ts:3, ST/session.ts:3).
+title Adapter — InMemoryStorage (bigbluebutton-html5)
+
+hide empty members
+set separator none
+skinparam nodesep 60
+skinparam ranksep 70
+
+' evidence: ST/observable.ts:8 export default class ObservableStorage
+class ObservableStorage
+
+' evidence: ST/in-memory.ts:3 implements Storage (TypeScript DOM library type)
+package "DOM (TypeScript lib)" as Dom {
+  ' evidence: TypeScript DOM library type, implemented at ST/in-memory.ts:3; operations used by the client ST/observable.ts:48 key, :53 getItem, :77 setItem, :87 removeItem
+  interface Storage <<interface>> <<Target>> {
+    + length : number
+    + getItem(key : string) : string
+    + setItem(key : string, ...) : void
+    + removeItem(key : string) : void
+    + key(index : number) : string
+    + clear() : void
+  }
+}
+
+' evidence: ST/in-memory.ts:3 class InMemoryStorage implements Storage
+' evidence: operations ST/in-memory.ts:10 length, :14 clear, :18 getItem, :22 key, :26 removeItem, :30 setItem
+class InMemoryStorage <<Adapter>> {
+  - store : Map<string, string>
+  + length : number
+  + getItem(key : string) : string
+  + setItem(key : string, ...) : void
+  + removeItem(key : string) : void
+  + key(index : number) : string
+  + clear() : void
+}
+
+package "JavaScript built-ins" as JsBuiltins {
+  ' evidence: JavaScript built-in, used as the field type at ST/in-memory.ts:4; operations used ST/in-memory.ts:11 size, :15 clear, :19 get, :23 keys, :27 delete, :31 set
+  class "Map<string, string>" as JsMap <<Adaptee>> {
+    + size : number
+    + get(key : string) : string
+    + set(key : string, ...) : Map
+    + delete(key : string) : boolean
+    + keys() : Iterator<string>
+    + clear() : void
+  }
+}
+
+' --- Client → Target ---
+' evidence: ST/observable.ts:53 this.storage.getItem(prefixedKey); :77 this.storage.setItem(...); :87 this.storage.removeItem(prefixedKey)
+' kind: association, field `storage: Storage` (ST/observable.ts:13), set in the constructor (ST/observable.ts:15, :18)
+ObservableStorage -down-> Storage
+
+' --- Adapter realizes the Target ---
+' evidence: ST/in-memory.ts:3 implements Storage
+Storage <|.down. InMemoryStorage
+
+' --- Adapter → Adaptee ---
+' evidence: ST/in-memory.ts:4 private readonly store: Map<string, string>
+' evidence: translation ST/in-memory.ts:19 store.get(key) ?? null, :23 Array.from(store.keys()).at(index) ?? null, :27 store.delete(key), :31 store.set(key, value), :11 store.size
+' kind: association, field `store: Map<string, string>` (ST/in-memory.ts:4)
+InMemoryStorage -right-> JsMap
+' evidence: ST/in-memory.ts:7 this.store = new Map<string, string>()
+' kind: dependency, «create»
+InMemoryStorage ..> JsMap : <<create>>
+
+@enduml

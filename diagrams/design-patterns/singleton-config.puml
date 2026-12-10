@@ -1,0 +1,69 @@
+@startuml singleton-config
+!include ../style.iuml
+' Paths below are relative to the repo root. Abbreviations used in evidence comments:
+'   SN = bbb-shared-notes-server/src
+' Singleton imposed by the language: an ES module is evaluated once, so its default export is one shared value.
+' Clients: every module that imports the config module (grep 2026-12-09: 9 modules).
+' Relationship kinds: a read of an imported binding is a dependency (dashed).
+title Singleton (language-imposed) — config module (bbb-shared-notes-server)
+
+hide empty members
+skinparam nodesep 40
+skinparam ranksep 80
+
+' evidence: SN/config/index.ts:30 function loadConfig() (not exported); SN/config/index.ts:42 export default loadConfig(); value type SN/config/type.ts:56
+class "config" as Config <<module>> <<Singleton>> {
+  + default : AppSettings
+  - loadConfig() : AppSettings
+}
+
+package "Clients" as Clients {
+  ' evidence: SN/common/logger.ts:1 import config from '../config'
+  class "common/logger" as Logger <<module>>
+  ' evidence: SN/express/index.ts:5 import config from "../config"
+  class "express/index" as ExpressIndex <<module>>
+  ' evidence: SN/express/handlers/exportDocumentToPdf.ts:8 import config from '../../config'
+  class "exportDocumentToPdf" as ExportDocumentToPdf <<module>>
+  ' evidence: SN/express/handlers/sessionTokeConnectionLimiterHandler.ts:2 import config from "../../config"
+  class "sessionTokeConnectionLimiterHandler" as Limiter <<module>>
+  ' evidence: SN/hocuspocus/extensions/postgresql.ts:4 import config from "../../config"
+  class "hocuspocus/extensions/postgresql" as Postgresql <<module>>
+  ' evidence: SN/redis/handler.ts:4 import config from '../config'
+  class "redis/handler" as RedisHandler <<module>>
+  ' evidence: SN/redis/publisher.ts:2 import config from '../config'
+  class "redis/publisher" as Publisher <<module>>
+  ' evidence: SN/redis/subscriber.ts:2 import config from '../config'
+  class "redis/subscriber" as Subscriber <<module>>
+  ' evidence: SN/redis/service/uploadPresentation.ts:2 import config from '../../config'
+  class "uploadPresentation" as UploadPresentation <<module>>
+}
+
+' evidence: SN/common/logger.ts:3 config.log
+' kind: dependency, read of the imported value
+Logger ..> Config
+' evidence: SN/express/index.ts:18 config.rateLimit
+' kind: dependency, read of the imported value
+ExpressIndex ..> Config
+' evidence: SN/express/handlers/exportDocumentToPdf.ts:104 config.commandExecution
+' kind: dependency, read of the imported value
+ExportDocumentToPdf ..> Config
+' evidence: SN/express/handlers/sessionTokeConnectionLimiterHandler.ts:7 config.expressServer
+' kind: dependency, read of the imported value
+Limiter ..> Config
+' evidence: SN/hocuspocus/extensions/postgresql.ts:6 config.postgres
+' kind: dependency, read of the imported value
+Postgresql ..> Config
+' evidence: SN/redis/handler.ts:186 config.commandExecution
+' kind: dependency, read of the imported value
+RedisHandler ..> Config
+' evidence: SN/redis/publisher.ts:7 config.redis.channels
+' kind: dependency, read of the imported value
+Publisher ..> Config
+' evidence: SN/redis/subscriber.ts:8 config.redis.channels
+' kind: dependency, read of the imported value
+Subscriber ..> Config
+' evidence: SN/redis/service/uploadPresentation.ts:19 config.bbbWeb
+' kind: dependency, read of the imported value
+UploadPresentation ..> Config
+
+@enduml

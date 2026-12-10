@@ -1,0 +1,50 @@
+@startuml factory-method-AbstractOutboundPipelineFactory
+!include ../style.iuml
+' Paths below are relative to the repo root. Abbreviations used in evidence comments:
+'   OB = bbb-fsesl-client/src/main/java/org/freeswitch/esl/client/outbound
+' Third-party code (forked FreeSWITCH ESL client); the only ConcreteCreator is in the library's `example` package.
+' Relationship kinds are decided from the code: inheritance is generalization; a return type or a method's
+' use of a value is a dependency (dashed); instantiation is a «create» dependency.
+title Factory Method — AbstractOutboundPipelineFactory (bbb-fsesl-client)
+
+hide empty members
+skinparam nodesep 90
+skinparam ranksep 70
+
+' omitted: SocketClient (forwarder: holds the abstract Creator and hands it to Netty's ServerBootstrap without calling it, OB/SocketClient.java:51, :66)
+' omitted: SocketClientTest (test code: the only place that instantiates the ConcreteCreator, bbb-fsesl-client/src/test/java/org/freeswitch/esl/client/outbound/SocketClientTest.java:55)
+' omitted: ChannelPipelineFactory (Netty interface the Creator implements; Netty requires getPipeline only, OB/AbstractOutboundPipelineFactory.java:31)
+
+' evidence: OB/AbstractOutboundPipelineFactory.java:31 public abstract class AbstractOutboundPipelineFactory
+' evidence: operations OB/AbstractOutboundPipelineFactory.java:33 getPipeline, :50 protected abstract makeHandler
+abstract class AbstractOutboundPipelineFactory <<Creator>> {
+  + getPipeline() : ChannelPipeline
+  # {abstract} makeHandler() : AbstractOutboundClientHandler
+}
+
+' evidence: OB/example/SimpleHangupPipelineFactory.java:26 extends AbstractOutboundPipelineFactory; override :30
+class SimpleHangupPipelineFactory <<ConcreteCreator>> {
+  # makeHandler() : AbstractOutboundClientHandler
+}
+
+' evidence: OB/AbstractOutboundClientHandler.java:39 public abstract class AbstractOutboundClientHandler
+abstract class AbstractOutboundClientHandler <<Product>>
+
+' evidence: OB/example/SimpleHangupOutboundHandler.java:33 extends AbstractOutboundClientHandler
+class SimpleHangupOutboundHandler <<ConcreteProduct>>
+
+' evidence: OB/example/SimpleHangupPipelineFactory.java:26 extends AbstractOutboundPipelineFactory
+AbstractOutboundPipelineFactory <|-down- SimpleHangupPipelineFactory
+
+' evidence: OB/example/SimpleHangupOutboundHandler.java:33 extends AbstractOutboundClientHandler
+AbstractOutboundClientHandler <|-down- SimpleHangupOutboundHandler
+
+' evidence: OB/AbstractOutboundPipelineFactory.java:50 return type of makeHandler; :45 pipeline.addLast("clientHandler", makeHandler())
+' kind: dependency, return type of the factory method, used by getPipeline
+AbstractOutboundPipelineFactory .right.> AbstractOutboundClientHandler
+
+' evidence: OB/example/SimpleHangupPipelineFactory.java:32 return new SimpleHangupOutboundHandler()
+' kind: dependency, «create»
+SimpleHangupPipelineFactory .right.> SimpleHangupOutboundHandler : <<create>>
+
+@enduml

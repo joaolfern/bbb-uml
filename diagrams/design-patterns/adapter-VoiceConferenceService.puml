@@ -1,0 +1,56 @@
+@startuml adapter-VoiceConferenceService
+!include ../style.iuml
+' Paths below are relative to the repo root. Abbreviations used in evidence comments:
+'   VO   = akka-bbb-fsesl/src/main/java/org/bigbluebutton/freeswitch/voice
+'   VCS = akka-bbb-fsesl/src/main/scala/org/bigbluebutton/freeswitch/VoiceConferenceService.scala
+'   RP  = bbb-common-message/src/main/scala/org/bigbluebutton/common2/redis/RedisPublisher.scala
+' Relationship kinds are decided from the code: a field or constructor val of the other type used by the
+' class's methods is an association (solid, open arrow).
+' Clients: every main-code class that holds the Target and calls it (grep "IVoiceConferenceService" 2026-12-09: 1 class).
+title Adapter — VoiceConferenceService (akka-bbb-fsesl)
+
+hide empty members
+skinparam nodesep 60
+skinparam ranksep 70
+
+' omitted: Boot (creates and wires the adapter at startup, akka-bbb-fsesl/src/main/scala/org/bigbluebutton/Boot.scala:36)
+' omitted: HealthzService (second collaborator for 2 of the 14 Target operations, not the Adaptee, VCS:290, :297)
+' evidence: VO/FreeswitchConferenceEventListener.java:30
+class FreeswitchConferenceEventListener
+
+' evidence: VO/IVoiceConferenceService.java:9 interface; operations :15 voiceConfRunning, :18 userJoinedVoiceConf, :40 userMutedInVoiceConf (3 of 14 shown)
+interface IVoiceConferenceService <<interface>> <<Target>> {
+  + voiceConfRunning(...) : void
+  + userJoinedVoiceConf(...) : void
+  + userMutedInVoiceConf(...) : void
+}
+
+' evidence: VCS:12-14 class VoiceConferenceService(healthz, sender: RedisPublisher) extends IVoiceConferenceService
+' evidence: operations VCS:63 voiceConfRunning, VCS:116 userJoinedVoiceConf, VCS:169 userMutedInVoiceConf
+class VoiceConferenceService <<Adapter>> {
+  + voiceConfRunning(...) : Unit
+  + userJoinedVoiceConf(...) : Unit
+  + userMutedInVoiceConf(...) : Unit
+}
+
+' evidence: RP:6 class RedisPublisher; operation RP:25 publish
+class RedisPublisher <<Adaptee>> {
+  + publish(channel : String, data : String) : Unit
+}
+
+' --- Client → Target ---
+' evidence: VO/FreeswitchConferenceEventListener.java:59 vcs.userJoinedVoiceConf(...); :73 vcs.voiceConfRunning(...); :79 vcs.userMutedInVoiceConf(...)
+' kind: association, field `vcs: IVoiceConferenceService` (VO/FreeswitchConferenceEventListener.java:39)
+FreeswitchConferenceEventListener -down-> IVoiceConferenceService
+
+' --- Adapter realizes the Target ---
+' evidence: VCS:14 extends IVoiceConferenceService
+IVoiceConferenceService <|.down. VoiceConferenceService
+
+' --- Adapter → Adaptee ---
+' evidence: VCS:13 constructor parameter `sender: RedisPublisher`
+' evidence: translation VCS:67-75 header + body + envelope built, serialized to JSON, then sender.publish(fromVoiceConfRedisChannel, json)
+' kind: association, constructor val `sender: RedisPublisher` used by every translating method (VCS:13)
+VoiceConferenceService -right-> RedisPublisher
+
+@enduml

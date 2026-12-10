@@ -1,0 +1,87 @@
+@startuml singleton-ClientSettings
+!include ../style.iuml
+' Paths below are relative to the repo root. Abbreviations used in evidence comments:
+'   AB  = akka-bbb-apps/src/main/scala/org/bigbluebutton
+'   CS = akka-bbb-apps/src/main/scala/org/bigbluebutton/ClientSettings.scala
+' Singleton imposed by the language: a Scala `object` has exactly one instance, created by the JVM on first access.
+' Clients: every main-code file that references `ClientSettings.` (grep 2026-12-09: 20 files besides the object itself).
+' Relationship kinds: a call on the global object (or on a member imported from it) is a dependency (dashed).
+title Singleton (language-imposed) — ClientSettings (akka-bbb-apps)
+
+hide empty members
+skinparam nodesep 40
+skinparam ranksep 80
+
+' evidence: CS:10 object ClientSettings; state CS:11 clientSettingsFromFile, CS:14 clientSettingsCatalog
+' evidence: operations CS:20 loadClientSettingsFromFile, CS:90 getClientSettingsWithOverride, CS:201 mergePluginSettingsIntoClientSettings,
+' evidence: CS:111 getConfigPropertyValueByPathAsIntOrElse, CS:120 ...AsStringOrElse, CS:129 ...AsBooleanOrElse, CS:156 getConfigPropertyValueByPath, CS:174 getPluginsFromConfig
+class ClientSettings <<Singleton>> {
+  + clientSettingsFromFile : Map[String, Object]
+  + clientSettingsCatalog : Map[String, Object]
+  + loadClientSettingsFromFile() : Unit
+  + getClientSettingsWithOverride(...) : Map[String, Object]
+  + mergePluginSettingsIntoClientSettings(...) : Map[String, Object]
+  + getConfigPropertyValueByPathAsIntOrElse(...) : Int
+  + getConfigPropertyValueByPathAsStringOrElse(...) : String
+  + getConfigPropertyValueByPathAsBooleanOrElse(...) : Boolean
+  + getConfigPropertyValueByPath(...) : Option[Any]
+  + getPluginsFromConfig(...) : Map[String, Plugin]
+}
+
+' omitted: UpdateTranscriptPubMsgHdlr (partial view: 8 of 20 shown)
+' omitted: SendMessageToAllBreakoutRoomsMsgHdlr (partial view: 8 of 20 shown)
+' omitted: SendMessageToBreakoutRoomInternalMsgHdlr (partial view: 8 of 20 shown)
+' omitted: EditGroupChatMessageReqMsgHdlr (partial view: 8 of 20 shown)
+' omitted: SendGroupChatMessageFromApiSysPubMsgHdlr (partial view: 8 of 20 shown)
+' omitted: SetScreenshareAsContentReqMsgHdlr (partial view: 8 of 20 shown)
+' omitted: RespondToTypedPollReqMsgHdlr (partial view: 8 of 20 shown)
+' omitted: StartCustomPollReqMsgHdlr (partial view: 8 of 20 shown)
+' omitted: AssignPresenterReqMsgHdlr (partial view: 8 of 20 shown)
+' omitted: ChangeUserReactionEmojiReqMsgHdlr (partial view: 8 of 20 shown)
+' omitted: SetUserWhiteboardWriteAccessReqMsgHdlr (partial view: 8 of 20 shown)
+' omitted: UserConnectionAliveReqMsgHdlr (partial view: 8 of 20 shown)
+package "Clients (8 of 20 shown)" as Clients {
+  ' evidence: AB/Boot.scala:17 object Boot
+  class Boot
+  ' evidence: AB/core/running/RunningMeeting.scala:19 class RunningMeeting
+  class RunningMeeting
+  ' evidence: AB/core/running/MeetingActor.scala:73 class MeetingActor
+  class MeetingActor
+  ' evidence: AB/core/apps/users/UsersApp.scala:20 object UsersApp
+  class UsersApp
+  ' evidence: AB/core/running/HandlerHelpers.scala:18 trait HandlerHelpers
+  class HandlerHelpers
+  ' evidence: AB/core/models/Plugins.scala:76 object PluginModel
+  class PluginModel
+  ' evidence: AB/core/apps/breakout/CreateBreakoutRoomsCmdMsgHdlr.scala:17 trait CreateBreakoutRoomsCmdMsgHdlr
+  class CreateBreakoutRoomsCmdMsgHdlr
+  ' evidence: AB/core/apps/groupchats/SendGroupChatMessageMsgHdlr.scala:14 trait SendGroupChatMessageMsgHdlr
+  class SendGroupChatMessageMsgHdlr
+}
+
+' evidence: AB/Boot.scala:73 ClientSettings.loadClientSettingsFromFile()
+' kind: dependency, call on the global object
+Boot ..> ClientSettings
+' evidence: AB/core/running/RunningMeeting.scala:37 ClientSettings.getClientSettingsWithOverride(...); :40 ClientSettings.mergePluginSettingsIntoClientSettings(
+' kind: dependency, call on the global object
+RunningMeeting ..> ClientSettings
+' evidence: AB/core/running/MeetingActor.scala:38 import ClientSettings.{...}; :353 getConfigPropertyValueByPathAsBooleanOrElse(
+' kind: dependency, call of an imported member of the global object
+MeetingActor ..> ClientSettings
+' evidence: AB/core/apps/users/UsersApp.scala:6 import; :174 getConfigPropertyValueByPathAsBooleanOrElse(
+' kind: dependency, call of an imported member of the global object
+UsersApp ..> ClientSettings
+' evidence: AB/core/running/HandlerHelpers.scala:3 import; :68 getConfigPropertyValueByPathAsIntOrElse(
+' kind: dependency, call of an imported member of the global object
+HandlerHelpers ..> ClientSettings
+' evidence: AB/core/models/Plugins.scala:7 import ClientSettings.getPluginsFromConfig; :212 getPluginsFromConfig(clientSettings)
+' kind: dependency, call of an imported member of the global object
+PluginModel ..> ClientSettings
+' evidence: AB/core/apps/breakout/CreateBreakoutRoomsCmdMsgHdlr.scala:3 import; :26 getConfigPropertyValueByPathAsIntOrElse(
+' kind: dependency, call of an imported member of the global object
+CreateBreakoutRoomsCmdMsgHdlr ..> ClientSettings
+' evidence: AB/core/apps/groupchats/SendGroupChatMessageMsgHdlr.scala:3 import; :30 getConfigPropertyValueByPathAsIntOrElse(
+' kind: dependency, call of an imported member of the global object
+SendGroupChatMessageMsgHdlr ..> ClientSettings
+
+@enduml

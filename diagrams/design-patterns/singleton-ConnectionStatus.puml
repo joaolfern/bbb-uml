@@ -1,0 +1,105 @@
+@startuml singleton-ConnectionStatus
+!include ../style.iuml
+' Paths below are relative to the repo root. Abbreviations used in evidence comments:
+'   H5 = bigbluebutton-html5
+' Singleton imposed by the language: an ES module is evaluated once, so the instance it exports is shared; the class itself is not exported.
+' Clients: every module that imports `singletons/connectionStatus` (grep 2026-12-09: 29 modules).
+' Relationship kinds: a call on the imported instance is a dependency (dashed).
+title Singleton (language-imposed) — ConnectionStatus (bigbluebutton-html5)
+
+hide empty members
+skinparam nodesep 40
+skinparam ranksep 80
+
+' evidence: H5/imports/ui/core/graphql/singletons/connectionStatus.ts:29 class ConnectionStatus (not exported); state :30 connected, :36 rttStatus, :40 rttValue
+' evidence: operations :147 setConnectionStatus, :255 setConnectedStatus, :270 getConnectedStatusVar, :175 getRttValue, :213 getRttStatusVar, :293 addUserNetworkHistory (6 of 43 operations shown)
+class ConnectionStatus <<Singleton>> {
+  - connected : ReactiveVar<boolean>
+  - rttStatus : ReactiveVar<string>
+  - rttValue : ReactiveVar<number>
+  + setConnectionStatus(...) : void
+  + setConnectedStatus(...) : void
+  + getConnectedStatusVar() : ReactiveVar<boolean>
+  + getRttValue() : number
+  + getRttStatusVar() : ReactiveVar<string>
+  + addUserNetworkHistory(...) : void
+}
+
+' evidence: H5/imports/ui/core/graphql/singletons/connectionStatus.ts:320 const connectionStatus = new ConnectionStatus(); :322 export default connectionStatus
+class "connectionStatus" as Mod <<module>> {
+  + default : ConnectionStatus
+}
+
+' evidence: H5/imports/ui/core/graphql/singletons/connectionStatus.ts:320 the module's only instance, created at module evaluation
+' kind: association, module-level constant holding the only instance
+Mod --> "1" ConnectionStatus
+' evidence: H5/imports/ui/core/graphql/singletons/connectionStatus.ts:320 new ConnectionStatus()
+' kind: dependency, creation at module load
+Mod ..> ConnectionStatus : <<create>>
+
+' omitted: H5/imports/ui/components/audio/audio-graphql/audio-captions/live/component.tsx (partial view: 8 of 29 shown)
+' omitted: H5/imports/ui/components/audio/audio-graphql/audio-controls/component.tsx (partial view: 8 of 29 shown)
+' omitted: H5/imports/ui/components/breakout-room/breakout-room/component.tsx (partial view: 8 of 29 shown)
+' omitted: H5/imports/ui/components/chat/chat-graphql/chat-typing-indicator/component.tsx (partial view: 8 of 29 shown)
+' omitted: H5/imports/ui/components/connection-status/button/container.jsx (partial view: 8 of 29 shown)
+' omitted: H5/imports/ui/components/connection-status/component.jsx (partial view: 8 of 29 shown)
+' omitted: H5/imports/ui/components/connection-status/modal/component.jsx (partial view: 8 of 29 shown)
+' omitted: H5/imports/ui/components/connection-status/modal/container.jsx (partial view: 8 of 29 shown)
+' omitted: H5/imports/ui/components/connection-status/status-helper/component.jsx (partial view: 8 of 29 shown)
+' omitted: H5/imports/ui/components/nav-bar/leave-meeting-button/container.jsx (partial view: 8 of 29 shown)
+' omitted: H5/imports/ui/components/nav-bar/options-dropdown/container.jsx (partial view: 8 of 29 shown)
+' omitted: H5/imports/ui/components/notifications-bar/container.jsx (partial view: 8 of 29 shown)
+' omitted: H5/imports/ui/components/poll/components/LiveResult.tsx (partial view: 8 of 29 shown)
+' omitted: H5/imports/ui/components/polling/component.tsx (partial view: 8 of 29 shown)
+' omitted: H5/imports/ui/components/presentation/presentation-toolbar/container.jsx (partial view: 8 of 29 shown)
+' omitted: H5/imports/ui/components/raisehand-notifier/container.tsx (partial view: 8 of 29 shown)
+' omitted: H5/imports/ui/components/recording/container.tsx (partial view: 8 of 29 shown)
+' omitted: H5/imports/ui/components/timer/panel/component.tsx (partial view: 8 of 29 shown)
+' omitted: H5/imports/ui/components/video-provider/container.tsx (partial view: 8 of 29 shown)
+' omitted: H5/imports/ui/components/waiting-users/waiting-users-graphql/component.tsx (partial view: 8 of 29 shown)
+' omitted: H5/imports/ui/core/adapters/voice-activity.tsx (partial view: 8 of 29 shown)
+package "Clients (8 of 29 shown)" as Clients {
+  ' evidence: H5/imports/ui/components/connection-manager/component.tsx:12 import connectionStatus from '../../core/graphql/singletons/connectionStatus';
+  class "connection-manager" as C1 <<module>>
+  ' evidence: H5/imports/ui/components/whiteboard/container.jsx:52 import connectionStatus from '/imports/ui/core/graphql/singletons/connectionStatus';
+  class "whiteboard/container" as C2 <<module>>
+  ' evidence: H5/imports/ui/components/connection-status/service.js:9 import connectionStatus from '../../core/graphql/singletons/connectionStatus';
+  class "connection-status/service" as C3 <<module>>
+  ' evidence: H5/imports/ui/components/livekit/component.tsx:43 import connectionStatus, { MetricStatus } from '/imports/ui/core/graphql/singletons/connectionStatus';
+  class "livekit" as C4 <<module>>
+  ' evidence: H5/imports/ui/components/video-provider/hooks/index.ts:48 import ConnectionStatus from '/imports/ui/core/graphql/singletons/connectionStatus';
+  class "video-provider/hooks" as C5 <<module>>
+  ' evidence: H5/imports/ui/components/nav-bar/container.jsx:14 import connectionStatus from '../../core/graphql/singletons/connectionStatus';
+  class "nav-bar/container" as C6 <<module>>
+  ' evidence: H5/imports/ui/components/chat/chat-graphql/chat-message-form/component.tsx:49 import connectionStatus from '/imports/ui/core/graphql/singletons/connectionStatus';
+  class "chat/chat-graphql/chat-message-form" as C7 <<module>>
+  ' evidence: H5/imports/ui/components/actions-bar/container.jsx:30 import connectionStatus from '../../core/graphql/singletons/connectionStatus';
+  class "actions-bar/container" as C8 <<module>>
+}
+
+' evidence: H5/imports/ui/components/connection-manager/component.tsx:85 connectionStatus.setSubscriptionFailed(true);
+' kind: dependency, call on the imported instance
+C1 ..> Mod
+' evidence: H5/imports/ui/components/whiteboard/container.jsx:256 const connectedStatus = useReactiveVar(connectionStatus.getConnectedStatusVar());
+' kind: dependency, call on the imported instance
+C2 ..> Mod
+' evidence: H5/imports/ui/components/connection-status/service.js:65 connectionStatus.setPacketLossFraction(loss);
+' kind: dependency, call on the imported instance
+C3 ..> Mod
+' evidence: H5/imports/ui/components/livekit/component.tsx:149 connectionStatus.setLiveKitConnectionStatus(mappedQuality);
+' kind: dependency, call on the imported instance
+C4 ..> Mod
+' evidence: H5/imports/ui/components/video-provider/hooks/index.ts:134 const connected = useReactiveVar(ConnectionStatus.getConnectedStatusVar());
+' kind: dependency, call on the imported instance
+C5 ..> Mod
+' evidence: H5/imports/ui/components/nav-bar/container.jsx:60 const connected = useReactiveVar(connectionStatus.getConnectedStatusVar());
+' kind: dependency, call on the imported instance
+C6 ..> Mod
+' evidence: H5/imports/ui/components/chat/chat-graphql/chat-message-form/component.tsx:754 const isConnected = useReactiveVar(connectionStatus.getConnectedStatusVar());
+' kind: dependency, call on the imported instance
+C7 ..> Mod
+' evidence: H5/imports/ui/components/actions-bar/container.jsx:90 const connected = useReactiveVar(connectionStatus.getConnectedStatusVar());
+' kind: dependency, call on the imported instance
+C8 ..> Mod
+
+@enduml

@@ -1,0 +1,61 @@
+@startuml adapter-LiveKitAudioBridge
+!include ../style.iuml
+' Paths below are relative to the repo root. Abbreviations used in evidence comments:
+'   BR  = bigbluebutton-html5/imports/api/audio/client/bridge
+'   LK  = bigbluebutton-html5/imports/api/audio/client/bridge/livekit.ts
+'   AM  = bigbluebutton-html5/imports/ui/services/audio-manager/index.js
+' Relationship kinds are decided from the code: a field of the other type used by the class's methods
+' is an association (solid, open arrow).
+' Clients: every module that calls a bridge operation (grep "bridge.<op>(" 2026-12-09: only AudioManager).
+title Adapter — LiveKitAudioBridge (bigbluebutton-html5)
+
+hide empty members
+skinparam nodesep 60
+skinparam ranksep 70
+
+' omitted: services/livekit module (creates the shared Room instance the adapter reads, bigbluebutton-html5/imports/ui/services/livekit/index.ts:12)
+' evidence: AM:71 class AudioManager
+class AudioManager
+
+' evidence: BR/base.js:9 export default class BaseAudioBridge; stub operations :39 exitAudio, :43 joinAudio; call-state vocabulary :23-30 baseCallStates
+abstract class BaseAudioBridge <<Target>> {
+  + baseCallStates : object
+  + joinAudio(...) : void
+  + exitAudio() : void
+}
+
+' evidence: LK:53 export default class LiveKitAudioBridge extends BaseAudioBridge
+' evidence: operations LK:1387 joinAudio, LK:1459 exitAudio; LK:1134 publish, LK:1189 unpublish
+class LiveKitAudioBridge <<Adapter>> {
+  + joinAudio(...) : Promise<void>
+  + exitAudio() : Promise<boolean>
+  - publish(...) : Promise<void>
+  - unpublish() : Promise<void>
+}
+
+' evidence: LK:24 import { liveKitRoom } from '/imports/ui/services/livekit'; library bigbluebutton-html5/package.json:98 (livekit-client)
+package "livekit-client" as LiveKitLib {
+  ' evidence: bigbluebutton-html5/imports/ui/services/livekit/index.ts:12 export const liveKitRoom: Room = new Room()
+  ' evidence: operations used LK:1277 localParticipant.publishTrack, LK:1281 localParticipant.setMicrophoneEnabled, LK:1330 localParticipant.unpublishTrack, LK:474 on
+  class Room <<Adaptee>> {
+    + localParticipant : LocalParticipant
+    + on(...) : Room
+  }
+}
+
+' --- Client → Target ---
+' evidence: AM:624 await this.bridge.joinAudio(callOptions, callStateCallback); AM:720 return this.bridge.exitAudio()
+' kind: association, field `listenOnlyBridge` (AM:441), read through `get bridge()` (AM:1227-1228)
+AudioManager -down-> BaseAudioBridge
+
+' --- Adapter specializes the Target ---
+' evidence: LK:53 extends BaseAudioBridge
+BaseAudioBridge <|-down- LiveKitAudioBridge
+
+' --- Adapter → Adaptee ---
+' evidence: LK:60 private readonly liveKitRoom: Room; set LK:102 this.liveKitRoom = liveKitRoom
+' evidence: translation LK:1460-1461 exitAudio → setMicrophoneEnabled(false) then unpublish(); LK:1277 publishTrack; LK:1330 unpublishTrack
+' kind: association, field `liveKitRoom: Room` (LK:60)
+LiveKitAudioBridge -right-> Room
+
+@enduml

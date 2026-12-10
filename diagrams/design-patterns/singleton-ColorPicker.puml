@@ -1,0 +1,47 @@
+@startuml singleton-ColorPicker
+!include ../style.iuml
+' Paths below are relative to the repo root. Abbreviations used in evidence comments:
+'   AB  = akka-bbb-apps/src/main/scala/org/bigbluebutton
+'   CP = akka-bbb-apps/src/main/scala/org/bigbluebutton/core/util/ColorPicker.scala
+' Singleton imposed by the language: a Scala `object` has exactly one instance, created by the JVM on first access.
+' Clients: every main-code file that calls `ColorPicker.` (grep 2026-12-09: 4 files).
+' Relationship kinds: a call on the global object is a dependency (dashed).
+title Singleton (language-imposed) — ColorPicker (akka-bbb-apps)
+
+hide empty members
+skinparam nodesep 40
+skinparam ranksep 80
+
+' evidence: CP:3 object ColorPicker; state CP:4 colors, CP:6 meetingCurrIdx (mutated CP:12, CP:17); operations CP:8 nextColor, CP:16 reset
+class ColorPicker <<Singleton>> {
+  - colors : List[String]
+  - meetingCurrIdx : Map[String, Int]
+  + nextColor(...) : String
+  + reset(...) : Unit
+}
+
+package "Clients" as Clients {
+  ' evidence: AB/core/apps/users/RegisterUserReqMsgHdlr.scala:11 trait RegisterUserReqMsgHdlr
+  class RegisterUserReqMsgHdlr
+  ' evidence: AB/core/apps/voice/UserJoinedVoiceConfEvtMsgHdlr.scala:14 trait UserJoinedVoiceConfEvtMsgHdlr
+  class UserJoinedVoiceConfEvtMsgHdlr
+  ' evidence: AB/core/apps/voice/VoiceApp.scala:22 object VoiceApp
+  class VoiceApp
+  ' evidence: AB/core/BigBlueButtonActor.scala:25 object BigBlueButtonActor
+  class BigBlueButtonActor
+}
+
+' evidence: AB/core/apps/users/RegisterUserReqMsgHdlr.scala:63 ColorPicker.nextColor(liveMeeting.props.meetingProp.intId)
+' kind: dependency, call on the global object
+RegisterUserReqMsgHdlr ..> ColorPicker
+' evidence: AB/core/apps/voice/UserJoinedVoiceConfEvtMsgHdlr.scala:24 ColorPicker.nextColor(
+' kind: dependency, call on the global object
+UserJoinedVoiceConfEvtMsgHdlr ..> ColorPicker
+' evidence: AB/core/apps/voice/VoiceApp.scala:297 ColorPicker.nextColor(liveMeeting.props.meetingProp.intId)
+' kind: dependency, call on the global object
+VoiceApp ..> ColorPicker
+' evidence: AB/core/BigBlueButtonActor.scala:274 ColorPicker.reset(m.props.meetingProp.intId)
+' kind: dependency, call on the global object
+BigBlueButtonActor ..> ColorPicker
+
+@enduml

@@ -1,0 +1,88 @@
+@startuml chain-of-responsibility-InboundPipelineFactory
+!include ../style.iuml
+' Paths below are relative to the repo root. Abbreviations used in evidence comments:
+'   ESL = bbb-fsesl-client/src/main/java/org/freeswitch/esl/client
+' Framework-imposed Chain of Responsibility: the Handler type, the successor link and the pass-on call
+' (ChannelHandlerContext.sendUpstream) belong to Netty 3; the repository supplies the handlers and their order.
+' Upstream order: EslFrameDecoder → ExecutionHandler → InboundClientHandler (terminal).
+' Relationship kinds are decided from the code: implementation is realization; inheritance is generalization;
+' instantiation is a «create» dependency.
+title Chain of Responsibility (framework-imposed) — InboundPipelineFactory (bbb-fsesl-client)
+
+hide empty members
+skinparam nodesep 60
+skinparam ranksep 70
+
+' omitted: AbstractOutboundPipelineFactory (example-only outbound variant with the same order; diagrammed as a Factory Method, ESL/outbound/AbstractOutboundPipelineFactory.java:31-48)
+' omitted: StringEncoder (Netty downstream handler for outgoing commands, not on the upstream chain, ESL/inbound/InboundPipelineFactory.java:46)
+
+' evidence: ESL/inbound/Client.java:54 public class Client
+class Client
+
+' evidence: ESL/inbound/InboundPipelineFactory.java:34 public class InboundPipelineFactory implements ChannelPipelineFactory; getPipeline :43
+class InboundPipelineFactory {
+  + getPipeline() : ChannelPipeline
+}
+
+package "org.jboss.netty (framework)" as Netty {
+  ' evidence: Netty type; created at ESL/inbound/InboundPipelineFactory.java:45 Channels.pipeline(), handlers appended in order :47, :49, :53
+  class ChannelPipeline
+  ' evidence: Netty type, named by ESL/internal/debug/ExecutionHandler.java:62 implements ChannelUpstreamHandler
+  interface ChannelUpstreamHandler <<interface>> <<Handler>> {
+    + handleUpstream(...) : void
+  }
+}
+
+' evidence: ESL/transport/message/EslFrameDecoder.java:49 extends ReplayingDecoder; decode :86 returns null while the frame is incomplete (:139), else the decoded message (:173) which Netty passes on
+class EslFrameDecoder <<ConcreteHandler>> {
+  # decode(...) : Object
+}
+
+' evidence: ESL/internal/debug/ExecutionHandler.java:62 implements ChannelUpstreamHandler; handleUpstream :92-94 queues a ChannelEventRunnable that calls ctx.sendUpstream(e) (ESL/internal/debug/ChannelEventRunnable.java:76)
+class ExecutionHandler <<ConcreteHandler>> {
+  + handleUpstream(...) : void
+}
+
+' evidence: ESL/internal/AbstractEslClientHandler.java:60 extends SimpleChannelUpstreamHandler; messageReceived :71 handles, no sendUpstream in the class
+abstract class AbstractEslClientHandler <<ConcreteHandler>> {
+  + messageReceived(...) : void
+}
+
+' evidence: ESL/inbound/InboundClientHandler.java:46 extends AbstractEslClientHandler
+class InboundClientHandler
+
+' --- Client installs the factory ---
+' evidence: ESL/inbound/Client.java:117 new InboundClientHandler(...); :118 bootstrap.setPipelineFactory(new InboundPipelineFactory(handler))
+' kind: dependency, «create»
+Client ..> InboundPipelineFactory : <<create>>
+' evidence: ESL/inbound/Client.java:117 new InboundClientHandler( password, protocolListener )
+' kind: dependency, «create»
+Client ..> InboundClientHandler : <<create>>
+
+' --- Factory assembles the chain in order ---
+' evidence: ESL/inbound/InboundPipelineFactory.java:45 Channels.pipeline(); :47 addLast("decoder", ...); :49 addLast("executor", ...); :53 addLast("clientHandler", handler)
+' kind: dependency, «create»
+InboundPipelineFactory ..> ChannelPipeline : <<create>>
+' evidence: ESL/inbound/InboundPipelineFactory.java:47 new EslFrameDecoder( 8192 )
+' kind: dependency, «create»
+InboundPipelineFactory ..> EslFrameDecoder : <<create>>
+' evidence: ESL/inbound/InboundPipelineFactory.java:49 new ExecutionHandler(...)
+' kind: dependency, «create»
+InboundPipelineFactory ..> ExecutionHandler : <<create>>
+
+' --- Successor link held by the framework ---
+' evidence: Netty ChannelPipeline keeps the handlers in addLast order (ESL/inbound/InboundPipelineFactory.java:47-53); ctx.sendUpstream(e) passes to the next one (ESL/internal/debug/ChannelEventRunnable.java:76)
+' kind: aggregation, ordered handler list owned by the framework
+ChannelPipeline o-down-> "*" ChannelUpstreamHandler
+
+' --- Concrete handlers ---
+' evidence: ESL/transport/message/EslFrameDecoder.java:49 extends ReplayingDecoder (a Netty ChannelUpstreamHandler)
+ChannelUpstreamHandler <|.down. EslFrameDecoder
+' evidence: ESL/internal/debug/ExecutionHandler.java:62 implements ChannelUpstreamHandler
+ChannelUpstreamHandler <|.down. ExecutionHandler
+' evidence: ESL/internal/AbstractEslClientHandler.java:60 extends SimpleChannelUpstreamHandler (a Netty ChannelUpstreamHandler)
+ChannelUpstreamHandler <|.down. AbstractEslClientHandler
+' evidence: ESL/inbound/InboundClientHandler.java:46 extends AbstractEslClientHandler
+AbstractEslClientHandler <|-down- InboundClientHandler
+
+@enduml

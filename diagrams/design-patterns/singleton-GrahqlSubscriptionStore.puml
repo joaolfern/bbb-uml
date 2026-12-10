@@ -1,0 +1,52 @@
+@startuml singleton-GrahqlSubscriptionStore
+!include ../style.iuml
+' Paths below are relative to the repo root. Abbreviations used in evidence comments:
+'   H5 = bigbluebutton-html5
+' Singleton imposed by the language: an ES module is evaluated once, so the instance it exports is shared; the class itself is not exported.
+' Clients: every module that imports the default instance of `singletons/subscriptionStore` (services/meeting-settings imports only the `stringToHash` helper) (grep 2026-12-09: 3 modules).
+' Relationship kinds: a call on the imported instance is a dependency (dashed).
+title Singleton (language-imposed) — GrahqlSubscriptionStore (bigbluebutton-html5)
+
+hide empty members
+skinparam nodesep 40
+skinparam ranksep 80
+
+' evidence: H5/imports/ui/core/singletons/subscriptionStore.ts:28 class GrahqlSubscriptionStore (not exported); state :30 graphqlSubscriptions; :32 makeSubscription, :100 unsubscribe
+class GrahqlSubscriptionStore <<Singleton>> {
+  - graphqlSubscriptions : Record<string, ReactiveVar>
+  + makeSubscription(...) : ReactiveVar<SubscriptionStructure>
+  + unsubscribe(...) : void
+}
+
+' evidence: H5/imports/ui/core/singletons/subscriptionStore.ts:119 export default new GrahqlSubscriptionStore()
+class "subscriptionStore" as Mod <<module>> {
+  + default : GrahqlSubscriptionStore
+}
+
+' evidence: H5/imports/ui/core/singletons/subscriptionStore.ts:119 the module's only instance, created at module evaluation
+' kind: association, module-level default export holding the only instance
+Mod --> "1" GrahqlSubscriptionStore
+' evidence: H5/imports/ui/core/singletons/subscriptionStore.ts:119 new GrahqlSubscriptionStore()
+' kind: dependency, creation at module load
+Mod ..> GrahqlSubscriptionStore : <<create>>
+
+package "Clients" as Clients {
+  ' evidence: H5/imports/ui/core/hooks/createUseSubscription.ts:10 import GrahqlSubscriptionStore, { stringToHash } from '../singletons/subscriptionStore';
+  class "hooks/createUseSubscription" as C1 <<module>>
+  ' evidence: H5/imports/ui/core/hooks/useDeduplicatedSubscription.ts:2 import GrahqlSubscriptionStore, { stringToHash, SubscriptionStructure } from '/imports/ui/core/singletons/subs
+  class "hooks/useDeduplicatedSubscription" as C2 <<module>>
+  ' evidence: H5/imports/ui/services/audio-manager/index.js:27 import GrahqlSubscriptionStore, { stringToHash } from '/imports/ui/core/singletons/subscriptionStore';
+  class "audio-manager" as C3 <<module>>
+}
+
+' evidence: H5/imports/ui/core/hooks/createUseSubscription.ts:56 GrahqlSubscriptionStore.unsubscribe(subscriptionRef.current, queryVariables);
+' kind: dependency, call on the imported instance
+C1 ..> Mod
+' evidence: H5/imports/ui/core/hooks/useDeduplicatedSubscription.ts:49 const newSubVar = GrahqlSubscriptionStore.makeSubscription<T>(
+' kind: dependency, call on the imported instance
+C2 ..> Mod
+' evidence: H5/imports/ui/services/audio-manager/index.js:350 this._voiceActivityObserver = GrahqlSubscriptionStore.makeSubscription(VOICE_ACTIVITY);
+' kind: dependency, call on the imported instance
+C3 ..> Mod
+
+@enduml

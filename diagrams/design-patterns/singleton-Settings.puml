@@ -1,0 +1,116 @@
+@startuml singleton-Settings
+!include ../style.iuml
+' Paths below are relative to the repo root. Abbreviations used in evidence comments:
+'   H5 = bigbluebutton-html5
+' Deliberate singleton: module-private class, module-level instance variable and a lazy accessor function.
+' Clients: every module that calls `getSettingsSingletonInstance` or imports `services/settings` (grep 2026-12-09: 45 modules).
+' Relationship kinds: a call on the imported instance is a dependency (dashed).
+title Singleton — Settings (bigbluebutton-html5)
+
+hide empty members
+skinparam nodesep 40
+skinparam ranksep 80
+
+' evidence: H5/imports/ui/services/settings/index.js:8 class Settings (not exported); constructor :9; setDefault :53; loadChanged :62; save :82
+class Settings <<Singleton>> {
+  + Settings(...)
+  + setDefault(...) : void
+  + loadChanged() : void
+  + save(...) : void
+}
+
+' evidence: H5/imports/ui/services/settings/index.js:120 let SettingsSingleton = null; :121 export const getSettingsSingletonInstance; :128 export default
+class "services/settings" as SettingsModule <<module>> {
+  - SettingsSingleton : Settings
+  + getSettingsSingletonInstance() : Settings
+}
+
+' evidence: H5/imports/ui/services/settings/index.js:120 module variable SettingsSingleton of type Settings
+' kind: association, module-level variable holding the only instance
+SettingsModule --> "0..1" Settings
+' evidence: H5/imports/ui/services/settings/index.js:122-123 if (!SettingsSingleton) SettingsSingleton = new Settings(...)
+' kind: dependency, lazy creation in the accessor
+SettingsModule ..> Settings : <<create>>
+
+' omitted: H5/imports/ui/components/actions-bar/component.jsx (partial view: 8 of 45 shown)
+' omitted: H5/imports/ui/components/audio/audio-graphql/audio-controls/input-stream-live-selector/buttons/muteToggle.tsx (partial view: 8 of 45 shown)
+' omitted: H5/imports/ui/components/audio/audio-modal/component.jsx (partial view: 8 of 45 shown)
+' omitted: H5/imports/ui/components/audio/audio-test/component.jsx (partial view: 8 of 45 shown)
+' omitted: H5/imports/ui/components/audio/local-echo/component.jsx (partial view: 8 of 45 shown)
+' omitted: H5/imports/ui/components/common/button/component.jsx (partial view: 8 of 45 shown)
+' omitted: H5/imports/ui/components/common/menu/skeleton.tsx (partial view: 8 of 45 shown)
+' omitted: H5/imports/ui/components/common/switch/component.jsx (partial view: 8 of 45 shown)
+' omitted: H5/imports/ui/components/common/toast/container.jsx (partial view: 8 of 45 shown)
+' omitted: H5/imports/ui/components/common/tooltip/component.jsx (partial view: 8 of 45 shown)
+' omitted: H5/imports/ui/components/emoji-rain/component.jsx (partial view: 8 of 45 shown)
+' omitted: H5/imports/ui/components/external-video-player/external-video-player-graphql/modal/component.tsx (partial view: 8 of 45 shown)
+' omitted: H5/imports/ui/components/layout/observer.tsx (partial view: 8 of 45 shown)
+' omitted: H5/imports/ui/components/layout/push-layout/pushLayoutEngine.jsx (partial view: 8 of 45 shown)
+' omitted: H5/imports/ui/components/nav-bar/component.jsx (partial view: 8 of 45 shown)
+' omitted: H5/imports/ui/components/nav-bar/nav-bar-graphql/recording-indicator/component.tsx (partial view: 8 of 45 shown)
+' omitted: H5/imports/ui/components/nav-bar/options-dropdown/component.jsx (partial view: 8 of 45 shown)
+' omitted: H5/imports/ui/components/pads/pads-graphql/service.ts (partial view: 8 of 45 shown)
+' omitted: H5/imports/ui/components/poll/components/LiveResult.tsx (partial view: 8 of 45 shown)
+' omitted: H5/imports/ui/components/presentation/presentation-menu/component.jsx (partial view: 8 of 45 shown)
+' omitted: H5/imports/ui/components/presentation/presentation-menu/container.jsx (partial view: 8 of 45 shown)
+' omitted: H5/imports/ui/components/presentation/presentation-uploader/component.jsx (partial view: 8 of 45 shown)
+' omitted: H5/imports/ui/components/screenshare/component.jsx (partial view: 8 of 45 shown)
+' omitted: H5/imports/ui/components/settings/submenus/application/component.jsx (partial view: 8 of 45 shown)
+' omitted: H5/imports/ui/components/user-avatar/component.jsx (partial view: 8 of 45 shown)
+' omitted: H5/imports/ui/components/user-list/user-list-content/raised-hands/component.tsx (partial view: 8 of 45 shown)
+' omitted: H5/imports/ui/components/user-list/user-list-content/user-participants/user-list-participants/list-item/component.tsx (partial view: 8 of 45 shown)
+' omitted: H5/imports/ui/components/user-list/user-list-content/user-participants/user-list-participants/list-item/skeleton/component.tsx (partial view: 8 of 45 shown)
+' omitted: H5/imports/ui/components/user-list/user-list-graphql/user-participants-title/user-options-dropdown/service.ts (partial view: 8 of 45 shown)
+' omitted: H5/imports/ui/components/video-preview/component.jsx (partial view: 8 of 45 shown)
+' omitted: H5/imports/ui/components/video-preview/virtual-background/component.jsx (partial view: 8 of 45 shown)
+' omitted: H5/imports/ui/components/video-provider/video-button/component.tsx (partial view: 8 of 45 shown)
+' omitted: H5/imports/ui/components/video-provider/video-list/video-list-item/component.tsx (partial view: 8 of 45 shown)
+' omitted: H5/imports/ui/components/waiting-users/alert/service.js (partial view: 8 of 45 shown)
+' omitted: H5/imports/ui/components/waiting-users/waiting-users-graphql/guest-items/guestUserItem.tsx (partial view: 8 of 45 shown)
+' omitted: H5/imports/ui/components/wake-lock/component.jsx (partial view: 8 of 45 shown)
+' omitted: H5/imports/ui/core/hooks/useMuteSoundAlert.ts (partial view: 8 of 45 shown)
+package "Clients (8 of 45 shown)" as Clients {
+  ' evidence: H5/imports/startup/client/intlAdapter.tsx:4 import { getSettingsSingletonInstance } from '/imports/ui/services/settings';
+  class "intlAdapter" as C1 <<module>>
+  ' evidence: H5/imports/api/audio/client/bridge/service.js:1 import { getSettingsSingletonInstance } from '/imports/ui/services/settings';
+  class "audio/bridge/service" as C2 <<module>>
+  ' evidence: H5/imports/ui/components/settings/service.js:1 import { getSettingsSingletonInstance } from '/imports/ui/services/settings';
+  class "settings/service" as C3 <<module>>
+  ' evidence: H5/imports/ui/services/settings/hooks/useSettings.ts:3 import { getSettingsSingletonInstance } from '..';
+  class "useSettings" as C4 <<module>>
+  ' evidence: H5/imports/ui/components/video-provider/service.ts:1 import { getSettingsSingletonInstance } from '/imports/ui/services/settings';
+  class "video-provider/service" as C5 <<module>>
+  ' evidence: H5/imports/ui/components/notifications/service.ts:3 import { getSettingsSingletonInstance } from '/imports/ui/services/settings';
+  class "notifications/service" as C6 <<module>>
+  ' evidence: H5/imports/ui/components/user-list/service.js:8 import { getSettingsSingletonInstance } from '/imports/ui/services/settings';
+  class "user-list/service" as C7 <<module>>
+  ' evidence: H5/imports/ui/components/whiteboard/container.jsx:28 import { getSettingsSingletonInstance } from '/imports/ui/services/settings';
+  class "whiteboard/container" as C8 <<module>>
+}
+
+' evidence: H5/imports/startup/client/intlAdapter.tsx:26 const Settings = getSettingsSingletonInstance();
+' kind: dependency, call on the imported instance
+C1 ..> SettingsModule
+' evidence: H5/imports/api/audio/client/bridge/service.js:104 const Settings = getSettingsSingletonInstance();
+' kind: dependency, call on the imported instance
+C2 ..> SettingsModule
+' evidence: H5/imports/ui/components/settings/service.js:10 const Settings = getSettingsSingletonInstance();
+' kind: dependency, call on the imported instance
+C3 ..> SettingsModule
+' evidence: H5/imports/ui/services/settings/hooks/useSettings.ts:8 const Settings = getSettingsSingletonInstance();
+' kind: dependency, call on the imported instance
+C4 ..> SettingsModule
+' evidence: H5/imports/ui/components/video-provider/service.ts:147 const Settings = getSettingsSingletonInstance();
+' kind: dependency, call on the imported instance
+C5 ..> SettingsModule
+' evidence: H5/imports/ui/components/notifications/service.ts:24 const Settings = getSettingsSingletonInstance();
+' kind: dependency, call on the imported instance
+C6 ..> SettingsModule
+' evidence: H5/imports/ui/components/user-list/service.js:395 const Settings = getSettingsSingletonInstance();
+' kind: dependency, call on the imported instance
+C7 ..> SettingsModule
+' evidence: H5/imports/ui/components/whiteboard/container.jsx:455 const Settings = getSettingsSingletonInstance();
+' kind: dependency, call on the imported instance
+C8 ..> SettingsModule
+
+@enduml

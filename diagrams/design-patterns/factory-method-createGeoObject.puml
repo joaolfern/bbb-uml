@@ -1,0 +1,161 @@
+@startuml factory-method-createGeoObject
+!include ../style.iuml
+' Paths below are relative to the repo root. Abbreviations used in evidence comments:
+'   SH = bbb-export-annotations/shapes
+'   PR = bbb-export-annotations/workers/process.js
+' Parameterized Factory Method: one creator function, the product chosen by the argument `annotations.props.geo`.
+' Relationship kinds are decided from the code: inheritance is generalization; a call or a return value is a
+' dependency (dashed); instantiation is a «create» dependency.
+' Clients: every module that calls createGeoObject (grep 2026-12-09: only process.js).
+title Factory Method — createGeoObject (bbb-export-annotations)
+
+hide empty members
+skinparam nodesep 30
+skinparam ranksep 140
+
+' evidence: PR:72 async function overlayGeo (module workers/process.js, imports only the factory PR:20)
+class "process::overlayGeo" as OverlayGeo <<function>>
+
+' evidence: SH/geoFactory.js:27 export function createGeoObject(annotations); switch (annotations.props?.geo) :28; JSDoc @return {Geo} :25
+class "geoFactory::createGeoObject" as Factory <<function>> <<Creator>> {
+  + createGeoObject(annotations : Object) : Geo
+}
+
+' evidence: SH/Shape.js:17 export class Shape; draw SH/Shape.js:579
+class Shape {
+  + draw() : Promise<G>
+}
+
+' evidence: SH/Geo.js:9 export class Geo extends Shape (also the default product, SH/geoFactory.js:62)
+class Geo <<Product>> {
+  + draw() : Promise<G>
+}
+
+' evidence: SH/Rectangle.js:10 export class Rectangle extends Geo; draw override SH/Rectangle.js:19
+class Rectangle <<ConcreteProduct>>
+' evidence: SH/Ellipse.js:10 export class Ellipse extends Geo; draw override SH/Ellipse.js:15
+class Ellipse <<ConcreteProduct>>
+' evidence: SH/Diamond.js:10 export class Diamond extends Geo; draw override SH/Diamond.js:15
+class Diamond <<ConcreteProduct>>
+' evidence: SH/Triangle.js:10 export class Triangle extends Geo; draw override SH/Triangle.js:15
+class Triangle <<ConcreteProduct>>
+' evidence: SH/Trapezoid.js:10 export class Trapezoid extends Geo; draw override SH/Trapezoid.js:15
+class Trapezoid <<ConcreteProduct>>
+' evidence: SH/Rhombus.js:10 export class Rhombus extends Geo; draw override SH/Rhombus.js:15
+class Rhombus <<ConcreteProduct>>
+' evidence: SH/Hexagon.js:10 export class Hexagon extends Geo; draw override SH/Hexagon.js:15
+class Hexagon <<ConcreteProduct>>
+' evidence: SH/Oval.js:11 export class Oval extends Geo; draw override SH/Oval.js:17
+class Oval <<ConcreteProduct>>
+' evidence: SH/Star.js:10 export class Star extends Geo; draw override SH/Star.js:63
+class Star <<ConcreteProduct>>
+' evidence: SH/ArrowRight.js:10 export class ArrowRight extends Geo; draw override SH/ArrowRight.js:15
+class ArrowRight <<ConcreteProduct>>
+' evidence: SH/ArrowLeft.js:10 export class ArrowLeft extends Geo; draw override SH/ArrowLeft.js:15
+class ArrowLeft <<ConcreteProduct>>
+' evidence: SH/ArrowUp.js:10 export class ArrowUp extends Geo; draw override SH/ArrowUp.js:15
+class ArrowUp <<ConcreteProduct>>
+' evidence: SH/ArrowDown.js:10 export class ArrowDown extends Geo; draw override SH/ArrowDown.js:15
+class ArrowDown <<ConcreteProduct>>
+' evidence: SH/XBox.js:11 export class XBox extends Rectangle; draw override SH/XBox.js:17
+class XBox <<ConcreteProduct>>
+' evidence: SH/Checkbox.js:10 export class Checkbox extends Rectangle; draw override SH/Checkbox.js:44
+class Checkbox <<ConcreteProduct>>
+' evidence: SH/Cloud.js:9 export class Cloud extends Geo; draw override SH/Cloud.js:288
+class Cloud <<ConcreteProduct>>
+
+' evidence: SH/Geo.js:9 extends Shape
+Shape <|-- Geo
+' evidence: SH/Rectangle.js:10 extends Geo
+Geo <|-- Rectangle
+' evidence: SH/Ellipse.js:10 extends Geo
+Geo <|-- Ellipse
+' evidence: SH/Diamond.js:10 extends Geo
+Geo <|-- Diamond
+' evidence: SH/Triangle.js:10 extends Geo
+Geo <|-- Triangle
+' evidence: SH/Trapezoid.js:10 extends Geo
+Geo <|-- Trapezoid
+' evidence: SH/Rhombus.js:10 extends Geo
+Geo <|-- Rhombus
+' evidence: SH/Hexagon.js:10 extends Geo
+Geo <|-- Hexagon
+' evidence: SH/Oval.js:11 extends Geo
+Geo <|-- Oval
+' evidence: SH/Star.js:10 extends Geo
+Geo <|-- Star
+' evidence: SH/ArrowRight.js:10 extends Geo
+Geo <|-- ArrowRight
+' evidence: SH/ArrowLeft.js:10 extends Geo
+Geo <|-- ArrowLeft
+' evidence: SH/ArrowUp.js:10 extends Geo
+Geo <|-- ArrowUp
+' evidence: SH/ArrowDown.js:10 extends Geo
+Geo <|-- ArrowDown
+' evidence: SH/XBox.js:11 extends Rectangle
+Rectangle <|-- XBox
+' evidence: SH/Checkbox.js:10 extends Rectangle
+Rectangle <|-- Checkbox
+' evidence: SH/Cloud.js:9 extends Geo
+Geo <|-- Cloud
+
+' evidence: SH/geoFactory.js:30 return new Rectangle(annotations);
+' kind: dependency, «create»
+Factory ..> Rectangle : <<create>>
+' evidence: SH/geoFactory.js:32 return new Ellipse(annotations);
+' kind: dependency, «create»
+Factory ..> Ellipse : <<create>>
+' evidence: SH/geoFactory.js:34 return new Diamond(annotations);
+' kind: dependency, «create»
+Factory ..> Diamond : <<create>>
+' evidence: SH/geoFactory.js:36 return new Triangle(annotations);
+' kind: dependency, «create»
+Factory ..> Triangle : <<create>>
+' evidence: SH/geoFactory.js:38 return new Trapezoid(annotations);
+' kind: dependency, «create»
+Factory ..> Trapezoid : <<create>>
+' evidence: SH/geoFactory.js:40 return new Rhombus(annotations);
+' kind: dependency, «create»
+Factory ..> Rhombus : <<create>>
+' evidence: SH/geoFactory.js:42 return new Hexagon(annotations);
+' kind: dependency, «create»
+Factory ..> Hexagon : <<create>>
+' evidence: SH/geoFactory.js:44 return new Oval(annotations);
+' kind: dependency, «create»
+Factory ..> Oval : <<create>>
+' evidence: SH/geoFactory.js:46 return new Star(annotations);
+' kind: dependency, «create»
+Factory ..> Star : <<create>>
+' evidence: SH/geoFactory.js:48 return new ArrowRight(annotations);
+' kind: dependency, «create»
+Factory ..> ArrowRight : <<create>>
+' evidence: SH/geoFactory.js:50 return new ArrowLeft(annotations);
+' kind: dependency, «create»
+Factory ..> ArrowLeft : <<create>>
+' evidence: SH/geoFactory.js:52 return new ArrowUp(annotations);
+' kind: dependency, «create»
+Factory ..> ArrowUp : <<create>>
+' evidence: SH/geoFactory.js:54 return new ArrowDown(annotations);
+' kind: dependency, «create»
+Factory ..> ArrowDown : <<create>>
+' evidence: SH/geoFactory.js:56 return new XBox(annotations);
+' kind: dependency, «create»
+Factory ..> XBox : <<create>>
+' evidence: SH/geoFactory.js:58 return new Checkbox(annotations);
+' kind: dependency, «create»
+Factory ..> Checkbox : <<create>>
+' evidence: SH/geoFactory.js:60 return new Cloud(annotations);
+' kind: dependency, «create»
+Factory ..> Cloud : <<create>>
+' evidence: SH/geoFactory.js:62 return new Geo(annotations);
+' kind: dependency, «create»
+Factory ..> Geo : <<create>>
+
+' evidence: PR:73 const geo = createGeoObject(annotation); PR:74 await geo.draw()
+' kind: dependency, call of the imported factory function
+OverlayGeo .down.> Factory
+' evidence: PR:74 geo.draw() on the returned Product; no ConcreteProduct imported (PR:20)
+' kind: dependency, use of the returned value
+OverlayGeo ..> Geo
+
+@enduml

@@ -1,0 +1,74 @@
+@startuml singleton-MeetingStaticDataStore
+!include ../style.iuml
+' Paths below are relative to the repo root. Abbreviations used in evidence comments:
+'   H5 = bigbluebutton-html5
+' Singleton imposed by the language: an ES module is evaluated once, so the instance it exports is shared; the class itself is not exported.
+' Clients: every module that imports `singletons/meetingStaticData` (grep 2026-12-09: 7 modules).
+' Relationship kinds: a call on the imported instance is a dependency (dashed).
+title Singleton (language-imposed) — MeetingStaticDataStore (bigbluebutton-html5)
+
+hide empty members
+skinparam nodesep 40
+skinparam ranksep 80
+
+' evidence: H5/imports/ui/core/singletons/meetingStaticData.ts:3 class MeetingStaticDataStore (not exported); state :4 data; :7 setMeetingData, :18 getMeetingData, :26 hasData, :31 clear
+class MeetingStaticDataStore <<Singleton>> {
+  - data : MeetingStaticData
+  + setMeetingData(...) : void
+  + getMeetingData() : MeetingStaticData
+  + hasData() : boolean
+  + clear() : void
+}
+
+' evidence: H5/imports/ui/core/singletons/meetingStaticData.ts:37 export default new MeetingStaticDataStore()
+class "meetingStaticData" as Mod <<module>> {
+  + default : MeetingStaticDataStore
+}
+
+' evidence: H5/imports/ui/core/singletons/meetingStaticData.ts:37 the module's only instance, created at module evaluation
+' kind: association, module-level default export holding the only instance
+Mod --> "1" MeetingStaticDataStore
+' evidence: H5/imports/ui/core/singletons/meetingStaticData.ts:37 new MeetingStaticDataStore()
+' kind: dependency, creation at module load
+Mod ..> MeetingStaticDataStore : <<create>>
+
+package "Clients" as Clients {
+  ' evidence: H5/imports/ui/components/audio/audio-graphql/audio-controls/input-stream-live-selector/service.ts:15 import meetingStaticData from '/imports/ui/core/singletons/meetingStaticData';
+  class "audio/audio-graphql/audio-controls/input-stream-live-selector/service" as C1 <<module>>
+  ' evidence: H5/imports/ui/components/audio/service.js:15 import meetingStaticData from '../../core/singletons/meetingStaticData';
+  class "audio/service" as C2 <<module>>
+  ' evidence: H5/imports/ui/components/connection-status/service.js:14 import meetingStaticData from '/imports/ui/core/singletons/meetingStaticData';
+  class "connection-status/service" as C3 <<module>>
+  ' evidence: H5/imports/ui/components/join-handler/presenceManager/component.tsx:18 import meetingStaticData from '/imports/ui/core/singletons/meetingStaticData';
+  class "join-handler/presenceManager" as C4 <<module>>
+  ' evidence: H5/imports/ui/components/settings-loader/component.tsx:10 import MeetingStaticDataStore from '/imports/ui/core/singletons/meetingStaticData';
+  class "settings-loader" as C5 <<module>>
+  ' evidence: H5/imports/ui/core/hooks/useMeeting.ts:7 import MeetingStaticDataStore from '/imports/ui/core/singletons/meetingStaticData';
+  class "hooks/useMeeting" as C6 <<module>>
+  ' evidence: H5/imports/ui/services/meeting-settings/index.js:5 import MeetingStaticDataStore from '/imports/ui/core/singletons/meetingStaticData';
+  class "meeting-settings" as C7 <<module>>
+}
+
+' evidence: H5/imports/ui/components/audio/audio-graphql/audio-controls/input-stream-live-selector/service.ts:58 const meetingStaticStore = meetingStaticData.getMeetingData();
+' kind: dependency, call on the imported instance
+C1 ..> Mod
+' evidence: H5/imports/ui/components/audio/service.js:38 const meetingStaticStore = meetingStaticData.getMeetingData();
+' kind: dependency, call on the imported instance
+C2 ..> Mod
+' evidence: H5/imports/ui/components/connection-status/service.js:408 const meeting = meetingStaticData.hasData() ? meetingStaticData.getMeetingData() : null;
+' kind: dependency, call on the imported instance
+C3 ..> Mod
+' evidence: H5/imports/ui/components/join-handler/presenceManager/component.tsx:229 const meetingStaticStore = meetingStaticData.getMeetingData();
+' kind: dependency, call on the imported instance
+C4 ..> Mod
+' evidence: H5/imports/ui/components/settings-loader/component.tsx:82 MeetingStaticDataStore.setMeetingData(staticData);
+' kind: dependency, call on the imported instance
+C5 ..> Mod
+' evidence: H5/imports/ui/core/hooks/useMeeting.ts:75 const stat = (MeetingStaticDataStore.getMeetingData() ?? {}) as DeepPartial<MeetingStaticData>;
+' kind: dependency, call on the imported instance
+C6 ..> Mod
+' evidence: H5/imports/ui/services/meeting-settings/index.js:18 const data = MeetingStaticDataStore.getMeetingData();
+' kind: dependency, call on the imported instance
+C7 ..> Mod
+
+@enduml
