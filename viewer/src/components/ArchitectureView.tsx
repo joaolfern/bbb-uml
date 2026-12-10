@@ -253,7 +253,7 @@ function SidePanel({ route, navigate, tab }: { route: ArchRoute; navigate: (r: R
     );
   }
   return (
-    <aside aria-label="Selection" className="side-panel flex-[1_1_320px] max-w-[400px] min-w-0 border border-border rounded-[14px] bg-white shadow-card p-5 flex flex-col gap-3.5 self-start">
+    <aside aria-label="Selection" className="side-panel sticky-col flex-[1_1_320px] max-w-[400px] min-w-0 border border-border rounded-[14px] bg-white shadow-card p-5 flex flex-col gap-3.5 self-start">
       {body}
     </aside>
   );
@@ -267,9 +267,9 @@ export function ArchitectureView({ route, navigate }: { route: ArchRoute; naviga
   const kindsKey = useMemo(() => route.kind ?? '', [route.kind]);
   return (
     <Tabs.Root value={route.tab} onValueChange={(v) => navigate({ ...route, tab: v as ArchTab })} className="contents">
-      <section className="flex-[999_1_560px] min-w-0 border border-border rounded-[14px] bg-white shadow-card overflow-hidden">
+      <section className="sticky-col fill-col flex-[999_1_560px] min-w-0 border border-border rounded-[14px] bg-white shadow-card overflow-hidden">
         {(['communication', 'code-layers'] as const).map((tab) => (
-          <Tabs.Content key={tab} value={tab} className="outline-none">
+          <Tabs.Content key={tab} value={tab} className="canvas-frame flex flex-col outline-none">
             <DiagramCanvas
               id={tab === 'communication' ? comm.id : layers.id}
               toolbar={(z) => (

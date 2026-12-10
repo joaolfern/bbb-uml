@@ -68,3 +68,31 @@ a:hover { color: var(--color-bbb-navy); }
 
 /* E toggles the side panel (R-12.3, presentation-mode extra) */
 .hide-panel .side-panel { display: none; }
+
+/* Diagram pane: a fixed height by default (narrow screens, where columns wrap). */
+.canvas-pane { height: clamp(420px, calc(100vh - 200px), 900px); }
+
+/* Columns stay in view while a taller neighbour scrolls, so no column leaves an empty gap.
+   Only on wide screens, where the columns sit side by side instead of wrapping.
+   #app-root is the scroll container, so `top` is measured from it. */
+@media (min-width: 1280px) {
+  .sticky-col { position: sticky; top: 1rem; align-self: flex-start; max-height: calc(100dvh - 2rem); overflow-y: auto; }
+  /* overflow clips box-shadow rings and focus outlines: give them room inside the clip,
+     cancelled by a negative margin so the column keeps its place and width */
+  .sticky-col.bleed { box-sizing: content-box; padding: 6px; margin: -6px; top: calc(1rem - 6px); max-height: calc(100dvh - 2rem); }
+
+  /* A diagram card fills the window height instead of scrolling inside itself:
+     toolbar and caption keep their size, the pane takes what is left. */
+  .fill-col { display: flex; flex-direction: column; height: calc(100dvh - 2rem); overflow: hidden; }
+  .fill-col .canvas-frame { flex: 1 1 auto; min-height: 0; }
+  .fill-col .canvas-pane { flex: 1 1 auto; min-height: 240px; height: auto; }
+  .fill-col .canvas-caption { flex: none; max-height: 40%; overflow-y: auto; }
+
+  /* Presentation mode on a diagram view: no page scroll; the row takes the height left under
+     the top bar. Other pages (Code, indexes) are taller than the screen and keep scrolling. */
+  .present:has(.fill-col) { display: flex; flex-direction: column; overflow: hidden; }
+  .present:has(.fill-col) .app-body { flex: 1 1 auto; min-height: 0; width: 100%; box-sizing: border-box; }
+  .present:has(.fill-col) .app-row { flex: 1 1 auto; min-height: 0; }
+  .present .fill-col { position: static; height: auto; max-height: none; align-self: stretch; }
+  .present:has(.fill-col) .sticky-col { top: 0; max-height: 100%; }
+}

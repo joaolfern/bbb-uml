@@ -108,6 +108,8 @@ export interface ViewerData {
 
 export type Route =
   | { level: 'architecture'; tab: ArchTab; select?: string; kind?: string }
-  | { level: 'design'; diagram?: undefined; by: 'module' | 'pattern'; module?: string }
-  | { level: 'design'; diagram: string; by?: undefined; module?: undefined }
-  | { level: 'code'; diagram: string; step?: number; cite?: string };
+  | { level: 'design'; diagram?: undefined; by: 'module' | 'pattern'; module?: string; pattern?: string; via?: undefined }
+  | { level: 'design'; diagram: string; by?: undefined; module?: undefined; pattern?: undefined; via?: Via }
+  | { level: 'code'; diagram: string; step?: number; cite?: string; via?: Via };
+/** The path the reader took to a diagram: through its module (default) or through its pattern. */
+export type Via = 'pattern';

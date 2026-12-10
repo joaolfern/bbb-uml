@@ -27,7 +27,7 @@ export default function App() {
   const lastDesign = useRef<Route>({ level: 'design', by: 'module' });
   if (route.level === 'architecture') { lastArch.current = route; lastArchRoute.current = route; }
   if (route.level === 'design') lastDesign.current = route;
-  if (route.level === 'code') lastDesign.current = { level: 'design', diagram: route.diagram };
+  if (route.level === 'code') lastDesign.current = { level: 'design', diagram: route.diagram, via: route.via };
 
   useEffect(() => { if (unknown) setToast('That link names no view; showing the Architecture level.'); }, [unknown]);
   useEffect(() => { if (toast) { const t = setTimeout(() => setToast(null), 5000); return () => clearTimeout(t); } }, [toast]);
@@ -36,7 +36,7 @@ export default function App() {
   // Scroll back to the top when the view changes (a new level, tab, diagram, module or grouping).
   // Changes inside one view (a selection, a connection kind, a Code step) keep the scroll position.
   const viewKey = route.level === 'architecture' ? `a:${route.tab}`
-    : route.level === 'design' ? `d:${route.diagram ?? ''}:${route.by ?? ''}:${route.module ?? ''}` : `c:${route.diagram}`;
+    : route.level === 'design' ? `d:${route.diagram ?? ''}:${route.by ?? ''}:${route.module ?? ''}:${route.pattern ?? ''}` : `c:${route.diagram}`;
   useEffect(() => {
     window.scrollTo(0, 0);
     const root = document.getElementById('app-root');
@@ -95,19 +95,19 @@ export default function App() {
 
   let main;
   if (route.level === 'architecture') main = <ArchitectureView route={route} navigate={navigate} />;
-  else if (route.level === 'design' && route.diagram) main = <DesignView key={route.diagram} id={route.diagram} navigate={navigate} />;
+  else if (route.level === 'design' && route.diagram) main = <DesignView key={route.diagram} id={route.diagram} via={route.via} navigate={navigate} />;
   else if (route.level === 'design') main = <DesignIndex route={route as Extract<Route, { level: 'design'; by: 'module' | 'pattern' }>} navigate={navigate} />;
-  else main = <CodePage key={route.diagram} route={route} navigate={navigate} />;
+  else main = <CodePage key={route.diagram} route={route as Extract<Route, { level: 'code' }>} navigate={navigate} />;
 
   return (
-    <div id="app-root" className={`min-h-full bg-bg overflow-auto ${hidePanel ? 'hide-panel' : ''}`}>
+    <div id="app-root" className={`h-full bg-bg overflow-auto ${hidePanel ? 'hide-panel' : ''} ${full ? 'present' : ''}`}>
       <Tooltip.Provider delayDuration={300}>
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:bg-white focus:p-2">Skip to content</a>
         <Topbar compact={full} onFind={() => setFind(true)} onPresent={togglePresent} onKeys={() => setKeys(true)} level={route.level} route={route} navigate={navigate} />
         {!full && <LevelBand route={route} navigate={navigate} />}
-        <div className="max-w-[1480px] mx-auto px-8 pt-6 pb-7 flex flex-col gap-5">
-          <div className="flex flex-wrap gap-6 items-start">
-            <div className={collapsed ? 'flex-[0_0_4rem]' : 'flex-[0_0_13rem]'}>
+        <div className="app-body max-w-[1480px] mx-auto px-8 pt-6 pb-7 flex flex-col gap-5">
+          <div className="app-row flex flex-wrap gap-6 items-start">
+            <div className={`sticky-col bleed ${collapsed ? 'flex-[0_0_4rem]' : 'flex-[0_0_13rem]'}`}>
               <LayerLadder route={route} navigate={navigate} collapsed={collapsed} lastArch={lastArch.current} lastDesign={lastDesign.current} />
             </div>
             <main id="main" className="contents">{main}</main>

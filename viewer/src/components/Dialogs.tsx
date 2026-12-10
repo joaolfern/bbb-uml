@@ -13,7 +13,7 @@ function items(): Item[] {
   const out: Item[] = [];
   for (const d of designEntries) out.push({ label: diagramTitle(d.id), sub: `design diagram · ${d.module}`, route: { level: 'design', diagram: d.id }, keys: `${d.id} ${d.central} ${d.pattern} ${PATTERN_NAMES[d.pattern]} ${d.module}` });
   for (const m of data.manifest.modules) out.push({ label: m.label, sub: 'code module', route: { level: 'design', by: 'module', module: m.id }, keys: m.id });
-  for (const p of data.manifest.patterns) out.push({ label: PATTERN_NAMES[p], sub: 'pattern', route: { level: 'design', by: 'pattern' }, keys: `${p} ${PATTERN_NAMES[p]}` });
+  for (const p of data.manifest.patterns) out.push({ label: PATTERN_NAMES[p], sub: 'pattern', route: { level: 'design', by: 'pattern', pattern: p }, keys: `${p} ${PATTERN_NAMES[p]}` });
   for (const n of data.comm.nodes) out.push({ label: n.label, sub: n.kind === 'channel' ? 'Redis channel' : n.kind, route: { level: 'architecture', tab: 'communication', select: n.alias }, keys: `${n.alias} ${n.label}` });
   return out;
 }

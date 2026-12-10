@@ -3,9 +3,9 @@ import { Collapsible } from 'radix-ui';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import type { Route, Citation, Step, LangId } from '../types.ts';
+import type { Route, Citation, Step, LangId, Via } from '../types.ts';
 import { data, designEntry, GITHUB } from '../data.ts';
-import { PATTERN_NAMES, diagramTitle } from '../lib/route.ts';
+import { PATTERN_NAMES, diagramTitle, formatRoute } from '../lib/route.ts';
 import { highlightLines } from '../lib/prism.ts';
 import { langOf } from '../lib/lang.ts';
 import { parseCitations } from '../../scripts/lib/citations.ts';
@@ -126,7 +126,7 @@ function FileView({ c, fallback, lang }: { c: Citation; fallback?: string; lang?
   );
 }
 
-function DiagramPreview({ id, entity, onOpen }: { id: string; entity?: string; onOpen: () => void }) {
+function DiagramPreview({ id, entity, href, onOpen }: { id: string; entity?: string; href: string; onOpen: () => void }) {
   const d = data.diagrams[id];
   const [, , w, h] = d.viewBox;
   const W = 260, s = W / w;
@@ -137,7 +137,7 @@ function DiagramPreview({ id, entity, onOpen }: { id: string; entity?: string; o
     setBox(svg && entity ? makeGeometry(svg, d.labels).box(entity) : null);
   }, [id, entity, d.labels]);
   return (
-    <a href={`#/design/${id}`} onClick={(e) => { e.preventDefault(); onOpen(); }}
+    <a href={href} onClick={(e) => { e.preventDefault(); onOpen(); }}
       aria-label={`Open the ${diagramTitle(id)} class diagram (Design)`}
       className="flex-none flex flex-col gap-1.5 w-[278px] p-2 border border-border rounded-[10px] bg-white no-underline shadow-[0_1px_2px_rgba(15,20,25,.06)] hover:border-bbb-blue">
       <span className="relative block overflow-hidden" style={{ width: W, height: h * s }} aria-hidden="true">
@@ -153,7 +153,7 @@ function DiagramPreview({ id, entity, onOpen }: { id: string; entity?: string; o
   );
 }
 
-function FindingRowList({ id, navigate }: { id: string; navigate: (r: Route) => void }) {
+function FindingRowList({ id, via, navigate }: { id: string; via?: Via; navigate: (r: Route) => void }) {
   const row = data.design[id].row;
   if (!row) return <p className="m-0 text-sm text-muted">Row not found in {designEntry(id)!.findings}.</p>;
   return (
@@ -167,7 +167,7 @@ function FindingRowList({ id, navigate }: { id: string; navigate: (r: Route) => 
               <ul aria-label="Open the cited code" className="list-none m-0 mt-2 p-0 flex flex-wrap gap-1.5">
                 {parseCitations(v.replace(/`/g, ' ')).map((c, i) => (
                   <li key={i}>
-                    <button type="button" onClick={() => navigate({ level: 'code', diagram: id, cite: `${c.path}:${c.ranges[0][0]}` })}
+                    <button type="button" onClick={() => navigate({ level: 'code', diagram: id, cite: `${c.path}:${c.ranges[0][0]}`, via })}
                       className="font-mono text-xs px-2.5 py-1 rounded-full border border-border-2 bg-white text-link cursor-pointer hover:border-bbb-blue">{citeText(c)}</button>
                   </li>
                 ))}
@@ -216,7 +216,8 @@ export function CodePage({ route, navigate }: { route: CodeRoute; navigate: (r: 
   const isOther = current > steps.length;
   const step: Step | undefined = isOther ? undefined : steps[current - 1];
   if (isOther && !otherCite) otherCite = des.otherEvidence[0];
-  const go = (n: number) => navigate({ level: 'code', diagram: id, step: n });
+  const go = (n: number) => navigate({ level: 'code', diagram: id, step: n, via: route.via });
+  const stepHref = (n: number) => formatRoute({ level: 'code', diagram: id, step: n, via: route.via });
 
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
@@ -240,13 +241,13 @@ export function CodePage({ route, navigate }: { route: CodeRoute; navigate: (r: 
           <h2 className="m-0 text-[28px] font-semibold">{PATTERN_NAMES[d.pattern]}: <span className="font-mono">{d.central}</span></h2>
           <div className="flex flex-wrap gap-2"><Chip>{PATTERN_NAMES[d.pattern]}</Chip><RoleChip role={d.role} />{conf && conf !== 'unknown' && <Chip kind={conf}>{conf}</Chip>}</div>
         </div>
-        <DiagramPreview id={id} entity={step?.entity} onOpen={() => navigate({ level: 'design', diagram: id })} />
+        <DiagramPreview id={id} entity={step?.entity} href={formatRoute({ level: 'design', diagram: id, via: route.via })} onOpen={() => navigate({ level: 'design', diagram: id, via: route.via })} />
       </div>
 
       {!des.snippet && <p className="m-0 px-4 py-3 rounded-lg bg-panel-2 text-sm text-muted">No snippet (only presented examples and presented rejections have one).</p>}
 
       <div className="flex flex-wrap gap-5 items-start">
-        <nav aria-label="Request flow" className="flex-[0_0_260px] flex flex-col gap-2.5 max-[900px]:flex-[1_1_100%]">
+        <nav aria-label="Request flow" className="sticky-col bleed flex-[0_0_260px] flex flex-col gap-2.5 max-[900px]:flex-[1_1_100%]">
           <Caption>{steps.length ? `Request flow · ${steps.length} steps` : 'Evidence'}</Caption>
           <ol className="list-none m-0 p-0 flex flex-col gap-2">
             {Array.from({ length: total }, (_, i) => i + 1).map((n) => {
@@ -255,7 +256,7 @@ export function CodePage({ route, navigate }: { route: CodeRoute; navigate: (r: 
               const sub = s ? citeText(s.citations[0] ?? { path: '', ranges: [[0, 0]], text: '' }) : `${des.otherEvidence.length} citations`;
               return (
                 <li key={n}>
-                  <a href={`#/code/${id}?step=${n}`} aria-current={on ? 'step' : undefined} onClick={(e) => { e.preventDefault(); go(n); }}
+                  <a href={stepHref(n)} aria-current={on ? 'step' : undefined} onClick={(e) => { e.preventDefault(); go(n); }}
                     className={`flex items-center gap-3 min-h-14 px-3 py-2 border rounded-[10px] no-underline ${on ? 'bg-bbb-blue text-white border-bbb-blue hover:text-white' : 'bg-white text-text border-border hover:border-bbb-blue'}`}>
                     <span className={`flex-none w-7 h-7 rounded-[7px] flex items-center justify-center font-mono text-[13px] font-semibold ${on ? 'bg-white text-bbb-blue' : 'bg-panel-2 text-muted'}`}>{s ? n : '+'}</span>
                     <span className="flex flex-col gap-0.5 min-w-0">
@@ -285,7 +286,7 @@ export function CodePage({ route, navigate }: { route: CodeRoute; navigate: (r: 
                   return (
                     <li key={i}>
                       <button type="button" aria-pressed={!!on}
-                        onClick={() => navigate({ level: 'code', diagram: id, cite: `${c.path}:${c.ranges[0][0]}` })}
+                        onClick={() => navigate({ level: 'code', diagram: id, cite: `${c.path}:${c.ranges[0][0]}`, via: route.via })}
                         className={`font-mono text-xs px-2.5 py-1 rounded-full border cursor-pointer ${on ? 'bg-bbb-blue text-white border-bbb-blue' : 'bg-white text-link border-border-2'}`}>
                         {citeText(c)}
                       </button>
@@ -298,18 +299,18 @@ export function CodePage({ route, navigate }: { route: CodeRoute; navigate: (r: 
           )}
           <div className="flex justify-between items-center gap-3 px-4.5 py-3 border-t border-border bg-gh-bg">
             {current > 1
-              ? <a href={`#/code/${id}?step=${current - 1}`} onClick={(e) => { e.preventDefault(); go(current - 1); }} className={`${btn} border border-border-2 bg-white text-text`}>‹ {current - 1 <= steps.length ? current - 1 : ''} {stepLabel(current - 1)}</a>
+              ? <a href={stepHref(current - 1)} onClick={(e) => { e.preventDefault(); go(current - 1); }} className={`${btn} border border-border-2 bg-white text-text`}>‹ {current - 1 <= steps.length ? current - 1 : ''} {stepLabel(current - 1)}</a>
               : <span />}
             {total > 1 ? <span className="text-sm text-muted hidden sm:inline"><Kbd>←</Kbd> <Kbd>→</Kbd> steps</span> : <span />}
             {current < total
-              ? <a href={`#/code/${id}?step=${current + 1}`} onClick={(e) => { e.preventDefault(); go(current + 1); }} className={`${btn} bg-bbb-blue text-white hover:text-white`}>{current + 1 <= steps.length ? current + 1 : ''} {stepLabel(current + 1)} ›</a>
+              ? <a href={stepHref(current + 1)} onClick={(e) => { e.preventDefault(); go(current + 1); }} className={`${btn} bg-bbb-blue text-white hover:text-white`}>{current + 1 <= steps.length ? current + 1 : ''} {stepLabel(current + 1)} ›</a>
               : <span />}
           </div>
         </section>
       </div>
 
       <div className="flex flex-col gap-2.5">
-        <Drawer title="Finding row" source={`${d.findings} · ${des.row?.kind === 'rejected' ? 'Rejected Candidates' : 'Findings'}`}><FindingRowList id={id} navigate={navigate} /></Drawer>
+        <Drawer title="Finding row" source={`${d.findings} · ${des.row?.kind === 'rejected' ? 'Rejected Candidates' : 'Findings'}`}><FindingRowList id={id} via={route.via} navigate={navigate} /></Drawer>
         {des.presentedExample && <Drawer title="Presented Example — SonarGraph checklist and outcome" source={d.findings}><Markdown text={des.presentedExample} /></Drawer>}
         {des.snippet && <p className="m-0 text-xs text-muted font-mono">Steps from {d.snippet}</p>}
       </div>

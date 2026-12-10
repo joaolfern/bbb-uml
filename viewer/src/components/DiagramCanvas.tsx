@@ -64,12 +64,11 @@ const Base = memo(function Base({ id }: { id: string }) {
 export interface CanvasApi { zoomAt: (f: number) => void; fit: () => void; actual: () => void; pan: (dx: number, dy: number) => void }
 export const activeCanvas: { current: CanvasApi | null } = { current: null };
 
-export function DiagramCanvas({ id, overlay, onBaseClick, toolbar, height = 'clamp(420px, calc(100vh - 200px), 900px)' }: {
+export function DiagramCanvas({ id, overlay, onBaseClick, toolbar }: {
   id: string;
   overlay?: (g: Geometry, scale: number) => ReactNode;
   onBaseClick?: (e: React.MouseEvent) => void;
   toolbar?: (z: { zoomIn: () => void; zoomOut: () => void; fit: () => void; scale: number }) => ReactNode;
-  height?: string;
 }) {
   const d = data.diagrams[id];
   const [, , w, h] = d.viewBox;
@@ -89,9 +88,9 @@ export function DiagramCanvas({ id, overlay, onBaseClick, toolbar, height = 'cla
   }, [zoomAt, fit, actual, pan]);
 
   return (
-    <div className="flex flex-col">
+    <div className="canvas-frame flex flex-col">
       {toolbar?.({ zoomIn: () => zoomAt(1.25), zoomOut: () => zoomAt(0.8), fit, scale: view.s })}
-      <div ref={paneRef} className="relative overflow-hidden bg-panel-2 touch-none select-none" style={{ height, cursor: active ? 'grabbing' : 'grab' }}>
+      <div ref={paneRef} className="canvas-pane relative overflow-hidden bg-panel-2 touch-none select-none" style={{ cursor: active ? 'grabbing' : 'grab' }}>
         <div
           className="absolute left-0 top-0 origin-top-left bg-white"
           style={{ width: w, height: h, transform: `translate(${view.x}px, ${view.y}px) scale(${view.s})`, willChange: active ? 'transform' : undefined, boxShadow: '0 0 0 1px #dfe3ec' }}

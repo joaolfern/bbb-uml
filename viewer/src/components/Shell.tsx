@@ -76,7 +76,7 @@ export function LayerLadder({ route, navigate, collapsed, lastArch, lastDesign }
   route: Route; navigate: (r: Route) => void; collapsed: boolean; lastArch: Route; lastDesign: Route;
 }) {
   const onPath = new Set(canonicalPath(route).map((c) => c.level));
-  const codeTarget: Route | null = route.level === 'design' && route.diagram ? { level: 'code', diagram: route.diagram }
+  const codeTarget: Route | null = route.level === 'design' && route.diagram ? { level: 'code', diagram: route.diagram, via: route.via }
     : route.level === 'code' ? route : null;
   const counts: Record<LevelId, number> = { architecture: 2, design: designEntries.length, code: designEntries.length };
   const target: Record<LevelId, Route | null> = { architecture: lastArch, design: lastDesign, code: codeTarget };
