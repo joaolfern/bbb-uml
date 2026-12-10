@@ -262,12 +262,9 @@
       "  def getConfigPropertyValueByPathAsListOfStringOrElse(map: Map[String, Any], path: String, alternativeValue: List[String]): List[String] = {",
       "    getConfigPropertyValueByPath(map, path) match {",
       "      case Some(configValue: List[String]) => configValue",
-      "      case _ =>"
-     ]
-    },
-    {
-     "from": 144,
-     "lines": [
+      "      case _ =>",
+      "        logger.debug(s\"Config `$path` with type List[String] not found in clientSettings.\")",
+      "        alternativeValue",
       "    }",
       "  }",
       "",
@@ -375,7 +372,16 @@
       "    val maxOfRooms = getConfigPropertyValueByPathAsIntOrElse(liveMeeting.clientSettings, \"public.app.breakouts.breakoutRoomLimit\", 16)",
       "",
       "    if (liveMeeting.props.meetingProp.disabledFeatures.contains(\"breakoutRooms\")) {",
-      "      val meetingId = liveMeeting.props.meetingProp.intId"
+      "      val meetingId = liveMeeting.props.meetingProp.intId",
+      "      val reason = \"Breakout rooms is disabled for this meeting.\"",
+      "      PermissionCheck.ejectUserForFailedPermission(meetingId, msg.header.userId, reason, outGW, liveMeeting)",
+      "      state",
+      "    } else if (permissionFailed(PermissionCheck.MOD_LEVEL, PermissionCheck.VIEWER_LEVEL, liveMeeting.users2x, msg.header.userId) || liveMeeting.props.meetingProp.isBreakout) {",
+      "      val meetingId = liveMeeting.props.meetingProp.intId",
+      "      val reason = \"No permission to create breakout room for meeting.\"",
+      "      PermissionCheck.ejectUserForFailedPermission(meetingId, msg.header.userId,",
+      "        reason, outGW, liveMeeting)",
+      "      state"
      ]
     }
    ]
@@ -410,7 +416,23 @@
       "      if (metadata.contains(\"pluginName\")) {",
       "        GroupChatMessageType.PLUGIN",
       "      } else {",
-      "        GroupChatMessageType.DEFAULT"
+      "        GroupChatMessageType.DEFAULT",
+      "      }",
+      "    }",
+      "",
+      "    val minMsgLen = getConfigPropertyValueByPathAsIntOrElse(liveMeeting.clientSettings, \"public.chat.min_message_length\", 1)",
+      "    val maxMsgLen = getConfigPropertyValueByPathAsIntOrElse(liveMeeting.clientSettings, \"public.chat.max_message_length\", 5000)",
+      "    val msgLen = msg.body.msg.message.length",
+      "",
+      "    if (msgLen < minMsgLen || msgLen > maxMsgLen) {",
+      "      log.warning(",
+      "        s\"Ignoring chat message from user ${msg.header.userId} in meeting ${liveMeeting.props.meetingProp.intId}: message length $msgLen out of bounds [$minMsgLen, $maxMsgLen]\"",
+      "      )",
+      "      state",
+      "    } else {",
+      "      val chatDisabled: Boolean = liveMeeting.props.meetingProp.disabledFeatures.contains(\"chat\")",
+      "      var privateChatDisabled: Boolean = false",
+      "      val replyChatMessageDisabled: Boolean = liveMeeting.props.meetingProp.disabledFeatures.contains(\"replyChatMessage\")"
      ]
     }
    ]
@@ -443,6 +465,36 @@
       "      PermissionCheck.VIEWER_LEVEL, liveMeeting.users2x, msg.header.userId",
       "    ))) {",
       "      val meetingId = liveMeeting.props.meetingProp.intId"
+     ]
+    },
+    {
+     "from": 42,
+     "lines": [
+      "        )",
+      "      } yield {",
+      "",
+      "        if (requester.role != Roles.MODERATOR_ROLE",
+      "          && permissions.disableMic",
+      "          && requester.locked",
+      "          && u.muted &&",
+      "          msg.body.userId == msg.header.userId) {",
+      "          // unmuting self while not moderator and mic disabled. Do not allow.",
+      "        } else {",
+      "          if (u.muted != msg.body.mute) {",
+      "            log.info(\"Send mute user request. meetingId=\" + meetingId + \" userId=\" + u.intId + \" user=\" + u)",
+      "            VoiceApp.muteUserInVoiceConf(",
+      "              liveMeeting,",
+      "              outGW,",
+      "              u.intId,",
+      "              msg.body.mute",
+      "            )",
+      "          }",
+      "        }",
+      "      }",
+      "    }",
+      "",
+      "  }",
+      "}"
      ]
     }
    ]
@@ -607,6 +659,36 @@
       "  }",
       ""
      ]
+    },
+    {
+     "from": 162,
+     "lines": [
+      "    for {",
+      "      vu <- VoiceUsers.findWithIntId(liveMeeting.voiceUsers, userId)",
+      "    } yield {",
+      "      sendEjectUserFromVoiceToFreeswitch(",
+      "        outGW,",
+      "        liveMeeting.props.meetingProp.intId,",
+      "        liveMeeting.props.voiceProp.voiceConf, vu.voiceUserId",
+      "      )",
+      "    }",
+      "  }",
+      "",
+      "  def sendChatMessageAnnouncingNewPresenter(liveMeeting: LiveMeeting, newPresenter: UserState): Unit = {",
+      "    val announcePresenterChangeInChat = getConfigPropertyValueByPathAsBooleanOrElse(",
+      "      liveMeeting.clientSettings,",
+      "      \"public.chat.announcePresenterChangeInChat\",",
+      "      alternativeValue = true",
+      "    )",
+      "",
+      "    if (announcePresenterChangeInChat) {",
+      "      val hideUserList = MeetingStatus2x.getPermissions(liveMeeting.status).hideUserList",
+      "      val shouldSkip = hideUserList && newPresenter.role == Roles.VIEWER_ROLE",
+      "",
+      "      if (!shouldSkip) {",
+      "        ChatMessageDAO.insertSystemMsg(liveMeeting.props.meetingProp.intId, GroupChatApp.MAIN_PUBLIC_CHAT, \"\", \"\", GroupChatMessageType.USER_IS_PRESENTER_MSG, Map(), newPresenter.name)",
+      "      }"
+     ]
     }
    ]
   },
@@ -652,6 +734,36 @@
       "",
       "      val notifyEvent = MsgBuilder.buildNotifyRoleInMeetingEvtMsg("
      ]
+    },
+    {
+     "from": 89,
+     "lines": [
+      "          msg.body.callerIdName,",
+      "          Roles.VIEWER_ROLE,",
+      "          guest = true,",
+      "          avatar = \"\",",
+      "          webcamBackground = \"\",",
+      "          userColor,",
+      "          authenticated = true,",
+      "          System.currentTimeMillis()",
+      "        )",
+      "        GuestsWaiting.add(liveMeeting.guestsWaiting, guest)",
+      "        notifyModeratorsOfGuestWaiting(guest, liveMeeting.users2x, liveMeeting.props.meetingProp.intId)",
+      "",
+      "        VoiceApp.toggleUserAudioInVoiceConf(",
+      "          liveMeeting,",
+      "          outGW,",
+      "          msg.body.intId,",
+      "          msg.body.voiceUserId,",
+      "          enabled = false",
+      "        )",
+      "      }",
+      "    }",
+      "",
+      "    def letUserEnter(state: MeetingState2x): MeetingState2x = {",
+      "      val speechLocale = Users2x.findWithIntId(liveMeeting.users2x, msg.body.intId) match {",
+      "        case Some(u) => u.speechLocale"
+     ]
     }
    ]
   },
@@ -684,6 +796,36 @@
       "        vu.intId)",
       "      val envelope = BbbCoreEnvelope(UserLeftVoiceConfToClientEvtMsg.NAME, routing)",
       "      val header = BbbClientMsgHeader(UserLeftVoiceConfToClientEvtMsg.NAME, liveMeeting.props.meetingProp.intId, vu.intId)"
+     ]
+    },
+    {
+     "from": 33,
+     "lines": [
+      "    val ifDialInUserId = IntIdPrefixType.DIAL_IN + msg.body.voiceUserId",
+      "",
+      "    for {",
+      "      // Check whether there is such dial-in user",
+      "      user <- Users2x.findWithIntId(liveMeeting.users2x, ifDialInUserId)",
+      "    } yield {",
+      "      if (GuestsWaiting.findWithIntId(liveMeeting.guestsWaiting, user.intId) != None) {",
+      "        GuestsWaiting.remove(liveMeeting.guestsWaiting, user.intId)",
+      "        UsersApp.guestWaitingLeft(liveMeeting, user.intId, outGW)",
+      "      }",
+      "      Users2x.remove(liveMeeting.users2x, user.intId)",
+      "      UserDAO.softDelete(user.meetingId, user.intId)",
+      "      VoiceApp.removeUserFromVoiceConf(liveMeeting, outGW, msg.body.voiceUserId)",
+      "    }",
+      "",
+      "    for {",
+      "      user <- VoiceUsers.findWithVoiceUserId(liveMeeting.voiceUsers, msg.body.voiceUserId)",
+      "    } yield {",
+      "      // Bridge-agnostic ACK that the audio session is gone for the VU reconciler",
+      "      liveMeeting.voiceUserReconciler.forget(user.intId)",
+      "",
+      "      liveMeeting.audioFloorManager.handleUserLeftVoice(",
+      "        user.intId,",
+      "        System.currentTimeMillis(),",
+      "        liveMeeting,"
      ]
     }
    ]
@@ -1027,7 +1169,16 @@
       "    if (liveMeeting.props.recordProp.record) {",
       "      if (msg.body.running &&",
       "        (MeetingStatus2x.isRecording(liveMeeting.status) || liveMeeting.props.recordProp.recordFullDurationMedia)) {",
-      "        val meetingId = liveMeeting.props.meetingProp.intId"
+      "        val meetingId = liveMeeting.props.meetingProp.intId",
+      "        log.info(\"Send START RECORDING voice conf. meetingId=\" + meetingId + \" voice conf=\" + liveMeeting.props.voiceProp.voiceConf)",
+      "",
+      "        VoiceApp.startRecordingVoiceConference(liveMeeting, outGW)",
+      "      } else {",
+      "        VoiceApp.stopRecordingVoiceConference(liveMeeting, outGW)",
+      "      }",
+      "    }",
+      "  }",
+      "}"
      ]
     }
    ]
@@ -1593,6 +1744,36 @@
       "  }",
       "  def getPlugins(instance: PluginModel): Map[String, Plugin] = {"
      ]
+    },
+    {
+     "from": 200,
+     "lines": [
+      "          logger.error(\"Plugin [{}]: Required setting [{}] is missing and default value [{}] of type [{}] does not match expected type [{}]\",",
+      "            pluginName, settingSchemaEntry.name, settingSchemaEntry.defaultValue, defaultSettingType, settingSchemaEntry.`type`)",
+      "          (false, pluginSettingsMap)",
+      "        }",
+      "    }",
+      "  }",
+      "",
+      "  private def validatePluginsBeforeCreateModel(",
+      "                                                instance: PluginModel,",
+      "                                                clientSettings: Map[String, Object]",
+      "                                              ): (PluginModel, List[ClientSettings.Plugin]) = {",
+      "",
+      "    var pluginSettings = getPluginsFromConfig(clientSettings)",
+      "",
+      "    instance.plugins = instance.plugins.map { case (pluginName, plugin) =>",
+      "      plugin.manifest.content match {",
+      "        case Some(pluginManifest) =>",
+      "          val pluginName = pluginManifest.name",
+      "          logger.info(\"Validating settings for plugin {}\", pluginName)",
+      "          if (pluginManifest.settingsSchema match {",
+      "            case Some(schemaList) =>",
+      "              schemaList.forall { settingSchemaEntry =>",
+      "                if (!settingSchemaEntry.required) true",
+      "                else {",
+      "                  val (settingValid, updatedPluginSettingMap) = validateAndApplySettingHelper("
+     ]
     }
    ]
   },
@@ -1683,6 +1864,66 @@
       "  }",
       ""
      ]
+    },
+    {
+     "from": 56,
+     "lines": [
+      "    val nu = for {",
+      "      regUser <- RegisteredUsers.findWithToken(authToken, liveMeeting.registeredUsers)",
+      "    } yield {",
+      "      // Flag that an authed user had joined the meeting in case",
+      "      // we need to end meeting when all authed users have left.",
+      "      if (regUser.authed) {",
+      "        MeetingStatus2x.authUserHadJoined(liveMeeting.status)",
+      "      }",
+      "",
+      "      // Check whether the meeting has multiUserWhiteboardEnabled and slots available",
+      "      val whiteboardWriteAccess = {",
+      "        if(MeetingStatus2x.multiUserWhiteboardEnabled(liveMeeting.status)) {",
+      "          val maxNumberOfActiveUsers = getConfigPropertyValueByPathAsIntOrElse(liveMeeting.clientSettings, \"public.whiteboard.maxNumberOfActiveUsers\", 25)",
+      "          val currentActiveUsersCount = Users2x",
+      "            .findAll(liveMeeting.users2x)",
+      "            .count(_.whiteboardWriteAccess)",
+      "",
+      "          val availableSlots = math.max(0, maxNumberOfActiveUsers - currentActiveUsersCount)",
+      "          availableSlots > 0",
+      "        } else {",
+      "          false",
+      "        }",
+      "      }",
+      "",
+      "      UserState("
+     ]
+    },
+    {
+     "from": 266,
+     "lines": [
+      "",
+      "  def notifyParentThatBreakoutEnded(eventBus: InternalEventBus, liveMeeting: LiveMeeting): Unit = {",
+      "    if (liveMeeting.props.meetingProp.isBreakout) {",
+      "      eventBus.publish(BigBlueButtonEvent(",
+      "        liveMeeting.props.breakoutProps.parentId,",
+      "        new BreakoutRoomEndedInternalMsg(liveMeeting.props.meetingProp.intId)",
+      "      ))",
+      "    }",
+      "  }",
+      "",
+      "  def ejectAllUsersFromVoiceConf(outGW: OutMsgRouter, liveMeeting: LiveMeeting): Unit = {",
+      "    // Force stopping of voice recording if voice conf is being recorded.",
+      "    VoiceApp.stopRecordingVoiceConference(liveMeeting, outGW)",
+      "",
+      "    val event = MsgBuilder.buildEjectAllFromVoiceConfMsg(liveMeeting.props.meetingProp.intId, liveMeeting.props.voiceProp.voiceConf)",
+      "    outGW.send(event)",
+      "  }",
+      "",
+      "  def endAllBreakoutRooms(eventBus: InternalEventBus, liveMeeting: LiveMeeting, state: MeetingState2x, reason: String): MeetingState2x = {",
+      "    for {",
+      "      model <- state.breakout",
+      "    } yield {",
+      "      model.rooms.values.foreach { room =>",
+      "        eventBus.publish(BigBlueButtonEvent(room.id, EndBreakoutRoomInternalMsg(liveMeeting.props.meetingProp.intId, room.id, reason)))",
+      "      }"
+     ]
     }
    ]
   },
@@ -1771,6 +2012,66 @@
       "  with VoiceApp2x",
       "  with BreakoutApp2x",
       "  with UsersApp2x"
+     ]
+    },
+    {
+     "from": 341,
+     "lines": [
+      "      hideUserList = lockSettingsProp.hideUserList,",
+      "      lockOnJoin = lockSettingsProp.lockOnJoin,",
+      "      lockOnJoinConfigurable = lockSettingsProp.lockOnJoinConfigurable,",
+      "      hideViewersCursor = lockSettingsProp.hideViewersCursor,",
+      "      hideViewersAnnotation = lockSettingsProp.hideViewersAnnotation",
+      "    )",
+      "",
+      "    MeetingStatus2x.initializePermissions(liveMeeting.status)",
+      "    MeetingStatus2x.setPermissions(liveMeeting.status, settings)",
+      "  }",
+      "",
+      "  private def initSharedNotes(liveMeeting: LiveMeeting): Unit = {",
+      "    val sharedNotesEnabledInClientSettings = getConfigPropertyValueByPathAsBooleanOrElse(",
+      "      liveMeeting.clientSettings,",
+      "      \"public.notes.enabled\",",
+      "      alternativeValue = true",
+      "    )",
+      "",
+      "    val isSharedNotesEnabled = (sharedNotesEnabledInClientSettings",
+      "      && !liveMeeting.props.meetingProp.disabledFeatures.contains(\"sharedNotes\"))",
+      "",
+      "    val isEtherpadType = liveMeeting.props.meetingProp.sharedNotesEditor == \"etherpad\"",
+      "",
+      "    if (isSharedNotesEnabled) {",
+      "      val sharedNotesPadId = getConfigPropertyValueByPathAsStringOrElse("
+     ]
+    },
+    {
+     "from": 1055,
+     "lines": [
+      "    val now = System.currentTimeMillis()",
+      "    val elapsedInMs = now - lastRecBreakSentOn",
+      "    val elapsedInMin = TimeUtil.millisToMinutes(elapsedInMs)",
+      "",
+      "    if (props.recordProp.record &&",
+      "      (MeetingStatus2x.isRecording(liveMeeting.status) || props.recordProp.recordFullDurationMedia) &&",
+      "      recordingChapterBreakLengthInMinutes > 0 &&",
+      "      elapsedInMin > recordingChapterBreakLengthInMinutes) {",
+      "      lastRecBreakSentOn = now",
+      "      val event = MsgBuilder.buildRecordingChapterBreakSysMsg(props.meetingProp.intId, TimeUtil.timeNowInMs())",
+      "      outGW.send(event)",
+      "",
+      "      VoiceApp.stopRecordingVoiceConference(liveMeeting, outGW)",
+      "      VoiceApp.startRecordingVoiceConference(liveMeeting, outGW)",
+      "    }",
+      "  }",
+      "",
+      "  def sendRttTraceTest(): Unit = {",
+      "    val now = System.currentTimeMillis()",
+      "",
+      "    def buildDoLatencyTracerMsg(meetingId: String): BbbCommonEnvCoreMsg = {",
+      "      val routing = Routing.addMsgToClientRouting(MessageTypes.BROADCAST_TO_MEETING, meetingId, \"not-used\")",
+      "      val envelope = BbbCoreEnvelope(DoLatencyTracerMsg.NAME, routing)",
+      "      val body = DoLatencyTracerMsgBody(now)",
+      "      val header = BbbClientMsgHeader(DoLatencyTracerMsg.NAME, meetingId, \"not-used\")"
      ]
     }
    ]
@@ -9183,6 +9484,41 @@
     }
    ]
   },
+  "bbb-shared-notes-server/package.json": {
+   "lang": "json",
+   "chunks": [
+    {
+     "from": 28,
+     "lines": [
+      "  \"author\": \"BigBlueButton Inc.\",",
+      "  \"license\": \"LGPL-3.0\",",
+      "  \"bugs\": {",
+      "    \"url\": \"https://github.com/bigbluebutton/bigbluebutton/issues\"",
+      "  },",
+      "  \"engines\": {",
+      "    \"node\": \">=22.0.0\"",
+      "  },",
+      "  \"dependencies\": {",
+      "    \"@blocknote/server-util\": \"^0.51.0\",",
+      "    \"@hocuspocus/extension-database\": \"^4.0.0\",",
+      "    \"@hocuspocus/server\": \"^4.0.0\",",
+      "    \"@types/express\": \"^5.0.6\",",
+      "    \"@types/node\": \"^22.19.15\",",
+      "    \"axios\": \"^1.18.0\",",
+      "    \"claude\": \"^0.1.2\",",
+      "    \"express\": \"^5.2.1\",",
+      "    \"express-rate-limit\": \"^8.5.1\",",
+      "    \"express-ws\": \"^5.0.2\",",
+      "    \"form-data\": \"^4.0.5\",",
+      "    \"js-yaml\": \"^4.3.2\",",
+      "    \"pg\": \"^8.20.0\",",
+      "    \"redis\": \"^5.11.0\",",
+      "    \"twemoji\": \"^14.0.2\",",
+      "    \"yjs\": \"^13.6.23\""
+     ]
+    }
+   ]
+  },
   "bbb-shared-notes-server/src/common/logger.ts": {
    "lang": "ts",
    "chunks": [
@@ -9349,7 +9685,21 @@
       "  if (",
       "    currentNumberOfConnectionsForSessionToken >= maxConnectionsPerSessionToken",
       "  ) {",
-      "    wsConnection.close(4008, \"Too many active connections for this token\");"
+      "    wsConnection.close(4008, \"Too many active connections for this token\");",
+      "    return;",
+      "  }",
+      "",
+      "  const currentNumberOfConnections = currentNumberOfConnectionsForSessionToken || 0;",
+      "  sessionTokenConnectionsMap.set(sessionToken, currentNumberOfConnections + 1);",
+      "",
+      "  wsConnection.addEventListener('close', () => {",
+      "    const currentNumberOfConnections = sessionTokenConnectionsMap.get(sessionToken) || 0;",
+      "    const newNumberOfConnection = Math.max(currentNumberOfConnections - 1, 0);",
+      "    if (newNumberOfConnection === 0) {",
+      "      sessionTokenConnectionsMap.delete(sessionToken);",
+      "    } else sessionTokenConnectionsMap.set(sessionToken, newNumberOfConnection);",
+      "  });",
+      "}"
      ]
     }
    ]
@@ -9840,8 +10190,10 @@
    "lang": "ts",
    "chunks": [
     {
-     "from": 3,
+     "from": 1,
      "lines": [
+      "import {",
+      "  AudioPresets,",
       "  Track,",
       "  ConnectionState,",
       "  RoomEvent,",
@@ -9866,16 +10218,7 @@
       "import { liveKitRoom, LK_FATAL_ERROR_EVENT } from '/imports/ui/services/livekit';",
       "import MediaStreamUtils from '/imports/utils/media-stream-utils';",
       "",
-      "const BRIDGE_NAME = 'livekit';",
-      "const SENDRECV_ROLE = 'sendrecv';",
-      "const PUBLISH_OP = 'publish';",
-      "const UNPUBLISH_OP = 'unpublish';",
-      "const IS_CHROME = browserInfo.isChrome;",
-      "const ROOM_CONNECTION_TIMEOUT = 15000;",
-      "const DEFAULT_UNPUBLISH_AFTER_MUTE_MS = 5000;",
-      "",
-      "interface JoinOptions {",
-      "  inputStream: MediaStream;"
+      "const BRIDGE_NAME = 'livekit';"
      ]
     },
     {
@@ -10120,6 +10463,36 @@
      ]
     },
     {
+     "from": 1211,
+     "lines": [
+      "          role: this.role,",
+      "          inputDeviceId: this.inputDeviceId,",
+      "          streamData: MediaStreamUtils.getMediaStreamLogData(inputStream),",
+      "        },",
+      "      }, 'LiveKit: stream already published, skipping doPublish');",
+      "",
+      "      return;",
+      "    }",
+      "",
+      "    try {",
+      "      if (this.hasMicrophoneTrack()) await this.doUnpublish();",
+      "    } catch (error) {",
+      "      logger.warn({",
+      "        logCode: 'livekit_audio_pub_unpub_failure',",
+      "        extraInfo: {",
+      "          errorMessage: (error as Error).message,",
+      "          errorName: (error as Error).name,",
+      "          errorStack: (error as Error).stack,",
+      "          bridge: this.bridgeName,",
+      "          role: this.role,",
+      "        },",
+      "      }, 'LiveKit: failed to unpublish audio track before publish');",
+      "    }",
+      "",
+      "    try {"
+     ]
+    },
+    {
      "from": 1265,
      "lines": [
       "        // Promise objects and wait for all of them to resolve.",
@@ -10210,7 +10583,40 @@
       "",
       "    try {",
       "      await this.waitForRoomConnection();",
-      "      this.originalStream = inputStream;"
+      "      this.originalStream = inputStream;",
+      "      this.shouldBeMuted = muted;",
+      "",
+      "      if (!muted) await this.publish(inputStream);"
+     ]
+    },
+    {
+     "from": 1412,
+     "lines": [
+      "          bridge: this.bridgeName,",
+      "          role: this.role,",
+      "          inputDeviceId: this.inputDeviceId,",
+      "          streamData: MediaStreamUtils.getMediaStreamLogData(inputStream),",
+      "        },",
+      "      }, `LiveKit: activate audio failed: ${(error as Error).message}`);",
+      "      throw error;",
+      "    }",
+      "  }",
+      "",
+      "  // TODO implement transfer call",
+      "  // eslint-disable-next-line class-methods-use-this",
+      "  transferCall(onTransferSuccess: () => void): boolean {",
+      "    // NOTE: This is a placeholder method for future implementation",
+      "    onTransferSuccess();",
+      "    return true;",
+      "  }",
+      "",
+      "  async updateAudioConstraints(constraints: MediaTrackConstraints): Promise<void> {",
+      "    try {",
+      "      if (typeof constraints !== 'object') return;",
+      "",
+      "      const matchConstraints = filterSupportedConstraints(constraints);",
+      "",
+      "      if (IS_CHROME) {"
      ]
     },
     {
@@ -10485,7 +10891,12 @@
       "    try {",
       "      if (typeof constraints !== 'object') return;",
       "",
-      "      const matchConstraints = filterSupportedConstraints(constraints);"
+      "      const matchConstraints = filterSupportedConstraints(constraints);",
+      "",
+      "      if (IS_CHROME) {",
+      "        matchConstraints.deviceId = this.inputDeviceId;",
+      "        const stream = await doGUM({ audio: matchConstraints });",
+      "        await this.setInputStream(stream);"
      ]
     },
     {
@@ -15356,6 +15767,36 @@
   "bigbluebutton-html5/package.json": {
    "lang": "json",
    "chunks": [
+    {
+     "from": 42,
+     "lines": [
+      "    \"@tiptap/extensions\": \"3.13.0\",",
+      "    \"@tiptap/extension-bold\": \"3.13.0\",",
+      "    \"@tiptap/extension-code\": \"3.13.0\",",
+      "    \"@tiptap/extension-horizontal-rule\": \"3.13.0\",",
+      "    \"@tiptap/extension-italic\": \"3.13.0\",",
+      "    \"@tiptap/extension-link\": \"3.22.1\",",
+      "    \"@tiptap/extension-paragraph\": \"3.13.0\",",
+      "    \"@tiptap/extension-strike\": \"3.13.0\",",
+      "    \"@tiptap/extension-text\": \"3.13.0\",",
+      "    \"@tiptap/extension-underline\": \"3.13.0\"",
+      "  },",
+      "  \"dependencies\": {",
+      "    \"@apollo/client\": \"^3.10.4\",",
+      "    \"@babel/runtime\": \"^7.26.10\",",
+      "    \"@bigbluebutton/tldraw\": \"^2.0.0-alpha.35\",",
+      "    \"@blocknote/core\": \"^0.51.3\",",
+      "    \"@blocknote/mantine\": \"^0.51.3\",",
+      "    \"@blocknote/react\": \"^0.51.3\",",
+      "    \"@browser-bunyan/console-formatted-stream\": \"^1.8.0\",",
+      "    \"@browser-bunyan/console-raw-stream\": \"^1.8.0\",",
+      "    \"@browser-bunyan/levels\": \"^1.8.0\",",
+      "    \"@browser-bunyan/server-stream\": \"^1.8.0\",",
+      "    \"@emoji-mart/data\": \"^1.1.2\",",
+      "    \"@emoji-mart/react\": \"^1.1.1\",",
+      "    \"@emotion/react\": \"^11.10.8\","
+     ]
+    },
     {
      "from": 86,
      "lines": [
