@@ -12,11 +12,12 @@ skinparam nodesep 40
 skinparam ranksep 80
 
 ' evidence: H5/imports/ui/core/graphql/singletons/connectionStatus.ts:29 class ConnectionStatus (not exported); state :30 connected, :36 rttStatus, :40 rttValue
-' evidence: operations :147 setConnectionStatus, :255 setConnectedStatus, :270 getConnectedStatusVar, :175 getRttValue, :213 getRttStatusVar, :293 addUserNetworkHistory (6 of 43 operations shown)
+' evidence: operations :147 setConnectionStatus, :255 setConnectedStatus, :270 getConnectedStatusVar, :175 getRttValue, :213 getRttStatusVar, :293 addUserNetworkHistory (6 of 38 public operations shown)
 class ConnectionStatus <<Singleton>> {
   - connected : ReactiveVar<boolean>
   - rttStatus : ReactiveVar<string>
   - rttValue : ReactiveVar<number>
+  .. 6 of 38 operations shown ..
   + setConnectionStatus(...) : void
   + setConnectedStatus(...) : void
   + getConnectedStatusVar() : ReactiveVar<boolean>

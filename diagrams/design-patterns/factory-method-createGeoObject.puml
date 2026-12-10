@@ -27,9 +27,7 @@ class Shape {
 }
 
 ' evidence: SH/Geo.js:9 export class Geo extends Shape (also the default product, SH/geoFactory.js:62)
-class Geo <<Product>> {
-  + draw() : Promise<G>
-}
+class Geo <<Product>>
 
 ' evidence: SH/Rectangle.js:10 export class Rectangle extends Geo; draw override SH/Rectangle.js:19
 class Rectangle <<ConcreteProduct>>

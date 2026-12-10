@@ -44,6 +44,7 @@ class FreeswitchConferenceEventListener <<Adapter>> {
 
 ' evidence: VO/IVoiceConferenceService.java:9 interface; operations :18 userJoinedVoiceConf, :33 userLeftVoiceConf, :40 userMutedInVoiceConf, :44 userTalkingInVoiceConf, :15 voiceConfRunning (5 of 14 operations shown)
 interface IVoiceConferenceService <<interface>> <<Adaptee>> {
+  .. 5 of 14 operations shown ..
   + userJoinedVoiceConf(...) : void
   + userLeftVoiceConf(...) : void
   + userMutedInVoiceConf(...) : void

@@ -94,5 +94,7 @@ Independent audit of the diagram part of the [audit-findings](../.claude/skills/
 ## Summary
 1 audited (1 diagram): 0 holds, 1 reason-imprecise, 0 verdict-wrong, 0 evidence-invalid; 0 grouped rows. The Observer verdict holds.
 
-## Proposed fixes (not applied)
+## Proposed fixes (applied 2026-12-09)
+**Applied:** all proposed fixes applied 2026-12-09 (account 1, session `ea26533b`, claude-opus-5-5): `- timer : Partial<TimerData> | undefined`; each arrow's `' evidence:` line now sits directly above it (after its `' kind:` line).
+
 - `observer-TimerSingleton.puml`: `- timer : Partial<TimerData> | undefined`; optionally put each `' evidence:` line directly above its arrow (after the `' kind:` line).

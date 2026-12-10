@@ -20,6 +20,7 @@ class "common/singleton" as Registry <<module>> <<Singleton>> {
   + nextConnectionKey() : string
 }
 
+' evidence: every importer of the module (grep "common/singleton" SN, 2026-12-09): SN/hocuspocus/index.ts:2, SN/redis/handler.ts:2, SN/express/handlers/sessionTokeConnectionLimiterHandler.ts:1
 package "Clients" as Clients {
   ' evidence: SN/hocuspocus/index.ts:2 import { connectionsMap, nextConnectionKey } from "../common/singleton"
   class "hocuspocus/index" as HocuspocusIndex <<module>>

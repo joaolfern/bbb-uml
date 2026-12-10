@@ -21,6 +21,7 @@ package "org.freeswitch.esl.client (forked library)" as EslLib {
   class Client
   ' evidence: ESL/IEslEventListener.java:37 interface; operations :44 eventReceived, :53 conferenceEventJoin, :62 conferenceEventLeave, :71 conferenceEventMute, :80 conferenceEventUnMute (5 of 12 shown)
   interface IEslEventListener <<interface>> <<Target>> {
+    .. 5 of 12 operations shown ..
     + eventReceived(...) : void
     + conferenceEventJoin(...) : void
     + conferenceEventLeave(...) : void

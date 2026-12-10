@@ -7,7 +7,10 @@
 ' dispatch loop belong to Express; the project supplies one middleware, the order and the route handlers.
 ' Order: express.json → limiter → express.raw → meeting-id check → documentApi.export / documentApi.get (end of chain).
 ' Relationship kinds are decided from the code: a function value of the Handler type is a realization;
-' registration with app.use / app.get is a dependency.
+' registration with app.use / app.get is a dependency; the successor (`next`) is a per-call parameter, so it is a
+' dependency on its type (NextFunction), not an association.
+' omitted: express.static (development-only static route outside the documents chain, EI:74)
+' omitted: app.ws (WebSocket route handled by express-ws, not part of the HTTP middleware chain, EI:102)
 title Chain of Responsibility (framework-imposed) — Express app (bbb-shared-notes-server)
 
 hide empty members
@@ -27,7 +30,7 @@ package "express (framework)" as Express {
     + use(...) : Application
     + get(...) : Application
   }
-  ' evidence: SN/express/rest-api.ts:13-14 get: RequestHandler; export: RequestHandler
+  ' evidence: declared in @types/express (bbb-shared-notes-server/package.json:40, library not in the repository); used as the type at SN/express/rest-api.ts:13-14 get: RequestHandler; export: RequestHandler
   interface RequestHandler <<interface>> <<Handler>> {
     {method} + (..., next : NextFunction) : void
   }
@@ -35,6 +38,8 @@ package "express (framework)" as Express {
   class "express.json()" as JsonMw <<function>> <<ConcreteHandler>>
   ' evidence: EI:82 app.use('/api/documents', express.raw(...))
   class "express.raw()" as RawMw <<function>> <<ConcreteHandler>>
+  ' evidence: @types/express type of the `next` parameter (EI:83 (req, res, next); bbb-shared-notes-server/package.json:40)
+  class NextFunction <<function type>>
 }
 
 ' evidence: EI:2 import { rateLimit } from 'express-rate-limit'; EI:17 const limiter = rateLimit({...})
@@ -48,10 +53,10 @@ class "documentApi.export" as ExportHandler <<function>> <<ConcreteHandler>>
 ' evidence: SN/express/rest-api.ts:37 get: async (request, response) => {...}
 class "documentApi.get" as GetHandler <<function>> <<ConcreteHandler>>
 
-' --- Successor link held by the framework ---
-' evidence: EI:86 next(); EI:98 next() (the next handler registered after this one, EI:80-83, :105-106)
-' kind: association, the next handler reached through `next`
-RequestHandler -right-> "0..1" RequestHandler : successor
+' --- Successor passed per call by the framework ---
+' evidence: EI:83 handler parameter `next`; EI:86 next(); EI:98 next() pass on; order fixed by registration EI:80-83, :105-106
+' kind: dependency, parameter type of the handler
+RequestHandler .right.> NextFunction
 
 ' --- Concrete handlers ---
 ' evidence: EI:80 express.json() returns a RequestHandler

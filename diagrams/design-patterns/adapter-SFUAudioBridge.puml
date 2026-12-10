@@ -1,7 +1,6 @@
 @startuml adapter-SFUAudioBridge
 !include ../style.iuml
 ' Paths below are relative to the repo root. Abbreviations used in evidence comments:
-'   H5   = bigbluebutton-html5/imports
 '   BR  = bigbluebutton-html5/imports/api/audio/client/bridge
 '   AM  = bigbluebutton-html5/imports/ui/services/audio-manager/index.js
 '   SFU = bigbluebutton-html5/imports/ui/services/bbb-webrtc-sfu
@@ -17,12 +16,13 @@ skinparam ranksep 70
 ' evidence: AM:71 class AudioManager
 class AudioManager
 
-' evidence: BR/base.js:9 export default class BaseAudioBridge; stub operations :39 exitAudio, :43 joinAudio, :58 sendDtmf
-' evidence: setInputStream is called on the Target by AudioManager but stubbed only in the subclasses (BR/sfu-audio-bridge.js:134)
-abstract class BaseAudioBridge <<Target>> {
+' evidence: BR/base.js:9 export default class BaseAudioBridge (plain class, not abstract); stub operations :39 exitAudio, :43 joinAudio, :51 setInputStream, :58 sendDtmf (4 of 10 operations shown)
+class BaseAudioBridge <<Target>> {
+  .. 4 of 10 operations shown ..
   + joinAudio(...) : void
   + exitAudio() : void
-  + sendDtmf(...) : void
+  + setInputStream(...) : void
+  + sendDtmf() : void
 }
 
 ' evidence: BR/sfu-audio-bridge.js:73 export default class SFUAudioBridge extends BaseAudioBridge
@@ -31,14 +31,14 @@ class SFUAudioBridge <<Adapter>> {
   + joinAudio(...) : Promise
   + exitAudio() : Promise
   + sendDtmf(...) : void
-  + setInputStream(...) : void
+  + setInputStream(...) : Promise | null
 }
 
 ' evidence: SFU/audio-broker.js:11 class AudioBroker extends BaseBroker; operations :146 joinAudio, :252 dtmf, :45 setLocalStream; stop SFU/sfu-base-broker.js:436
 class AudioBroker <<Adaptee>> {
   + joinAudio() : Promise
   + dtmf(...) : void
-  + setLocalStream(...) : void
+  + setLocalStream(...) : Promise
   + stop() : void
 }
 
@@ -56,7 +56,7 @@ BaseAudioBridge <|-down- SFUAudioBridge
 ' evidence: translation BR/sfu-audio-bridge.js:136 broker.setLocalStream(stream), :461 broker.dtmf(tones), :557 broker.stop(), :445 broker.joinAudio()
 ' kind: association, field `broker` (BR/sfu-audio-bridge.js:89)
 SFUAudioBridge -right-> AudioBroker
-' evidence: BR/sfu-audio-bridge.js:424 new AudioBroker( (created on each join)
+' evidence: BR/sfu-audio-bridge.js:424 new AudioBroker( (created on each join); BR/sfu-audio-bridge.js:517 new AudioBroker( (second creation site)
 ' kind: dependency, «create»
 SFUAudioBridge ..> AudioBroker : <<create>>
 

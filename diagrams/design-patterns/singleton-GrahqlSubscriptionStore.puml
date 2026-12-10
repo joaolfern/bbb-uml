@@ -13,8 +13,8 @@ skinparam ranksep 80
 
 ' evidence: H5/imports/ui/core/singletons/subscriptionStore.ts:28 class GrahqlSubscriptionStore (not exported); state :30 graphqlSubscriptions; :32 makeSubscription, :100 unsubscribe
 class GrahqlSubscriptionStore <<Singleton>> {
-  - graphqlSubscriptions : Record<string, ReactiveVar>
-  + makeSubscription(...) : ReactiveVar<SubscriptionStructure>
+  - graphqlSubscriptions : Record<string, ReactiveVar<SubscriptionStructure>>
+  + makeSubscription<T>(...) : ReactiveVar<SubscriptionStructure<T>>
   + unsubscribe(...) : void
 }
 
@@ -30,13 +30,14 @@ Mod --> "1" GrahqlSubscriptionStore
 ' kind: dependency, creation at module load
 Mod ..> GrahqlSubscriptionStore : <<create>>
 
+' evidence: every importer of the default instance (grep "singletons/subscriptionStore" H5/imports, 2026-12-09): H5/imports/ui/core/hooks/createUseSubscription.ts:10, H5/imports/ui/core/hooks/useDeduplicatedSubscription.ts:2, H5/imports/ui/services/audio-manager/index.js:27
 package "Clients" as Clients {
   ' evidence: H5/imports/ui/core/hooks/createUseSubscription.ts:10 import GrahqlSubscriptionStore, { stringToHash } from '../singletons/subscriptionStore';
   class "hooks/createUseSubscription" as C1 <<module>>
   ' evidence: H5/imports/ui/core/hooks/useDeduplicatedSubscription.ts:2 import GrahqlSubscriptionStore, { stringToHash, SubscriptionStructure } from '/imports/ui/core/singletons/subs
   class "hooks/useDeduplicatedSubscription" as C2 <<module>>
-  ' evidence: H5/imports/ui/services/audio-manager/index.js:27 import GrahqlSubscriptionStore, { stringToHash } from '/imports/ui/core/singletons/subscriptionStore';
-  class "audio-manager" as C3 <<module>>
+  ' evidence: H5/imports/ui/services/audio-manager/index.js:71 class AudioManager; :27 import GrahqlSubscriptionStore, { stringToHash } from '/imports/ui/core/singletons/subscriptionStore';
+  class "AudioManager" as C3
 }
 
 ' evidence: H5/imports/ui/core/hooks/createUseSubscription.ts:56 GrahqlSubscriptionStore.unsubscribe(subscriptionRef.current, queryVariables);

@@ -26,7 +26,7 @@ class DatabaseConnection <<Singleton>> {
 
 ' omitted: BreakoutRoomDAO (partial view: 8 of 52 shown)
 ' omitted: BreakoutRoomUserDAO (partial view: 8 of 52 shown)
-' omitted: CaptionTypes (partial view: 8 of 52 shown)
+' omitted: CaptionDAO (partial view: 8 of 52 shown)
 ' omitted: CaptionLocaleDAO (partial view: 8 of 52 shown)
 ' omitted: ChatDAO (partial view: 8 of 52 shown)
 ' omitted: ChatMessageReactionDAO (partial view: 8 of 52 shown)
@@ -69,7 +69,7 @@ class DatabaseConnection <<Singleton>> {
 ' omitted: UserTranscriptionErrorDAO (partial view: 8 of 52 shown)
 ' omitted: UserVoiceDAO (partial view: 8 of 52 shown)
 package "Clients (8 of 52 shown)" as Clients {
-  ' evidence: AB/core/BigBlueButtonActor.scala:25 object BigBlueButtonActor
+  ' evidence: AB/core/BigBlueButtonActor.scala:36 class BigBlueButtonActor
   class BigBlueButtonActor
   ' evidence: DB/MeetingDAO.scala:104 object MeetingDAO
   class MeetingDAO

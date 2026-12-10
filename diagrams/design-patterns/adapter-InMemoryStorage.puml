@@ -21,10 +21,10 @@ package "DOM (TypeScript lib)" as Dom {
   ' evidence: TypeScript DOM library type, implemented at ST/in-memory.ts:3; operations used by the client ST/observable.ts:48 key, :53 getItem, :77 setItem, :87 removeItem
   interface Storage <<interface>> <<Target>> {
     + length : number
-    + getItem(key : string) : string
+    + getItem(key : string) : string | null
     + setItem(key : string, ...) : void
     + removeItem(key : string) : void
-    + key(index : number) : string
+    + key(index : number) : string | null
     + clear() : void
   }
 }
@@ -34,18 +34,19 @@ package "DOM (TypeScript lib)" as Dom {
 class InMemoryStorage <<Adapter>> {
   - store : Map<string, string>
   + length : number
-  + getItem(key : string) : string
+  + getItem(key : string) : string | null
   + setItem(key : string, ...) : void
   + removeItem(key : string) : void
-  + key(index : number) : string
+  + key(index : number) : string | null
   + clear() : void
 }
 
+' evidence: ECMAScript built-in Map, used as the field type at ST/in-memory.ts:4 and created at ST/in-memory.ts:7
 package "JavaScript built-ins" as JsBuiltins {
   ' evidence: JavaScript built-in, used as the field type at ST/in-memory.ts:4; operations used ST/in-memory.ts:11 size, :15 clear, :19 get, :23 keys, :27 delete, :31 set
   class "Map<string, string>" as JsMap <<Adaptee>> {
     + size : number
-    + get(key : string) : string
+    + get(key : string) : string | undefined
     + set(key : string, ...) : Map
     + delete(key : string) : boolean
     + keys() : Iterator<string>

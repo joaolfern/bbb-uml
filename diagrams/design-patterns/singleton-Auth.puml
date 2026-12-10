@@ -12,14 +12,16 @@ skinparam nodesep 40
 skinparam ranksep 80
 
 ' evidence: H5/imports/ui/services/auth/index.js:18 class Auth (not exported); constructor :19; accessors :48 meetingID, :79 userID, :88 token, :145 credentials, :158 fullInfo
-' evidence: operations :190 clearCredentials, :204 logout, :222 allowRedirectToLogoutURL, :240 authenticateURL (accessors: 5 of 23 shown)
+' evidence: operations :190 clearCredentials, :204 logout, :222 allowRedirectToLogoutURL, :240 authenticateURL (accessor properties: 5 of 12 shown; operations: 4 of 6 shown)
 class Auth <<Singleton>> {
   + Auth()
+  .. 5 of 12 properties shown ..
   + meetingID : string
   + userID : string
   + token : string
   + credentials : object
   + fullInfo : object
+  .. 4 of 6 operations shown ..
   + clearCredentials(...) : Promise
   + logout() : Promise
   + allowRedirectToLogoutURL() : boolean

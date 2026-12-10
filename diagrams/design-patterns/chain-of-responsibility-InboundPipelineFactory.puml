@@ -13,7 +13,11 @@ hide empty members
 skinparam nodesep 60
 skinparam ranksep 70
 
-' omitted: AbstractOutboundPipelineFactory (example-only outbound variant with the same order; diagrammed as a Factory Method, ESL/outbound/AbstractOutboundPipelineFactory.java:31-48)
+' omitted: AbstractOutboundPipelineFactory (example-only outbound variant with the same order, ESL/outbound/AbstractOutboundPipelineFactory.java:31-48)
+' omitted: AbstractOutboundClientHandler (terminal handler of the example-only outbound chain, ESL/outbound/AbstractOutboundClientHandler.java:39)
+' omitted: SimpleHangupPipelineFactory (example subclass of the outbound factory, ESL/outbound/example/SimpleHangupPipelineFactory.java:26)
+' omitted: SimpleHangupOutboundHandler (example outbound terminal handler, ESL/outbound/example/SimpleHangupOutboundHandler.java:33)
+' omitted: SocketClient (client of the example-only outbound factory, ESL/outbound/SocketClient.java:43)
 ' omitted: StringEncoder (Netty downstream handler for outgoing commands, not on the upstream chain, ESL/inbound/InboundPipelineFactory.java:46)
 
 ' evidence: ESL/inbound/Client.java:54 public class Client
@@ -31,6 +35,10 @@ package "org.jboss.netty (framework)" as Netty {
   interface ChannelUpstreamHandler <<interface>> <<Handler>> {
     + handleUpstream(...) : void
   }
+  ' evidence: Netty type, named by ESL/transport/message/EslFrameDecoder.java:49 extends ReplayingDecoder
+  abstract class ReplayingDecoder
+  ' evidence: Netty type, named by ESL/internal/AbstractEslClientHandler.java:60 extends SimpleChannelUpstreamHandler
+  class SimpleChannelUpstreamHandler
 }
 
 ' evidence: ESL/transport/message/EslFrameDecoder.java:49 extends ReplayingDecoder; decode :86 returns null while the frame is incomplete (:139), else the decoded message (:173) which Netty passes on
@@ -52,10 +60,10 @@ abstract class AbstractEslClientHandler <<ConcreteHandler>> {
 class InboundClientHandler
 
 ' --- Client installs the factory ---
-' evidence: ESL/inbound/Client.java:117 new InboundClientHandler(...); :118 bootstrap.setPipelineFactory(new InboundPipelineFactory(handler))
+' evidence: ESL/inbound/Client.java:116 new InboundClientHandler(...); :117 bootstrap.setPipelineFactory(new InboundPipelineFactory(handler))
 ' kind: dependency, «create»
 Client ..> InboundPipelineFactory : <<create>>
-' evidence: ESL/inbound/Client.java:117 new InboundClientHandler( password, protocolListener )
+' evidence: ESL/inbound/Client.java:116 new InboundClientHandler( password, protocolListener )
 ' kind: dependency, «create»
 Client ..> InboundClientHandler : <<create>>
 
@@ -75,13 +83,22 @@ InboundPipelineFactory ..> ExecutionHandler : <<create>>
 ' kind: aggregation, ordered handler list owned by the framework
 ChannelPipeline o-down-> "*" ChannelUpstreamHandler
 
+' --- Factory holds the terminal handler it appends last ---
+' kind: association, field `handler` (declared ChannelHandler) holding the InboundClientHandler passed by the Client
+' evidence: ESL/inbound/InboundPipelineFactory.java:36 private final ChannelHandler handler; :53 addLast("clientHandler", handler)
+InboundPipelineFactory --> AbstractEslClientHandler
+
 ' --- Concrete handlers ---
-' evidence: ESL/transport/message/EslFrameDecoder.java:49 extends ReplayingDecoder (a Netty ChannelUpstreamHandler)
-ChannelUpstreamHandler <|.down. EslFrameDecoder
+' evidence: Netty: ReplayingDecoder implements ChannelUpstreamHandler (framework type, named at ESL/transport/message/EslFrameDecoder.java:49)
+ChannelUpstreamHandler <|.down. ReplayingDecoder
+' evidence: ESL/transport/message/EslFrameDecoder.java:49 extends ReplayingDecoder
+ReplayingDecoder <|-down- EslFrameDecoder
 ' evidence: ESL/internal/debug/ExecutionHandler.java:62 implements ChannelUpstreamHandler
 ChannelUpstreamHandler <|.down. ExecutionHandler
-' evidence: ESL/internal/AbstractEslClientHandler.java:60 extends SimpleChannelUpstreamHandler (a Netty ChannelUpstreamHandler)
-ChannelUpstreamHandler <|.down. AbstractEslClientHandler
+' evidence: Netty: SimpleChannelUpstreamHandler implements ChannelUpstreamHandler (framework type, named at ESL/internal/AbstractEslClientHandler.java:60)
+ChannelUpstreamHandler <|.down. SimpleChannelUpstreamHandler
+' evidence: ESL/internal/AbstractEslClientHandler.java:60 extends SimpleChannelUpstreamHandler
+SimpleChannelUpstreamHandler <|-down- AbstractEslClientHandler
 ' evidence: ESL/inbound/InboundClientHandler.java:46 extends AbstractEslClientHandler
 AbstractEslClientHandler <|-down- InboundClientHandler
 

@@ -6,7 +6,8 @@
 ' chain builder (ApolloLink.from) belong to Apollo Client; the project supplies one link and the order.
 ' Order: payloadSizeCheckLink → errorLink → graphWsLink (terminal).
 ' Relationship kinds are decided from the code: a link value created from the Handler class is «instanceOf»;
-' instantiation is a «create» dependency; a field holding the chain head is an association.
+' instantiation is a «create» dependency; a field holding the chain head is an association; the successor
+' (`forward`) is a per-call parameter, so it is a dependency on its type (NextLink), not an association.
 title Chain of Responsibility (framework-imposed) — ApolloLink chain (bigbluebutton-html5)
 
 hide empty members
@@ -26,11 +27,13 @@ package "@apollo/client (framework)" as Apollo {
   class ApolloClient
   ' evidence: CM:2 import ApolloLink; request signature (operation, forward) used at CM:53
   class ApolloLink <<Handler>> {
-    + request(operation : Operation, forward : NextLink) : Observable
+    + request(operation : Operation, forward : NextLink) : Observable<FetchResult> | null
     + {static} from(links : ApolloLink[]) : ApolloLink
   }
   ' evidence: CM:5 import { GraphQLWsLink } from '@apollo/client/link/subscriptions'; created CM:345
   class GraphQLWsLink <<ConcreteHandler>>
+  ' evidence: Apollo Client 3 type of the `forward` parameter (CM:53 (operation, forward); library bigbluebutton-html5/package.json:54)
+  class NextLink <<function type>>
 }
 
 ' evidence: CM:53 const payloadSizeCheckLink = new ApolloLink((operation, forward) => {...}); stops with return null CM:64; passes on with forward(operation) CM:69
@@ -39,10 +42,10 @@ object "payloadSizeCheckLink" as PayloadSizeCheckLink <<ConcreteHandler>>
 ' evidence: CM:72 const errorLink = onError(...) (onError imported CM:7; logs and always passes on)
 object "errorLink" as ErrorLink <<ConcreteHandler>>
 
-' --- Successor link held by the framework ---
-' evidence: CM:348 ApolloLink.from([payloadSizeCheckLink, errorLink, graphWsLink]) chains each link to the next; CM:69 forward(operation)
-' kind: association, the next link reached through `forward`
-ApolloLink -left-> "0..1" ApolloLink : successor
+' --- Successor passed per call by the framework ---
+' evidence: CM:53 request parameter `forward`; CM:69 forward(operation) passes on; order fixed by CM:348 ApolloLink.from([payloadSizeCheckLink, errorLink, graphWsLink])
+' kind: dependency, parameter type of request
+ApolloLink .left.> NextLink
 
 ' --- Concrete handlers ---
 ' evidence: CM:53 new ApolloLink((operation, forward) => ...)
@@ -51,7 +54,7 @@ PayloadSizeCheckLink .up.> ApolloLink : <<instanceOf>>
 ' evidence: CM:72 onError(...) returns an ApolloLink
 ' kind: dependency, «instanceOf»
 ErrorLink .up.> ApolloLink : <<instanceOf>>
-' evidence: GraphQLWsLink extends ApolloLink in @apollo/client (terminating link, created CM:345)
+' evidence: external: GraphQLWsLink extends ApolloLink in Apollo Client 3 (bigbluebutton-html5/package.json:54, library not in the repository); used as an ApolloLink in CM:348 ApolloLink.from([..., graphWsLink])
 ApolloLink <|-- GraphQLWsLink
 
 ' --- Assembly and client ---

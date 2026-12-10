@@ -13,9 +13,9 @@ skinparam ranksep 80
 
 ' evidence: H5/imports/ui/core/singletons/intlHolder.ts:3 class IntlHolder (not exported); state :4 intl; :6 setIntl, :10 getIntl
 class IntlHolder <<Singleton>> {
-  - intl : IntlShape
+  - intl : IntlShape | null
   + setIntl(...) : void
-  + getIntl() : IntlShape
+  + getIntl() : IntlShape | null
 }
 
 ' evidence: H5/imports/ui/core/singletons/intlHolder.ts:15 export default new IntlHolder()

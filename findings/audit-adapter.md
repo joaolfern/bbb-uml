@@ -122,7 +122,9 @@ Independent audit of the diagram part of the [audit-findings](../.claude/skills/
 ## Summary
 6 audited (6 diagrams): 3 holds, 3 reason-imprecise, 0 verdict-wrong, 0 evidence-invalid; 0 grouped rows. Every Adapter verdict holds.
 
-## Proposed fixes (not applied)
+## Proposed fixes (applied 2026-12-09)
+**Applied:** all proposed fixes applied 2026-12-09 (account 1, session `ea26533b`, claude-opus-5-5): LiveKit and SFU Targets drawn as plain classes with "N of 10 operations shown" (`base.js` has 10 operations), LiveKit adapter "4 of 52"; `livekit-client` package cites `LK:1-14` and `services/livekit/index.ts:1-7`; AudioManager association cites both bridge fields `bigbluebutton-html5/imports/ui/services/audio-manager/index.js:436`, `bigbluebutton-html5/imports/ui/services/audio-manager/index.js:441` and the bridge choice `bigbluebutton-html5/imports/ui/services/audio-manager/index.js:402`, `bigbluebutton-html5/imports/ui/services/audio-manager/index.js:422`; SFU: `setInputStream` on the Target (`base.js:51`), `sendDtmf() : void`, `setLocalStream(...) : Promise`, `SFUAudioBridge.setInputStream(...) : Promise | null` (returns `null` without a broker, `sfu-audio-bridge.js:135`), second «create» site `:517`, `H5` removed; InMemoryStorage nullable returns and evidence on the built-ins package; "N of M shown" rendered in the FreeswitchConferenceEventListener, ESLEventListener and VoiceConferenceService diagrams; rows "15" → 14 operations (three places in `adapter.md`).
+
 Diagrams:
 - `adapter-LiveKitAudioBridge.puml`: `BaseAudioBridge` not `abstract`; package `livekit-client` cite `LK:1-14` (or `services/livekit/index.ts:1-7`) instead of `LK:24`; association `AudioManager → BaseAudioBridge` cite `bigbluebutton-html5/imports/ui/services/audio-manager/index.js:436`, `:441` (and `:402`, `:422`); mark partial operation lists.
 - `adapter-InMemoryStorage.puml`: evidence comment above the `JavaScript built-ins` package; `getItem`/`key` `: string | null`; `Map.get` `: string | undefined`.

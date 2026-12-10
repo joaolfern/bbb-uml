@@ -14,7 +14,7 @@ skinparam ranksep 80
 
 ' evidence: CS:10 object ClientSettings; state CS:11 clientSettingsFromFile, CS:14 clientSettingsCatalog
 ' evidence: operations CS:20 loadClientSettingsFromFile, CS:90 getClientSettingsWithOverride, CS:201 mergePluginSettingsIntoClientSettings,
-' evidence: CS:111 getConfigPropertyValueByPathAsIntOrElse, CS:120 ...AsStringOrElse, CS:129 ...AsBooleanOrElse, CS:156 getConfigPropertyValueByPath, CS:174 getPluginsFromConfig
+' evidence: CS:111 getConfigPropertyValueByPathAsIntOrElse, CS:120 ...AsStringOrElse, CS:129 ...AsBooleanOrElse, CS:138 ...AsListOfStringOrElse, CS:147 ...AsListOfIntOrElse, CS:156 getConfigPropertyValueByPath, CS:174 getPluginsFromConfig
 class ClientSettings <<Singleton>> {
   + clientSettingsFromFile : Map[String, Object]
   + clientSettingsCatalog : Map[String, Object]
@@ -24,6 +24,8 @@ class ClientSettings <<Singleton>> {
   + getConfigPropertyValueByPathAsIntOrElse(...) : Int
   + getConfigPropertyValueByPathAsStringOrElse(...) : String
   + getConfigPropertyValueByPathAsBooleanOrElse(...) : Boolean
+  + getConfigPropertyValueByPathAsListOfStringOrElse(...) : List[String]
+  + getConfigPropertyValueByPathAsListOfIntOrElse(...) : List[Int]
   + getConfigPropertyValueByPath(...) : Option[Any]
   + getPluginsFromConfig(...) : Map[String, Plugin]
 }
@@ -40,6 +42,7 @@ class ClientSettings <<Singleton>> {
 ' omitted: ChangeUserReactionEmojiReqMsgHdlr (partial view: 8 of 20 shown)
 ' omitted: SetUserWhiteboardWriteAccessReqMsgHdlr (partial view: 8 of 20 shown)
 ' omitted: UserConnectionAliveReqMsgHdlr (partial view: 8 of 20 shown)
+' evidence: main-code files that reference `ClientSettings.` (grep 2026-12-09: 20 besides CS:10), e.g. AB/Boot.scala:73, AB/core/running/RunningMeeting.scala:37
 package "Clients (8 of 20 shown)" as Clients {
   ' evidence: AB/Boot.scala:17 object Boot
   class Boot

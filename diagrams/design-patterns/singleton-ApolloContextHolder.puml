@@ -14,8 +14,8 @@ skinparam ranksep 80
 ' evidence: H5/imports/ui/core/graphql/apolloContextHolder/apolloContextHolder.ts:4 class ApolloContextHolder (not exported); state :5 client, :7 link, :9 shouldRetry
 ' evidence: operations :11 setClient, :15 getClient, :22 setLink, :26 getLink, :33 setShouldRetry, :37 getShouldRetry
 class ApolloContextHolder <<Singleton>> {
-  - client : ApolloClient
-  - link : Client
+  - client : ApolloClient | null
+  - link : Client | null
   - shouldRetry : boolean
   + setClient(...) : void
   + getClient() : ApolloClient

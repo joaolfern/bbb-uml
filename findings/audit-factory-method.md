@@ -96,5 +96,7 @@ Independent audit of the diagram part of the [audit-findings](../.claude/skills/
 ## Summary
 2 audited (2 diagrams): 1 holds, 1 reason-imprecise, 0 verdict-wrong, 0 evidence-invalid; 0 grouped rows. Both Factory Method verdicts hold.
 
-## Proposed fixes (not applied)
+## Proposed fixes (applied 2026-12-09)
+**Applied:** proposed fix applied 2026-12-09 (account 1, session `ea26533b`, claude-opus-5-5): `draw()` removed from `Geo` (inherited from `Shape`).
+
 - `factory-method-createGeoObject.puml`: remove `draw()` from `Geo` (it is shown on `Shape` and inherited).

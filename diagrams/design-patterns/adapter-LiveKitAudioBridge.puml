@@ -17,23 +17,25 @@ skinparam ranksep 70
 ' evidence: AM:71 class AudioManager
 class AudioManager
 
-' evidence: BR/base.js:9 export default class BaseAudioBridge; stub operations :39 exitAudio, :43 joinAudio; call-state vocabulary :23-30 baseCallStates
-abstract class BaseAudioBridge <<Target>> {
+' evidence: BR/base.js:9 export default class BaseAudioBridge; stub operations :39 exitAudio, :43 joinAudio; call-state vocabulary :23-30 baseCallStates (plain class, not abstract; 2 of 10 operations shown)
+class BaseAudioBridge <<Target>> {
   + baseCallStates : object
+  .. 2 of 10 operations shown ..
   + joinAudio(...) : void
   + exitAudio() : void
 }
 
 ' evidence: LK:53 export default class LiveKitAudioBridge extends BaseAudioBridge
-' evidence: operations LK:1387 joinAudio, LK:1459 exitAudio; LK:1134 publish, LK:1189 unpublish
+' evidence: operations LK:1387 joinAudio, LK:1459 exitAudio; LK:1134 publish, LK:1189 unpublish (4 of 52 operations shown)
 class LiveKitAudioBridge <<Adapter>> {
+  .. 4 of 52 operations shown ..
   + joinAudio(...) : Promise<void>
   + exitAudio() : Promise<boolean>
   - publish(...) : Promise<void>
   - unpublish() : Promise<void>
 }
 
-' evidence: LK:24 import { liveKitRoom } from '/imports/ui/services/livekit'; library bigbluebutton-html5/package.json:98 (livekit-client)
+' evidence: LK:1-14 import { ..., type Room, ... } from 'livekit-client'; bigbluebutton-html5/imports/ui/services/livekit/index.ts:1-7 import { Room, ... } from 'livekit-client'; library bigbluebutton-html5/package.json:98 (livekit-client)
 package "livekit-client" as LiveKitLib {
   ' evidence: bigbluebutton-html5/imports/ui/services/livekit/index.ts:12 export const liveKitRoom: Room = new Room()
   ' evidence: operations used LK:1277 localParticipant.publishTrack, LK:1281 localParticipant.setMicrophoneEnabled, LK:1330 localParticipant.unpublishTrack, LK:474 on
@@ -45,7 +47,8 @@ package "livekit-client" as LiveKitLib {
 
 ' --- Client → Target ---
 ' evidence: AM:624 await this.bridge.joinAudio(callOptions, callStateCallback); AM:720 return this.bridge.exitAudio()
-' kind: association, field `listenOnlyBridge` (AM:441), read through `get bridge()` (AM:1227-1228)
+' evidence: AM:402 / AM:422 LiveKitAudioBridge chosen as full-audio or listen-only bridge class
+' kind: association, fields `fullAudioBridge` (AM:436) and `listenOnlyBridge` (AM:441), read through `get bridge()` (AM:1227-1228)
 AudioManager -down-> BaseAudioBridge
 
 ' --- Adapter specializes the Target ---

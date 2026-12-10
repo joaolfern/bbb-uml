@@ -21,7 +21,7 @@ skinparam ranksep 70
 ' evidence: TS:6 class TimerSingleton; state TS:7 timer, TS:9 timeOffset; collection TS:11 listeners
 ' evidence: operations TS:17 subscribe (returns the detach closure TS:21-28), TS:31 updateTimerInfo, TS:43 setTimeOffset, TS:82 notify
 class TimerSingleton <<Subject>> {
-  - timer : Partial<TimerData>
+  - timer : Partial<TimerData> | undefined
   - timeOffset : number
   + subscribe(listener : TimerListener) : () => void
   + updateTimerInfo(...) : void
@@ -58,35 +58,35 @@ class TimerHookContainer
 class TimerContainer
 
 ' --- Subject holds its observers and notifies them ---
-' evidence: TS:11 private listeners: Set<TimerListener>; add TS:18; delete TS:22; notify loop TS:109-115 (after TS:32 this.timer = timer, TS:34 this.notify())
 ' kind: association, field `listeners` (TS:11)
+' evidence: TS:11 private listeners: Set<TimerListener>; add TS:18; delete TS:22; notify loop TS:109-115 (after TS:32 this.timer = timer, TS:34 this.notify())
 TimerSingleton -right-> "*" TimerListener
 
 ' --- Concrete observer realizes the callback type ---
-' evidence: UT:35 arrow function of type (timePassed: number) => void passed to subscribe
 ' kind: realization, function value of the callback type
+' evidence: UT:35 arrow function of type (timePassed: number) => void passed to subscribe
 HookListener .up.|> TimerListener
 
 ' --- Hook creates the concrete observer, registers it and updates the Subject ---
-' evidence: UT:35 TimerSingleton.subscribe((timePassed) => {...}) (created inside the effect UT:33)
 ' kind: dependency, «create» of the function value
+' evidence: UT:35 TimerSingleton.subscribe((timePassed) => {...}) (created inside the effect UT:33)
 useTimer .right.> HookListener : <<create>>
-' evidence: UT:35 TimerSingleton.subscribe(...) (detach returned as the effect cleanup); UT:30 TimerSingleton.updateTimerInfo(timer); UT:22 setTimeOffset
 ' kind: dependency, call on the imported module instance (UT:4, instance TS:119)
+' evidence: UT:35 TimerSingleton.subscribe(...) (detach returned as the effect cleanup); UT:30 TimerSingleton.updateTimerInfo(timer); UT:22 setTimeOffset
 useTimer .up.> TimerSingleton
 
 ' --- Components register through the hook ---
+' kind: dependency, hook call
 ' evidence: CMP/timer/panel/component.tsx:379 useTimer() (enableNotifications defaults to true, UT:11)
-' kind: dependency, hook call
 TimerPanelContaier .up.> useTimer : subscribes
+' kind: dependency, hook call
 ' evidence: CMP/timer/indicator/component.tsx:156 useTimer({ isIndicator: true }) (also the state changer, UT:26-30)
-' kind: dependency, hook call
 TimerIndicatorContainer .up.> useTimer : subscribes
+' kind: dependency, hook call
 ' evidence: CMP/plugins-engine/data-consumption/domain/timer/hook-manager.tsx:14 useTimer({ enableNotifications: true, isIndicator: false })
-' kind: dependency, hook call
 TimerHookContainer .up.> useTimer : subscribes
-' evidence: CMP/user-list/user-list-content/timer/container.jsx:16 useTimer({ enableNotifications: false }) (does not register, UT:34)
 ' kind: dependency, hook call
+' evidence: CMP/user-list/user-list-content/timer/container.jsx:16 useTimer({ enableNotifications: false }) (does not register, UT:34)
 TimerContainer .up.> useTimer
 
 @enduml

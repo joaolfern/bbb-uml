@@ -20,14 +20,16 @@ class FreeswitchConferenceEventListener
 
 ' evidence: VO/IVoiceConferenceService.java:9 interface; operations :15 voiceConfRunning, :18 userJoinedVoiceConf, :40 userMutedInVoiceConf (3 of 14 shown)
 interface IVoiceConferenceService <<interface>> <<Target>> {
+  .. 3 of 14 operations shown ..
   + voiceConfRunning(...) : void
   + userJoinedVoiceConf(...) : void
   + userMutedInVoiceConf(...) : void
 }
 
 ' evidence: VCS:12-14 class VoiceConferenceService(healthz, sender: RedisPublisher) extends IVoiceConferenceService
-' evidence: operations VCS:63 voiceConfRunning, VCS:116 userJoinedVoiceConf, VCS:169 userMutedInVoiceConf
+' evidence: operations VCS:63 voiceConfRunning, VCS:116 userJoinedVoiceConf, VCS:169 userMutedInVoiceConf (3 of 14 shown)
 class VoiceConferenceService <<Adapter>> {
+  .. 3 of 14 operations shown ..
   + voiceConfRunning(...) : Unit
   + userJoinedVoiceConf(...) : Unit
   + userMutedInVoiceConf(...) : Unit

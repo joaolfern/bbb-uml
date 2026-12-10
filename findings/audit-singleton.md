@@ -126,7 +126,9 @@ Independent audit of the diagram part of the [audit-findings](../.claude/skills/
 
 The skill asks for 3 more audits from the same section after an `evidence-invalid`; the Diagram section has no unaudited confirmed diagram left (`singleton-DataStore.puml` was audited 2026-10-20 and 2026-12-07), so none is possible.
 
-## Proposed fixes (not applied)
+## Proposed fixes (applied 2026-12-09)
+**Applied:** all proposed fixes applied 2026-12-09 (account 1, session `ea26533b`, claude-opus-5-5): `DatabaseConnection` client cited to the class `:36`, omitted `CaptionDAO`; evidence comments on the `Clients` packages of ClientSettings, connection registry and GrahqlSubscriptionStore; ClientSettings draws the two list getters `:138`, `:147`; `- Settings(...)`; `| null` on MeetingStaticDataStore, ApolloContextHolder and IntlHolder; GrahqlSubscriptionStore type arguments and client `AudioManager` (class `:71`); `transferCall() : Promise | boolean`; counts re-verified (AudioManager 8 of 72 members, ConnectionStatus 6 of 38, VoiceApp 7 of 25, Auth 5 of 12 properties and 4 of 6 operations), now shown in rendered text as class-body separators; rows: DatabaseConnection 52, ClientSettings 18 (drawn clients named with call lines), VoiceApp 8 clients with call lines, registry maps exported, Settings 45, ConnectionStatus grep restricted to `bigbluebutton-html5`, GrahqlSubscriptionStore client named as the `AudioManager` class.
+
 Diagrams:
 - `singleton-DatabaseConnection.puml`: cite `BigBlueButtonActor.scala:36` (class) for the `BigBlueButtonActor` element; `' omitted: CaptionTypes` → `CaptionDAO`.
 - `singleton-ClientSettings.puml`, `singleton-connection-registry.puml`, `singleton-GrahqlSubscriptionStore.puml`: add an evidence comment above the `Clients` package (or drop the package). ClientSettings: draw or `' omitted:` the two operations at `:138`, `:147`.

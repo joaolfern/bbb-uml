@@ -13,7 +13,7 @@ skinparam ranksep 80
 
 ' evidence: H5/imports/ui/core/singletons/meetingStaticData.ts:3 class MeetingStaticDataStore (not exported); state :4 data; :7 setMeetingData, :18 getMeetingData, :26 hasData, :31 clear
 class MeetingStaticDataStore <<Singleton>> {
-  - data : MeetingStaticData
+  - data : MeetingStaticData | null
   + setMeetingData(...) : void
   + getMeetingData() : MeetingStaticData
   + hasData() : boolean

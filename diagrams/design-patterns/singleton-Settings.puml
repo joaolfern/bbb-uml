@@ -11,9 +11,9 @@ hide empty members
 skinparam nodesep 40
 skinparam ranksep 80
 
-' evidence: H5/imports/ui/services/settings/index.js:8 class Settings (not exported); constructor :9; setDefault :53; loadChanged :62; save :82
+' evidence: H5/imports/ui/services/settings/index.js:8 class Settings (not exported, so its constructor is module-private); constructor :9; setDefault :53; loadChanged :62; save :82
 class Settings <<Singleton>> {
-  + Settings(...)
+  - Settings(...)
   + setDefault(...) : void
   + loadChanged() : void
   + save(...) : void
