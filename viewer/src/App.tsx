@@ -33,6 +33,16 @@ export default function App() {
   useEffect(() => { if (toast) { const t = setTimeout(() => setToast(null), 5000); return () => clearTimeout(t); } }, [toast]);
   useEffect(() => { document.title = `${viewName(route)} — BigBlueButton reverse-engineered UML`; }, [route]);
 
+  // Scroll back to the top when the view changes (a new level, tab, diagram, module or grouping).
+  // Changes inside one view (a selection, a connection kind, a Code step) keep the scroll position.
+  const viewKey = route.level === 'architecture' ? `a:${route.tab}`
+    : route.level === 'design' ? `d:${route.diagram ?? ''}:${route.by ?? ''}:${route.module ?? ''}` : `c:${route.diagram}`;
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    const root = document.getElementById('app-root');
+    if (root) root.scrollTop = 0;
+  }, [viewKey]);
+
   const togglePresent = () => {
     const el = document.getElementById('app-root');
     if (!document.fullscreenElement) el?.requestFullscreen?.().catch(() => setFull((f) => !f));
