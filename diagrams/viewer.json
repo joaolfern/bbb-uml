@@ -8,12 +8,12 @@
     {
       "id": "architecture",
       "name": "Architecture",
-      "purpose": "How the subsystems communicate, and how the Core-JVM code is layered"
+      "purpose": "What runs where, how the subsystems communicate, and how the Core-JVM code is layered"
     },
     {
       "id": "design",
       "name": "Design",
-      "purpose": "Design patterns found in the code, by module or by pattern"
+      "purpose": "Design patterns found in the code, by subsystem or by pattern"
     },
     {
       "id": "code",
@@ -186,7 +186,8 @@
             "CWSCALA",
             "CMSCALA",
             "CMJAVA"
-          ]
+          ],
+          "description": "The public HTTP API: creates, joins and ends meetings, manages recordings, and receives presentation uploads. A Grails application on the JVM."
         },
         {
           "alias": "APPS",
@@ -198,7 +199,8 @@
             "AASCALA",
             "CMSCALA",
             "CMJAVA"
-          ]
+          ],
+          "description": "The meeting core: keeps the state of every meeting in Pekko actors, handles the commands that arrive on Redis, and writes the database the clients read."
         },
         {
           "alias": "FSESL",
@@ -213,63 +215,72 @@
             "FCJAVA",
             "CMSCALA",
             "CMJAVA"
-          ]
+          ],
+          "description": "The bridge to FreeSWITCH: turns voice commands from Redis into Event Socket commands, and FreeSWITCH events back into Redis messages."
         },
         {
           "alias": "HTML5",
           "modules": [
             "bigbluebutton-html5"
           ],
-          "focus": []
+          "focus": [],
+          "description": "The React app that runs in the browser. It reaches the server mainly through graphql-middleware over a GraphQL WebSocket."
         },
         {
           "alias": "RAPC",
           "modules": [
             "record-and-playback"
           ],
-          "focus": []
+          "focus": [],
+          "description": "Ruby workers that archive a meeting's recorded events from Redis and process them into the playback formats."
         },
         {
           "alias": "EAC",
           "modules": [
             "bbb-export-annotations"
           ],
-          "focus": []
+          "focus": [],
+          "description": "Node workers that take jobs from a Redis list and render a presentation with its whiteboard annotations to PDF."
         },
         {
           "alias": "MWC",
           "modules": [
             "bbb-graphql-middleware"
           ],
-          "focus": []
+          "focus": [],
+          "description": "A Go gateway between the browsers and Hasura. It holds the client WebSockets, sends mutations to graphql-actions and streams some events straight from Redis."
         },
         {
           "alias": "GAC",
           "modules": [
             "bbb-graphql-actions"
           ],
-          "focus": []
+          "focus": [],
+          "description": "A Node service that turns each GraphQL mutation into a Redis message for akka-apps."
         },
         {
           "alias": "HASURA",
           "modules": [
             "bbb-graphql-server"
           ],
-          "focus": []
+          "focus": [],
+          "description": "The GraphQL engine that serves the clients' queries and subscriptions from the PostgreSQL database akka-apps writes."
         },
         {
           "alias": "LD",
           "modules": [
             "bbb-learning-dashboard"
           ],
-          "focus": []
+          "focus": [],
+          "description": "A static web page that shows a meeting's activity from a JSON file that bbb-web writes."
         },
         {
           "alias": "SNC",
           "modules": [
             "bbb-shared-notes-server"
           ],
-          "focus": []
+          "focus": [],
+          "description": "A Node server for the collaborative shared notes (Hocuspocus); it stores the notes in PostgreSQL."
         }
       ],
       "connectionKinds": [
@@ -319,7 +330,7 @@
         },
         {
           "id": "file",
-          "label": "File",
+          "label": "JSON File",
           "arrowLabels": [
             "JSON file"
           ]
@@ -331,7 +342,9 @@
             "ESL TCP"
           ]
         }
-      ]
+      ],
+      "findings": "findings/architecture.md#system-level",
+      "skill": "analyze-architecture-style"
     },
     {
       "id": "view-module-layers",
@@ -432,7 +445,31 @@
             "module": "bbb-recording-imex"
           }
         }
-      ]
+      ],
+      "findings": "findings/architecture.md#module-level",
+      "skill": "analyze-architecture-style"
+    },
+    {
+      "id": "view-deployment",
+      "level": "architecture",
+      "tab": "deployment",
+      "puml": "diagrams/architecture/view-deployment.puml",
+      "title": "Deployment",
+      "description": "deployment diagram of one BigBlueButton server: the processes, their runtimes and artifacts, and the protocols between them",
+      "findings": "findings/deployment.md",
+      "snippet": "findings/snippets/view-deployment.md",
+      "skill": "analyze-deployment"
+    },
+    {
+      "id": "view-flow-chat-message",
+      "level": "architecture",
+      "tab": "scenario",
+      "puml": "diagrams/architecture/view-flow-chat-message.puml",
+      "title": "Sending a public chat message",
+      "description": "sequence diagram of one public chat message, from the browser through GraphQL, Redis pub/sub, akka-apps and PostgreSQL back to every participant",
+      "findings": "findings/message-flows.md",
+      "snippet": "findings/snippets/view-flow-chat-message.md",
+      "skill": "trace-message-flow"
     },
     {
       "id": "adapter-OutMessageGatewayImp",

@@ -10,8 +10,14 @@ describe('routes', () => {
       expect(formatRoute(parseHash(h)!)).toBe(h);
   });
   it('rejects an unknown pattern', () => expect(parseHash('#/design?pattern=nope')).toBeNull());
-  it('breadcrumb follows the module path by default', () => {
-    expect(labels('#/design/facade-DataStore')).toEqual(['Architecture', 'Design', 'bbb-common-web', 'Facade: DataStore']);
+  it('breadcrumb follows the subsystem path by default', () => {
+    expect(labels('#/design/facade-DataStore')).toEqual(['Architecture', 'Design', 'bbb-web', 'Facade: DataStore']);
+    const p = canonicalPath(parseHash('#/design/facade-DataStore')!);
+    expect(formatRoute(p[2].route)).toBe('#/design?subsystem=WEB&module=bbb-common-web');
+  });
+  it('a module link opens the subsystem that runs it', () => {
+    expect(parseHash('#/design?module=akka-bbb-fsesl')).toMatchObject({ by: 'subsystem', subsystem: 'FSESL', module: 'akka-bbb-fsesl' });
+    expect(parseHash('#/design?module=bbb-recording-imex')).toMatchObject({ subsystem: 'bbb-recording-imex' });
   });
   it('breadcrumb follows the pattern path', () => {
     expect(labels('#/design?by=pattern&pattern=facade')).toEqual(['Architecture', 'Design', 'Facade']);

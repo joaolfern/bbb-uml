@@ -70,7 +70,7 @@ for (const [lang, slug] of Object.entries(ICONS)) {
 // ---- content commit (R-14.4): last commit touching an input, no wall-clock time ----
 let build: ViewerData['build'] = 'unknown';
 try {
-  const inputs = ['diagrams', 'findings', 'viewer', ':!viewer/dist', ':!viewer/node_modules'];
+  const inputs = ['diagrams', 'findings', '.claude/skills', 'viewer', ':!viewer/dist', ':!viewer/node_modules'];
   const out = execFileSync('git', ['log', '-1', '--format=%h%x09%cs', '--', ...inputs], { cwd: root, encoding: 'utf8' }).trim();
   const [commit, date] = out.split('\t');
   const dirty = execFileSync('git', ['status', '--porcelain', '--', ...inputs], { cwd: root, encoding: 'utf8' }).trim() !== '';
@@ -82,6 +82,7 @@ try {
 const data: ViewerData = {
   manifest: model.manifest, diagrams: model.diagrams, design: model.design, counts: model.counts,
   unassigned: model.unassigned, comm: model.comm, code, codeCommit, icons, build,
+  skills: model.skills, arch: model.arch,
 };
 
 // stable key order (R-14.3): objects sorted, arrays as built (manifest order)

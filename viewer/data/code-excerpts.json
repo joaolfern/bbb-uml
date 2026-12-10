@@ -8,55 +8,15 @@
   "imports/ui/components/common/error-boundary/component.jsx": "bigbluebutton-html5/imports/ui/components/common/error-boundary/component.jsx",
   "bbb-common-web/src/main/java/org/bigbluebutton/api/model/request/ValidationService.java": "bbb-common-web/src/main/java/org/bigbluebutton/api/service/ValidationService.java",
   "bbb-recording-imex/DataStore.java": "bbb-common-web/src/main/java/org/bigbluebutton/api/util/DataStore.java",
-  "bbb-export-annotations/shapes/process.js": "bbb-export-annotations/workers/process.js",
-  "akka-bbb-fsesl/src/main/scala/org/bigbluebutton/freeswitch.placeholder.sh": "freeswitch.placeholder.sh"
+  "bbb-export-annotations/shapes/process.js": "bbb-export-annotations/workers/process.js"
  },
  "files": {
-  "akka-bbb-apps/build.sbt": {
-   "lang": "scala",
-   "chunks": [
-    {
-     "from": 47,
-     "lines": [
-      "// See https://github.com/scala-ide/scalariform",
-      "// Config file is in ./.scalariform.conf",
-      "scalariformAutoformat := true",
-      "",
-      "scalaVersion := \"2.13.18\"",
-      "//-----------",
-      "// Packaging",
-      "//",
-      "// Reference:",
-      "// https://github.com/muuki88/sbt-native-packager-examples/tree/master/akka-server-app",
-      "// http://www.scala-sbt.org/sbt-native-packager/index.html",
-      "//-----------",
-      "mainClass := Some(\"org.bigbluebutton.Boot\")",
-      "",
-      "maintainer in Linux := \"Richard Alam <ritzalam@gmail.com>\"",
-      "",
-      "packageSummary in Linux := \"BigBlueButton Apps (Akka)\"",
-      "",
-      "packageDescription := \"\"\"BigBlueButton Core Apps in Akka.\"\"\"",
-      "",
-      "val user = \"bigbluebutton\"",
-      "",
-      "val group = \"bigbluebutton\"",
-      "",
-      "// user which will execute the application"
-     ]
-    }
-   ]
-  },
   "akka-bbb-apps/src/main/scala/org/bigbluebutton/Boot.scala": {
    "lang": "scala",
    "chunks": [
     {
-     "from": 1,
+     "from": 5,
      "lines": [
-      "package org.bigbluebutton",
-      "",
-      "import org.apache.pekko.actor.ActorSystem",
-      "import org.apache.pekko.event.Logging",
       "import org.apache.pekko.http.scaladsl.Http",
       "import org.apache.pekko.stream.ActorMaterializer",
       "import org.bigbluebutton.common2.redis.{MessageSender, RedisConfig, RedisPublisher}",
@@ -2259,41 +2219,6 @@
     }
    ]
   },
-  "akka-bbb-apps/src/main/scala/org/bigbluebutton/core2/FromAkkaAppsMsgSenderActor.scala": {
-   "lang": "scala",
-   "chunks": [
-    {
-     "from": 64,
-     "lines": [
-      "        msgSender.send(toSfuRedisChannel, json)",
-      "      case ToggleListenOnlyModeSysMsg.NAME =>",
-      "        msgSender.send(toSfuRedisChannel, json)",
-      "      case GenerateLiveKitTokenReqMsg.NAME =>",
-      "        msgSender.send(toSfuRedisChannel, json)",
-      "",
-      "      //==================================================================",
-      "      // Send chat, presentation, and whiteboard in different channels so as not to",
-      "      // flood other applications (e.g. bbb-web) with unnecessary messages",
-      "",
-      "      // Whiteboard",
-      "      case SendWhiteboardAnnotationsEvtMsg.NAME =>",
-      "        msgSender.send(\"from-akka-apps-frontend-redis-channel\", json)",
-      "      case SendCursorPositionEvtMsg.NAME =>",
-      "        msgSender.send(fromAkkaAppsRedisChannel, json)",
-      "      case ClearWhiteboardEvtMsg.NAME =>",
-      "        msgSender.send(\"from-akka-apps-frontend-redis-channel\", json)",
-      "      case DeleteWhiteboardAnnotationsEvtMsg.NAME =>",
-      "        msgSender.send(\"from-akka-apps-frontend-redis-channel\", json)",
-      "",
-      "      // Chat",
-      "      case SendPublicMessageEvtMsg.NAME =>",
-      "        msgSender.send(fromAkkaAppsChatRedisChannel, json)",
-      "      case ClearPublicChatHistoryEvtMsg.NAME =>",
-      "        msgSender.send(fromAkkaAppsChatRedisChannel, json)"
-     ]
-    }
-   ]
-  },
   "akka-bbb-apps/src/main/scala/org/bigbluebutton/core2/message/handlers/meeting/DestroyMeetingSysCmdMsgHdlr.scala": {
    "lang": "scala",
    "chunks": [
@@ -2618,47 +2543,6 @@
       "  lazy val ejectOnViolation = Try(config.getBoolean(\"apps.ejectOnViolation\")).getOrElse(false)",
       ""
      ]
-    },
-    {
-     "from": 74,
-     "lines": [
-      "  lazy val transcriptWords = Try(config.getInt(\"transcript.words\")).getOrElse(8)",
-      "  lazy val transcriptLines = Try(config.getInt(\"transcript.lines\")).getOrElse(2)",
-      "",
-      "  lazy val reduceDuplicatedPick = Try(config.getBoolean(\"apps.reduceDuplicatedPick\")).getOrElse(false)",
-      "",
-      "  // Redis server configuration",
-      "  lazy val redisHost = Try(config.getString(\"redis.host\")).getOrElse(\"127.0.0.1\")",
-      "  lazy val redisPort = Try(config.getInt(\"redis.port\")).getOrElse(6379)",
-      "  lazy val redisPassword = Try(config.getString(\"redis.password\")).getOrElse(\"\")",
-      "  lazy val redisExpireKey = Try(config.getInt(\"redis.keyExpiry\")).getOrElse(1209600)",
-      "",
-      "  // Redis channels",
-      "  lazy val toAkkaAppsRedisChannel = Try(config.getString(\"redis.toAkkaAppsRedisChannel\")).getOrElse(\"to-akka-apps-redis-channel\")",
-      "  lazy val fromAkkaAppsRedisChannel = Try(config.getString(\"redis.fromAkkaAppsRedisChannel\")).getOrElse(\"from-akka-apps-redis-channel\")",
-      "",
-      "  lazy val toVoiceConfRedisChannel = Try(config.getString(\"redis.toVoiceConfRedisChannel\")).getOrElse(\"to-voice-conf-redis-channel\")",
-      "  lazy val fromVoiceConfRedisChannel = Try(config.getString(\"redis.fromVoiceConfRedisChannel\")).getOrElse(\"from-voice-conf-redis-channel\")",
-      "",
-      "  lazy val toSfuRedisChannel = Try(config.getString(\"redis.toSfuRedisChannel\")).getOrElse(\"to-sfu-redis-channel\")",
-      "  lazy val fromSfuRedisChannel = Try(config.getString(\"redis.fromSfuRedisChannel\")).getOrElse(\"from-sfu-redis-channel\")",
-      "",
-      "  lazy val fromAkkaAppsWbRedisChannel = Try(config.getString(\"redis.fromAkkaAppsWbRedisChannel\")).getOrElse(\"from-akka-apps-wb-redis-channel\")",
-      "  lazy val fromAkkaAppsChatRedisChannel = Try(config.getString(\"redis.fromAkkaAppsChatRedisChannel\")).getOrElse(\"from-akka-apps-chat-redis-channel\")",
-      "  lazy val fromAkkaAppsPresRedisChannel = Try(config.getString(\"redis.fromAkkaAppsPresRedisChannel\")).getOrElse(\"from-akka-apps-pres-redis-channel\")",
-      "",
-      "  lazy val fromBbbWebRedisChannel = Try(config.getString(\"redis.fromBbbWebRedisChannel\")).getOrElse(\"from-bbb-web-redis-channel\")",
-      "",
-      "  lazy val analyticsIncludeChat = Try(config.getBoolean(\"analytics.includeChat\")).getOrElse(true)",
-      "",
-      "  lazy val clientSettingsPath = Try(config.getString(\"client.clientSettingsFilePath\")).getOrElse(",
-      "    \"/usr/share/bigbluebutton/html5-client/private/config/settings.yml\"",
-      "  )",
-      "  lazy val clientSettingsPathOverride = Try(config.getString(\"client.clientSettingsOverrideFilePath\")).getOrElse(",
-      "    \"/etc/bigbluebutton/bbb-html5.yml\"",
-      "  )",
-      "  // Strict validation flag - single source of truth, shared with bbb-web. Read directly from"
-     ]
     }
    ]
   },
@@ -2684,81 +2568,6 @@
       "",
       "  }",
       "}"
-     ]
-    }
-   ]
-  },
-  "akka-bbb-apps/src/universal/conf/application.conf": {
-   "lang": "text",
-   "chunks": [
-    {
-     "from": 34,
-     "lines": [
-      "    # `clientSettingsOverrideStrictValidation` property in /etc/bigbluebutton/bbb-web.properties,",
-      "    # shared with bbb-web - see SystemConfiguration.",
-      "}",
-      "",
-      "redis {",
-      "    host=\"127.0.0.1\"",
-      "    port=6379",
-      "    password=\"\"",
-      "    # recording keys should expire in 14 days",
-      "    keyExpiry=1209600",
-      "}",
-      "",
-      "postgres {",
-      "    dataSourceClass = \"org.postgresql.ds.PGSimpleDataSource\"",
-      "        properties = {",
-      "            serverName = \"127.0.0.1\"",
-      "            portNumber = \"5432\"",
-      "            databaseName = \"bbb_graphql\"",
-      "            user = \"bbb_core\"",
-      "            password = \"bbb_core\"",
-      "        }",
-      "        numThreads = 1",
-      "        maxConnections = 1",
-      "        queueSize = 20000",
-      "}",
-      "",
-      "",
-      "",
-      "expire {",
-      "  # time in seconds"
-     ]
-    }
-   ]
-  },
-  "akka-bbb-fsesl/build.sbt": {
-   "lang": "scala",
-   "chunks": [
-    {
-     "from": 48,
-     "lines": [
-      "// See https://github.com/scala-ide/scalariform",
-      "// Config file is in ./.scalariform.conf",
-      "scalariformAutoformat := true",
-      "",
-      "",
-      "//-----------",
-      "// Packaging",
-      "//",
-      "// Reference:",
-      "// https://github.com/muuki88/sbt-native-packager-examples/tree/master/akka-server-app",
-      "// http://www.scala-sbt.org/sbt-native-packager/index.html",
-      "//-----------",
-      "mainClass := Some(\"org.bigbluebutton.Boot\")",
-      "",
-      "maintainer in Linux := \"Richard Alam <ritzalam@gmail.com>\"",
-      "",
-      "packageSummary in Linux := \"BigBlueButton FS-ESL (Akka)\"",
-      "",
-      "packageDescription := \"\"\"BigBlueButton FreeSWITCH ESL in Akka.\"\"\"",
-      "",
-      "val user = \"bigbluebutton\"",
-      "",
-      "val group = \"bigbluebutton\"",
-      "",
-      "// user which will execute the application"
      ]
     }
    ]
@@ -3093,24 +2902,6 @@
   "akka-bbb-fsesl/src/main/java/org/bigbluebutton/freeswitch/voice/freeswitch/ConnectionManager.java": {
    "lang": "java",
    "chunks": [
-    {
-     "from": 1,
-     "lines": [
-      "/**",
-      " * BigBlueButton open source conferencing system - http://www.bigbluebutton.org/",
-      " * ",
-      " * Copyright (c) 2012 BigBlueButton Inc. and by respective authors (see below).",
-      " *",
-      " * This program is free software; you can redistribute it and/or modify it under the",
-      " * terms of the GNU Lesser General Public License as published by the Free Software",
-      " * Foundation; either version 3.0 of the License, or (at your option) any later",
-      " * version.",
-      " * ",
-      " * BigBlueButton is distributed in the hope that it will be useful, but WITHOUT ANY",
-      " * WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A",
-      " * PARTICULAR PURPOSE. See the GNU Lesser General Public License for more details."
-     ]
-    },
     {
      "from": 22,
      "lines": [
@@ -3580,24 +3371,6 @@
    "lang": "scala",
    "chunks": [
     {
-     "from": 1,
-     "lines": [
-      "package org.bigbluebutton",
-      "",
-      "import org.bigbluebutton.common2.bus.IncomingJsonMessageBus",
-      "import org.bigbluebutton.common2.redis.{ RedisConfig, RedisPublisher }",
-      "import org.bigbluebutton.endpoint.redis.FSESLRedisSubscriberActor",
-      "import org.bigbluebutton.freeswitch.{ RxJsonMsgHdlrActor, VoiceConferenceService }",
-      "import org.bigbluebutton.freeswitch.voice.FreeswitchConferenceEventListener",
-      "import org.bigbluebutton.freeswitch.voice.freeswitch.{ ConnectionManager, ESLEventListener, FreeswitchApplication }",
-      "import org.freeswitch.esl.client.manager.DefaultManagerConnection",
-      "import org.apache.pekko.actor.ActorSystem",
-      "import org.apache.pekko.stream.ActorMaterializer",
-      "import org.apache.pekko.http.scaladsl.Http",
-      "import org.bigbluebutton.service.HealthzService"
-     ]
-    },
-    {
      "from": 24,
      "lines": [
       "  val redisConfig = RedisConfig(redisHost, redisPort, redisPass, redisExpireKey)",
@@ -3808,42 +3581,6 @@
     }
    ]
   },
-  "akka-bbb-fsesl/src/main/scala/org/bigbluebutton/SystemConfiguration.scala": {
-   "lang": "scala",
-   "chunks": [
-    {
-     "from": 3,
-     "lines": [
-      "import scala.util.Try",
-      "import com.typesafe.config.ConfigFactory",
-      "",
-      "trait SystemConfiguration {",
-      "  val config = ConfigFactory.load()",
-      "",
-      "  // Redis server configuration",
-      "  lazy val redisHost = Try(config.getString(\"redis.host\")).getOrElse(\"127.0.0.1\")",
-      "  lazy val redisPort = Try(config.getInt(\"redis.port\")).getOrElse(6379)",
-      "  lazy val redisPassword = Try(config.getString(\"redis.password\")).getOrElse(\"\")",
-      "  lazy val redisExpireKey = Try(config.getInt(\"redis.keyExpiry\")).getOrElse(1209600)",
-      "",
-      "  lazy val eslHost = Try(config.getString(\"freeswitch.esl.host\")).getOrElse(\"127.0.0.1\")",
-      "  lazy val eslPort = Try(config.getInt(\"freeswitch.esl.port\")).getOrElse(8021)",
-      "  lazy val eslPassword = Try(config.getString(\"freeswitch.esl.password\")).getOrElse(\"ClueCon\")",
-      "  lazy val fsProfile = Try(config.getString(\"freeswitch.conf.profile\")).getOrElse(\"cdquality\")",
-      "",
-      "  lazy val toFsAppsJsonChannel = Try(config.getString(\"eventBus.toFsAppsChannel\")).getOrElse(\"to-fs-apps-json-channel\")",
-      "  lazy val fromFsAppsJsonChannel = Try(config.getString(\"eventBus.fromFsAppsChannel\")).getOrElse(\"from-fs-apps-json-channel\")",
-      "  lazy val toVoiceConfRedisChannel = Try(config.getString(\"redis.toVoiceConfRedisChannel\")).getOrElse(\"to-voice-conf-redis-channel\")",
-      "  lazy val fromVoiceConfRedisChannel = Try(config.getString(\"redis.fromVoiceConfRedisChannel\")).getOrElse(\"from-voice-conf-redis-channel\")",
-      "",
-      "  // Grab the \"interface\" parameter from the http config",
-      "  val httpHost = config.getString(\"http.interface\")",
-      "  // Grab the \"port\" parameter from the http config",
-      "  val httpPort = config.getInt(\"http.port\")"
-     ]
-    }
-   ]
-  },
   "bbb-common-message/src/main/java/org/bigbluebutton/common2/redis/pubsub/MessageReceiver.java": {
    "lang": "java",
    "chunks": [
@@ -3929,24 +3666,6 @@
    "lang": "java",
    "chunks": [
     {
-     "from": 1,
-     "lines": [
-      "/**",
-      "* BigBlueButton open source conferencing system - http://www.bigbluebutton.org/",
-      "* ",
-      "* Copyright (c) 2018 BigBlueButton Inc. and by respective authors (see below).",
-      "*",
-      "* This program is free software; you can redistribute it and/or modify it under the",
-      "* terms of the GNU Lesser General Public License as published by the Free Software",
-      "* Foundation; either version 3.0 of the License, or (at your option) any later",
-      "* version.",
-      "* ",
-      "* BigBlueButton is distributed in the hope that it will be useful, but WITHOUT ANY",
-      "* WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A",
-      "* PARTICULAR PURPOSE. See the GNU Lesser General Public License for more details."
-     ]
-    },
-    {
      "from": 26,
      "lines": [
       "",
@@ -3993,21 +3712,8 @@
      ]
     },
     {
-     "from": 83,
+     "from": 96,
      "lines": [
-      "        Boolean keyExist = commands.exists(key) == 1;",
-      "        if (keyExist) {",
-      "            Map <String, String> data = commands.hgetall(key);",
-      "            if (data.get(\"recordId\").equals(recordId) && data.get(\"caption\").equals(caption)) {",
-      "                commands.del(key);",
-      "                return true;",
-      "            }",
-      "        }",
-      "",
-      "        return false;",
-      "    }",
-      "",
-      "    public void recordMeetingInfo(String meetingId, Map<String, String> info) {",
       "        recordMeeting(Keys.MEETING_INFO + meetingId, info);",
       "    }",
       "",
@@ -4039,50 +3745,6 @@
       "                commands.hmset(event.get(\"jobId\"), event);",
       "                break;",
       "            }"
-     ]
-    },
-    {
-     "from": 141,
-     "lines": [
-      "        commands.exec();",
-      "    }",
-      "",
-      "    // @fixme: not used anywhere",
-      "    public void removeMeeting(String meetingId) {",
-      "        RedisCommands<String, String> commands = connection.sync();",
-      "        commands.multi();",
-      "        commands.del(Keys.MEETING + meetingId);",
-      "        commands.srem(Keys.MEETINGS + meetingId);",
-      "        commands.exec();",
-      "    }",
-      "",
-      "    public void recordAndExpire(String meetingId, Map<String, String> event) {",
-      "        RedisCommands<String, String> commands = connection.sync();",
-      "",
-      "        Long msgid = commands.incr(\"global:nextRecordedMsgId\");",
-      "        String key = \"recording:\" + meetingId + \":\" + msgid;",
-      "        commands.multi();",
-      "        commands.hmset(key, event);",
-      "        /**",
-      "         * We set the key to expire after 14 days as we are still recording the",
-      "         * event into redis even if the meeting is not recorded. (ralam sept 23,",
-      "         * 2015)",
-      "         */",
-      "        commands.expire(key, expireKey);",
-      "        key = \"meeting:\" + meetingId + \":recordings\";",
-      "        commands.rpush(key, Long.toString(msgid));",
-      "        commands.expire(key, expireKey);",
-      "        commands.exec();",
-      "    }",
-      "",
-      "    private String recordMeeting(String key, Map<String, String> info) {",
-      "        String result = \"\";",
-      "        RedisCommands<String, String> commands = connection.sync();",
-      "        result = commands.hmset(key, info);",
-      "        return result;",
-      "    }",
-      "",
-      "    public Boolean checkConnectionStatusBasic() {"
      ]
     }
    ]
@@ -4232,24 +3894,6 @@
   "bbb-common-web/src/main/java/org/bigbluebutton/api/MeetingService.java": {
    "lang": "java",
    "chunks": [
-    {
-     "from": 1,
-     "lines": [
-      "/**",
-      " * BigBlueButton open source conferencing system - http://www.bigbluebutton.org/",
-      " * <p>",
-      " * Copyright (c) 2012 BigBlueButton Inc. and by respective authors (see below).",
-      " * <p>",
-      " * This program is free software; you can redistribute it and/or modify it under the",
-      " * terms of the GNU Lesser General Public License as published by the Free Software",
-      " * Foundation; either version 3.0 of the License, or (at your option) any later",
-      " * version.",
-      " * <p>",
-      " * BigBlueButton is distributed in the hope that it will be useful, but WITHOUT ANY",
-      " * WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A",
-      " * PARTICULAR PURPOSE. See the GNU Lesser General Public License for more details."
-     ]
-    },
     {
      "from": 43,
      "lines": [
@@ -6447,19 +6091,8 @@
    "lang": "scala",
    "chunks": [
     {
-     "from": 1,
+     "from": 12,
      "lines": [
-      "package org.bigbluebutton.api2",
-      "",
-      "import scala.collection.JavaConverters._",
-      "import org.apache.pekko.actor.ActorSystem",
-      "import org.apache.pekko.event.Logging",
-      "import org.bigbluebutton.api.domain.{BreakoutRoomsParams, Group, LockSettingsParams}",
-      "import org.bigbluebutton.api.messaging.converters.messages._",
-      "import org.bigbluebutton.api.messaging.messages.{ChatMessageFromApi, RegisterUserSessionToken}",
-      "import org.bigbluebutton.api.service.ServiceUtils",
-      "import org.bigbluebutton.api2.bus._",
-      "import org.bigbluebutton.api2.endpoint.redis.WebRedisSubscriberActor",
       "import org.bigbluebutton.common2.redis.MessageSender",
       "import org.bigbluebutton.api2.meeting.{OldMeetingMsgHdlrActor, RegisterUser}",
       "import org.bigbluebutton.common2.domain._",
@@ -7151,45 +6784,6 @@
       "      //val xml = XML.loadFile(path)",
       "      stream = new FileInputStream(path)",
       "      reader = new InputStreamReader(stream, StandardCharsets.UTF_8.name())"
-     ]
-    }
-   ]
-  },
-  "bbb-export-annotations/config/settings.json": {
-   "lang": "json",
-   "chunks": [
-    {
-     "from": 12,
-     "lines": [
-      "    \"maxImageWidth\": 1440,",
-      "    \"maxImageHeight\": 1080,",
-      "    \"pointsPerInch\": 72,",
-      "    \"pixelsPerInch\": 96,",
-      "    \"cairoSVGUnsafeFlag\": false",
-      "  },",
-      "  \"notifier\": {",
-      "    \"pod_id\": \"DEFAULT_PRESENTATION_POD\",",
-      "    \"is_downloadable\": \"false\",",
-      "    \"msgName\": \"NewPresFileAvailableMsg\"",
-      "  },",
-      "  \"bbbWebAPI\": \"http://127.0.0.1:8090\",",
-      "  \"bbbPadsAPI\": \"http://127.0.0.1:9002\",",
-      "  \"redis\": {",
-      "    \"host\": \"127.0.0.1\",",
-      "    \"port\": 6379,",
-      "    \"password\": null,",
-      "    \"channels\": {",
-      "      \"queue\": \"exportJobs\",",
-      "      \"publish\": \"to-akka-apps-redis-channel\"",
-      "    }",
-      "  },",
-      "  \"fonts\": {",
-      "    \"draw\": \"/usr/local/share/fonts/Shantell_Sans-Tldrawish.woff2\",",
-      "    \"sans\": \"/usr/local/share/fonts/IBMPlexSans-Medium.woff2\",",
-      "    \"serif\": \"/usr/local/share/fonts/IBMPlexSerif-Medium.woff2\",",
-      "    \"mono\": \"/usr/local/share/fonts/IBMPlexMono-Medium.woff2\"",
-      "  }",
-      "}"
      ]
     }
    ]
@@ -8352,24 +7946,6 @@
    "lang": "java",
    "chunks": [
     {
-     "from": 1,
-     "lines": [
-      "/*",
-      " * Copyright 2010 david varnes.",
-      " *",
-      " * Licensed under the Apache License, version 2.0 (the \"License\"); ",
-      " * you may not use this file except in compliance with the License. ",
-      " * You may obtain a copy of the License at:",
-      " *",
-      " *    http://www.apache.org/licenses/LICENSE-2.0",
-      " *",
-      " * Unless required by applicable law or agreed to in writing, software",
-      " * distributed under the License is distributed on an \"AS IS\" BASIS, ",
-      " * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. ",
-      " * See the License for the specific language governing permissions and"
-     ]
-    },
-    {
      "from": 25,
      "lines": [
       " * initiated events, and one for the results of client requested background jobs.",
@@ -9209,149 +8785,6 @@
     }
    ]
   },
-  "bbb-graphql-actions/src/index.ts": {
-   "lang": "ts",
-   "chunks": [
-    {
-     "from": 46,
-     "lines": [
-      "    };",
-      "",
-      "    // If in debug mode, log the input and output information.",
-      "    if(DEBUG) {",
-      "      console.log(util.inspect({",
-      "        input: { actionName, input, sessionVariables },",
-      "        output: { redisPayload },",
-      "      }, { depth: null, colors: true }));",
-      "    }",
-      "",
-      "    // Publish the constructed payload to Redis.",
-      "    if(actionName == 'userThirdPartyInfoResquest') {",
-      "      await redisClient.publish('to-third-party-redis-channel', JSON.stringify(redisPayload));",
-      "    } else {",
-      "      await redisClient.publish('to-akka-apps-redis-channel', JSON.stringify(redisPayload));",
-      "    }",
-      "",
-      "    // Send a success response.",
-      "    res.status(200).json(true);",
-      "",
-      "  } catch (error) {",
-      "    const actionName = req.body?.action?.name || 'Unidentified Action';",
-      "",
-      "    if (error instanceof ValidationError) {",
-      "      res.status(error.status).send({message: `${actionName}: ${error.message}`});",
-      "    } else {",
-      "      console.error(error);"
-     ]
-    }
-   ]
-  },
-  "bbb-graphql-middleware/config/config.yml": {
-   "lang": "yaml",
-   "chunks": [
-    {
-     "from": 18,
-     "lines": [
-      "  # Maximum query depth when querying relationships.",
-      "  max_query_depth: 6",
-      "  # Maximum length of the mutation body.",
-      "  # A high number is recommended because the whiteboard annotations can be large.",
-      "  max_mutation_length: 10000",
-      "  # If you are running a cluster proxy setup, you need to allow the url of the Frontend",
-      "  # Add an Authorized Cross Origin. See https://docs.bigbluebutton.org/administration/cluster-proxy",
-      "  #authorized_cross_origin: 'bbb-proxy.example.com'",
-      "  json_patch_disabled: false",
-      "  subscriptions_allowed_list:",
-      "  subscriptions_denied_list:",
-      "  websocket_idle_timeout_seconds: 60",
-      "redis:",
-      "  host: 127.0.0.1",
-      "  port: 6379",
-      "  password: \"\"",
-      "hasura:",
-      "  url: ws://127.0.0.1:8185/v1/graphql",
-      "graphql-actions:",
-      "  url: http://127.0.0.1:8093",
-      "auth_hook:",
-      "  url: http://127.0.0.1:8090/bigbluebutton/connection/checkGraphqlAuthorization",
-      "session_vars_hook:",
-      "  url: http://127.0.0.1:8901/userInfo",
-      "prometheus_advanced_metrics_enabled: false",
-      "log_level: INFO",
-      "# If set, all received queries will be dumped to the specified path, e.g /tmp/queries-dump",
-      "dump_queries_dir:"
-     ]
-    }
-   ]
-  },
-  "bbb-graphql-server/metadata/databases/databases.yaml": {
-   "lang": "yaml",
-   "chunks": [
-    {
-     "from": 3,
-     "lines": [
-      "  configuration:",
-      "    connection_info:",
-      "      database_url:",
-      "        from_env: HASURA_GRAPHQL_DATABASE_URL",
-      "      isolation_level: read-committed",
-      "      pool_settings:",
-      "        connection_lifetime: 600",
-      "        idle_timeout: 180",
-      "        max_connections: 50",
-      "        retries: 1",
-      "      use_prepared_statements: true",
-      "  tables: \"!include default/tables/tables.yaml\"",
-      "- name: BigBlueButton",
-      "  kind: postgres",
-      "  configuration:",
-      "    connection_info:",
-      "      database_url: postgres://bbb_hasura:bbb_hasura@127.0.0.1:5432/bbb_graphql",
-      "      isolation_level: read-committed",
-      "      pool_settings:",
-      "        connection_lifetime: 300",
-      "        max_connections: 100",
-      "      use_prepared_statements: true",
-      "  tables: \"!include BigBlueButton/tables/tables.yaml\""
-     ]
-    }
-   ]
-  },
-  "bbb-learning-dashboard/src/App.js": {
-   "lang": "js",
-   "chunks": [
-    {
-     "from": 302,
-     "lines": [
-      "",
-      "    const isStandaloneMode = process.env.REACT_APP_STANDALONE_MODE === 'true';",
-      "",
-      "    if (isStandaloneMode) {",
-      "      fetch('learning_dashboard_data.json')",
-      "        .then((response) => {",
-      "          if (!response.ok) throw new Error('not found');",
-      "          return response.json();",
-      "        })",
-      "        .then(handleSuccess)",
-      "        .catch(handleFailure);",
-      "    } else if (learningDashboardAccessToken !== '') {",
-      "      fetch(`${meetingId}/${learningDashboardAccessToken}/learning_dashboard_data.json`)",
-      "        .then((response) => response.json())",
-      "        .then(handleSuccess)",
-      "        .catch(handleFailure);",
-      "    } else if (sessionToken !== '') {",
-      "      const url = new URL('/bigbluebutton/api/learningDashboard', window.location);",
-      "      fetch(`${url}?sessionToken=${sessionToken}`, { credentials: 'include' })",
-      "        .then((response) => response.json())",
-      "        .then((json) => {",
-      "          if (json.response.returncode === 'SUCCESS') {",
-      "            const jsonData = JSON.parse(json.response.data);",
-      "            handleSuccess(jsonData);",
-      "          } else {"
-     ]
-    }
-   ]
-  },
   "bbb-recording-imex/README.md": {
    "lang": "text",
    "chunks": [
@@ -9420,24 +8853,6 @@
   "bbb-recording-imex/src/main/java/org/bigbluebutton/RecordingExportHandler.java": {
    "lang": "java",
    "chunks": [
-    {
-     "from": 1,
-     "lines": [
-      "package org.bigbluebutton;",
-      "",
-      "import org.bigbluebutton.api.model.entity.Recording;",
-      "import org.bigbluebutton.api.util.DataStore;",
-      "import org.bigbluebutton.api.service.XmlService;",
-      "import org.bigbluebutton.api.service.impl.XmlServiceImpl;",
-      "import org.slf4j.Logger;",
-      "import org.slf4j.LoggerFactory;",
-      "import org.w3c.dom.Document;",
-      "import org.w3c.dom.Node;",
-      "import org.w3c.dom.NodeList;",
-      "import org.xml.sax.InputSource;",
-      ""
-     ]
-    },
     {
      "from": 18,
      "lines": [
@@ -9578,50 +8993,6 @@
       "        return recording;",
       "    }",
       "}"
-     ]
-    }
-   ]
-  },
-  "bbb-shared-notes-server/config/default.yml": {
-   "lang": "yaml",
-   "chunks": [
-    {
-     "from": 13,
-     "lines": [
-      "  runnerScript: /usr/share/bbb-shared-notes-server/run-in-systemd.sh",
-      "  timeout: 30",
-      "",
-      "bbbWeb:",
-      "  host: 127.0.0.1",
-      "  port: 8090",
-      "  presentationEndpoint: /bigbluebutton/presentation",
-      "  checkAuthorizationEndpoint: /bigbluebutton/connection/checkGraphqlAuthorization",
-      "",
-      "log:",
-      "  level: info",
-      "",
-      "redis:",
-      "  host: 127.0.0.1",
-      "  port: 6379",
-      "  password: null",
-      "  channels:",
-      "    publish:",
-      "      - to-akka-apps-redis-channel",
-      "    subscribe:",
-      "      - from-akka-apps-redis-channel",
-      "      - from-etherpad-redis-channel",
-      "",
-      "rateLimit:",
-      "  maxRequestsPerWindow: 60",
-      "  windowInSeconds: 60",
-      "",
-      "postgres:",
-      "  host: 127.0.0.1",
-      "  port: 5432",
-      "  database: blocknote_app",
-      "  user: blocknote_app",
-      "  password: blocknote_app # NOSONAR",
-      "  documentExpireMinutesAfterMeetingEnd: 60"
      ]
     }
    ]
@@ -12636,36 +12007,6 @@
       "        } else if (tsNow - tsLastPingMessageRef.current < boundary.current && !connectionStatus.getPingIsComing()) {",
       "          connectionStatus.setPingIsComing(true);",
       "        }"
-     ]
-    },
-    {
-     "from": 204,
-     "lines": [
-      "      const sessionToken = Auth.sessionToken as string | null;",
-      "      if (!sessionToken) {",
-      "        loadingContextInfo.setLoading(false);",
-      "        throw new Error('Missing session token');",
-      "      }",
-      "      sessionStorage.setItem('sessionToken', sessionToken);",
-      "",
-      "      const clientSessionUUID = sessionStorage.getItem('clientSessionUUID');",
-      "      const { isMobile } = deviceInfo;",
-      "",
-      "      let wsLink;",
-      "      try {",
-      "        const subscription = createClient({",
-      "          url: graphqlUrl,",
-      "          retryAttempts: numberOfAttempts.current,",
-      "          keepAlive: 99999999999,",
-      "          retryWait: async () => {",
-      "            return new Promise((res) => {",
-      "              setTimeout(() => {",
-      "                res();",
-      "              }, 10_000);",
-      "            });",
-      "          },",
-      "          shouldRetry: (error) => {",
-      "            const isDetailedError = isDetailedErrorObject(error);"
      ]
     },
     {
@@ -16249,41 +15590,6 @@
     }
    ]
   },
-  "bigbluebutton-web/build.gradle": {
-   "lang": "groovy",
-   "chunks": [
-    {
-     "from": 91,
-     "lines": [
-      "//  implementation \"org.grails.plugins:external-config:1.2.2\"",
-      "//  implementation \"org.yaml:snakeyaml:1.33\"",
-      "",
-      "  implementation \"jakarta.validation:jakarta.validation-api:3.0.2\"",
-      "  implementation \"org.hibernate.validator:hibernate-validator:8.0.1.Final\"",
-      "  implementation \"org.glassfish:jakarta.el:4.0.2\"",
-      "",
-      "  implementation \"org.apache.xmlbeans:xmlbeans:5.0.3\"",
-      "  implementation \"org.apache.groovy:groovy-xml\"",
-      "  implementation 'org.apache.commons:commons-compress:1.27.0'",
-      "",
-      "  implementation \"org.bigbluebutton:bbb-common-message_2.13:0.0.22-SNAPSHOT\"",
-      "  implementation \"org.bigbluebutton:bbb-common-web:0.0.5-SNAPSHOT\"",
-      "",
-      "  implementation \"io.lettuce:lettuce-core\"",
-      "  implementation \"io.projectreactor:reactor-core:3.6.0\"",
-      "  implementation \"org.reactivestreams:reactive-streams:1.0.4\"",
-      "",
-      "  implementation \"org.freemarker:freemarker:2.3.34\"",
-      "  implementation \"com.google.code.gson:gson:2.11.0\"",
-      "  implementation \"org.json:json:20241224\"",
-      "  implementation \"com.zaxxer:nuprocess:2.0.6\"",
-      "  implementation \"net.java.dev.jna:jna:5.14.0\"",
-      "",
-      "  console \"org.apache.grails:grails-console:${grailsVersion}\""
-     ]
-    }
-   ]
-  },
   "bigbluebutton-web/grails-app/conf/spring/doc-conversion.xml": {
    "lang": "xml",
    "chunks": [
@@ -16493,24 +15799,6 @@
    "lang": "groovy",
    "chunks": [
     {
-     "from": 1,
-     "lines": [
-      "/**",
-      " ** BigBlueButton open source conferencing system - http://www.bigbluebutton.org/",
-      " *",
-      " * Copyright (c) 2012 BigBlueButton Inc. and by respective authors (see below).",
-      " *",
-      " * This program is free software; you can redistribute it and/or modify it under the",
-      " * terms of the GNU Lesser General Public License as published by the Free Software",
-      " * Foundation; either version 3.0 of the License, or (at your option) any later",
-      " * version.",
-      " *",
-      " * BigBlueButton is distributed in the hope that it will be useful, but WITHOUT ANY",
-      " * WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A",
-      " * PARTICULAR PURPOSE. See the GNU Lesser General Public License for more details."
-     ]
-    },
-    {
      "from": 42,
      "lines": [
       "import org.bigbluebutton.presentation.UploadedPresentation",
@@ -16638,46 +15926,9 @@
     }
    ]
   },
-  "bigbluebutton-web/grails-app/init/org/bigbluebutton/web/BootStrap.groovy": {
-   "lang": "groovy",
-   "chunks": [
-    {
-     "from": 1,
-     "lines": [
-      "package org.bigbluebutton.web",
-      "",
-      "class BootStrap {",
-      "",
-      "    def init = { servletContext ->",
-      "    }",
-      "    def destroy = {",
-      "    }",
-      "}"
-     ]
-    }
-   ]
-  },
   "bigbluebutton-web/grails-app/services/org/bigbluebutton/web/services/PresentationService.groovy": {
    "lang": "groovy",
    "chunks": [
-    {
-     "from": 1,
-     "lines": [
-      "/**",
-      " * BigBlueButton open source conferencing system - http://www.bigbluebutton.org/",
-      " *",
-      " * Copyright (c) 2014 BigBlueButton Inc. and by respective authors (see below).",
-      " *",
-      " * This program is free software; you can redistribute it and/or modify it under the",
-      " * terms of the GNU Lesser General Public License as published by the Free Software",
-      " * Foundation; either version 3.0 of the License, or (at your option) any later",
-      " * version.",
-      " *",
-      " * BigBlueButton is distributed in the hope that it will be useful, but WITHOUT ANY",
-      " * WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A",
-      " * PARTICULAR PURPOSE. See the GNU Lesser General Public License for more details."
-     ]
-    },
     {
      "from": 163,
      "lines": [
@@ -16723,29 +15974,6 @@
     }
    ]
   },
-  "bigbluebutton-web/src/main/groovy/org/bigbluebutton/api/RecordingServiceHelperImp.groovy": {
-   "lang": "groovy",
-   "chunks": [
-    {
-     "from": 1,
-     "lines": [
-      "/**",
-      "* BigBlueButton open source conferencing system - http://www.bigbluebutton.org/",
-      "*",
-      "* Copyright (c) 2012 BigBlueButton Inc. and by respective authors (see below).",
-      "*",
-      "* This program is free software; you can redistribute it and/or modify it under the",
-      "* terms of the GNU Lesser General Public License as published by the Free Software",
-      "* Foundation; either version 3.0 of the License, or (at your option) any later",
-      "* version.",
-      "*",
-      "* BigBlueButton is distributed in the hope that it will be useful, but WITHOUT ANY",
-      "* WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A",
-      "* PARTICULAR PURPOSE. See the GNU Lesser General Public License for more details."
-     ]
-    }
-   ]
-  },
   "bigbluebutton-web/src/test/groovy/org/bigbluebutton/web/controllers/ValidationServiceChecksumSpec.groovy": {
    "lang": "groovy",
    "chunks": [
@@ -16777,24 +16005,6 @@
       "  def \"getJoinUrl without duplicate checksums reports a session violation, not a checksum one\"() {",
       "    given: \"a single checksum, which getJoinUrl has no constraint for\"",
       "    request.addParameter(\"checksum\", CHECKSUM_A)"
-     ]
-    }
-   ]
-  },
-  "freeswitch.placeholder.sh": {
-   "lang": "text",
-   "chunks": [
-    {
-     "from": 1,
-     "lines": [
-      "#!/bin/bash",
-      "",
-      "mkdir freeswitch",
-      "cd freeswitch",
-      "git init",
-      "git remote add origin https://github.com/signalwire/freeswitch.git",
-      "git fetch --depth 1 origin v1.11.3",
-      "git checkout FETCH_HEAD"
      ]
     }
    ]
@@ -17199,41 +16409,6 @@
       "          entry[:audios].each_with_index do |audio_data, idx|",
       "            filename = audio_data[:filename]",
       "            seek     = audio_data[:timestamp]"
-     ]
-    }
-   ]
-  },
-  "record-and-playback/core/lib/recordandplayback/events_archiver.rb": {
-   "lang": "ruby",
-   "chunks": [
-    {
-     "from": 126,
-     "lines": [
-      "        \"current_time\" => Time.now.to_i, # unix timestamp",
-      "        \"version\" => \"0.0.1\"",
-      "      }",
-      "    end",
-      "",
-      "    def build_message(header, payload)",
-      "      return {",
-      "        \"header\" => header,",
-      "        \"payload\" => payload",
-      "      }",
-      "    end",
-      "",
-      "    RECORDINGS_CHANNEL = \"bigbluebutton:from-rap\"",
-      "    RAP_STATUS_LIST = \"bigbluebutton:rap:status\"",
-      "",
-      "    def put_message(message_type, meeting_id, additional_payload = {})",
-      "      events_xml = \"#{$raw_recording_dir}/#{meeting_id}/events.xml\"",
-      "      if File.exist?(events_xml)",
-      "        additional_payload.merge!({",
-      "          \"external_meeting_id\" => BigBlueButton::Events.get_external_meeting_id(events_xml)",
-      "        })",
-      "      end",
-      "",
-      "      msg = build_message build_header(message_type), additional_payload.merge({",
-      "        \"record_id\" => meeting_id,"
      ]
     }
    ]

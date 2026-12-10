@@ -1,12 +1,12 @@
 // Design level: index by module or by pattern (R-6, design §7.9) and the pattern
 // diagram view with its evidence panel (R-7, design §7.8).
 import { Accordion, Tabs } from 'radix-ui';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Route, Citation, DesignDiagramEntry, Via } from '../types.ts';
-import { data, designEntries, designEntry, moduleOf } from '../data.ts';
+import { data, designEntries, designEntry, moduleOf, subsystemGroups, groupById, isSharedModule, type SubsystemGroup } from '../data.ts';
 import { PATTERN_NAMES, diagramTitle, formatRoute } from '../lib/route.ts';
 import { DiagramCanvas, ZoomControls } from './DiagramCanvas.tsx';
-import { Caption, Chip, Dashed, LangChip, RoleChip } from './ui.tsx';
+import { SkillLink, Caption, Chip, Dashed, LangChip, RoleChip } from './ui.tsx';
 import { Markdown } from './CodePage.tsx';
 
 type IndexRoute = Extract<Route, { level: 'design'; diagram?: undefined }>;
@@ -33,25 +33,32 @@ function DiagramLink({ d, navigate, showModule = false, via }: { d: DesignDiagra
   );
 }
 
-function ModuleGroup({ moduleId, navigate }: { moduleId: string; navigate: (r: Route) => void }) {
+function hasFindings(moduleId: string, p: string) {
+  const c = data.counts[moduleId]?.[p];
+  return designEntries.some((d) => d.module === moduleId && d.pattern === p) || (!!c && c.confirmed + c.probable + c.hypothesis > 0);
+}
+
+/** One code module inside a subsystem card: its patterns as an accordion (R-6). */
+function ModuleSection({ moduleId, navigate, focused }: { moduleId: string; navigate: (r: Route) => void; focused: boolean }) {
   const m = moduleOf(moduleId)!;
   const counts = data.counts[moduleId] ?? {};
   const patterns = data.manifest.patterns.filter((p) => counts[p] || designEntries.some((d) => d.module === moduleId && d.pattern === p));
-  const withFindings = patterns.filter((p) => designEntries.some((d) => d.module === moduleId && d.pattern === p) || (counts[p] && counts[p].confirmed + counts[p].probable + counts[p].hypothesis > 0));
+  const withFindings = patterns.filter((p) => hasFindings(moduleId, p));
   const onlyRejected = patterns.filter((p) => !withFindings.includes(p));
   return (
-    <section className="flex-[999_1_640px] min-w-0 border border-border rounded-[14px] bg-white shadow-card px-6 py-5.5">
-      <div className="flex flex-wrap justify-between items-baseline gap-3 pb-2">
-        <div className="flex flex-col gap-1.5">
-          <Caption>Code module · top-level directory of the BBB repository</Caption>
-          <h2 className="m-0 text-[28px] font-semibold font-mono">{m.label}</h2>
-        </div>
+    <div id={`module-${moduleId}`} className={`scroll-mt-6 border-t border-border pt-3.5 pb-1 ${focused ? 'rounded-lg -mx-3 px-3 bg-[rgb(15_112_215/.05)] ring-2 ring-[rgb(15_112_215/.35)]' : ''}`}>
+      <div className="flex flex-wrap justify-between items-center gap-2 pb-1">
         <div className="flex flex-wrap items-center gap-2">
-          {m.languages.map((l) => <LangChip key={l} lang={l} />)}
+          <Caption>Code module</Caption>
+          <h3 className="m-0 text-lg font-semibold font-mono">{m.label}</h3>
+          {isSharedModule(moduleId) && <Chip>shared library</Chip>}
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {m.languages.map((l) => <LangChip key={l} lang={l} small />)}
           {m.coreJvm && <Chip kind="confirmed">Core-JVM</Chip>}
         </div>
       </div>
-      {withFindings.length === 0 && <p className="m-0 py-3 text-muted border-t border-dashed border-border-2">No pattern findings.</p>}
+      {withFindings.length === 0 && <p className="m-0 py-2 text-sm text-muted">No pattern findings.</p>}
       <Accordion.Root type="multiple" defaultValue={withFindings}>
         {withFindings.map((p) => {
           const ds = designEntries.filter((d) => d.module === moduleId && d.pattern === p).sort((a, b) => ROLE_ORDER[a.role] - ROLE_ORDER[b.role]);
@@ -69,6 +76,7 @@ function ModuleGroup({ moduleId, navigate }: { moduleId: string; navigate: (r: R
                       </span>
                     )}
                   </Accordion.Trigger>
+                  <SkillLink pattern={p} navigate={navigate} label />
                 </Accordion.Header>
                 <Accordion.Content>
                   <ul className="list-none m-0 p-0 flex flex-col gap-0.5">
@@ -82,10 +90,36 @@ function ModuleGroup({ moduleId, navigate }: { moduleId: string; navigate: (r: R
         })}
       </Accordion.Root>
       {onlyRejected.length > 0 && (
-        <div className="pt-3.5 border-t border-dashed border-border-2 text-sm text-muted">
+        <div className="py-2.5 border-t border-dashed border-border-2 text-sm text-muted">
           No findings: {onlyRejected.map((p) => `${PATTERN_NAMES[p]} (${counts[p]?.rejected ?? 0} rejected)`).join(' · ')}
         </div>
       )}
+    </div>
+  );
+}
+
+/** A running subsystem (as on the Architecture level) and the code modules it is built from. */
+function SubsystemCard({ group, navigate, focusModule: requested }: { group: SubsystemGroup; navigate: (r: Route) => void; focusModule?: string }) {
+  // pointing at one module only matters when the subsystem has several; the first is already in view
+  const focusModule = group.modules.length > 1 ? requested : undefined;
+  useEffect(() => {
+    if (!focusModule || focusModule === group.modules[0]) return;
+    // after the app's scroll-to-top for a new view (it runs after this child effect)
+    const t = setTimeout(() => document.getElementById(`module-${focusModule}`)?.scrollIntoView({ block: 'nearest' }), 60);
+    return () => clearTimeout(t);
+  }, [focusModule, group.modules]);
+  return (
+    <section className="flex-[999_1_640px] min-w-0 border border-border rounded-[14px] bg-white shadow-card px-6 py-5.5 flex flex-col gap-3">
+      <div className="flex flex-col gap-1.5">
+        <Caption>{group.process ? 'Subsystem · running process' : 'Code module · not part of a running process'}</Caption>
+        <h2 className="m-0 text-[28px] font-semibold font-mono">{group.label}</h2>
+        {group.process && (
+          <p className="m-0 text-sm text-muted">
+            Built from {group.modules.length} code module{group.modules.length === 1 ? '' : 's'}: <span className="font-mono text-text">{group.modules.join(', ')}</span>
+          </p>
+        )}
+      </div>
+      {group.modules.map((m) => <ModuleSection key={m} moduleId={m} navigate={navigate} focused={m === focusModule} />)}
     </section>
   );
 }
@@ -107,69 +141,69 @@ function NoDiagramRows({ rows }: { rows: { central: string; confidence: string }
   );
 }
 
-function CompactCard({ moduleId, navigate }: { moduleId: string; navigate: (r: Route) => void }) {
-  const m = moduleOf(moduleId)!;
-  const ds = designEntries.filter((d) => d.module === moduleId);
-  const counts = data.counts[moduleId] ?? {};
-  const found = (p: string) => { const c = counts[p]; return !!c && c.confirmed + c.probable + c.hypothesis > 0; };
-  const pats = data.manifest.patterns.filter((p) => ds.some((d) => d.pattern === p) || found(p));
+function CompactCard({ group, navigate }: { group: SubsystemGroup; navigate: (r: Route) => void }) {
+  const ds = designEntries.filter((d) => group.modules.includes(d.module));
+  const langs = [...new Set(group.modules.flatMap((m) => moduleOf(m)?.languages ?? []))].slice(0, 3);
+  const pats = data.manifest.patterns.filter((p) => group.modules.some((m) => hasFindings(m, p)) || ds.some((d) => d.pattern === p));
+  const go = () => navigate({ level: 'design', by: 'subsystem', subsystem: group.id });
   return (
-    <a href={`#/design?module=${moduleId}`} onClick={(e) => { e.preventDefault(); navigate({ level: 'design', by: 'module', module: moduleId }); }}
-      className="flex flex-col gap-2.5 p-4 border border-border rounded-[14px] bg-panel-2 no-underline text-text hover:border-bbb-blue">
+    // a div, not a link: the pattern rows hold their own Skill shortcuts (links cannot nest)
+    <div role="link" tabIndex={0} aria-label={`Design patterns of ${group.label}`}
+      onClick={go} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } }}
+      className="flex flex-col gap-2.5 p-4 border border-border rounded-[14px] bg-panel-2 text-text cursor-pointer hover:border-bbb-blue outline-none focus-visible:border-bbb-blue">
       <div className="flex flex-wrap justify-between gap-2 items-center">
-        <span className="font-mono text-sm font-semibold">{m.label}</span>
-        <span className="flex flex-wrap gap-1.5">{m.languages.map((l) => <LangChip key={l} lang={l} small />)}</span>
+        <span className="font-mono text-sm font-semibold">{group.label}</span>
+        <span className="flex flex-wrap gap-1.5">{langs.map((l) => <LangChip key={l} lang={l} small />)}</span>
       </div>
       {pats.length === 0
         ? <span className="text-sm text-ext">No pattern findings</span>
         : (
           <ul className="list-none m-0 p-0 flex flex-col gap-1.5 text-sm">
             {pats.map((p) => {
-              const pd = ds.filter((d) => d.pattern === p);
-              const pres = pd.find((d) => d.role === 'presented');
-              const c = counts[p];
-              const n = (c?.confirmed ?? 0) + (c?.probable ?? 0) + (c?.hypothesis ?? 0);
+              let n = 0;
+              for (const m of group.modules) { const c = data.counts[m]?.[p]; n += (c?.confirmed ?? 0) + (c?.probable ?? 0) + (c?.hypothesis ?? 0); }
+              const pres = ds.find((d) => d.pattern === p && d.role === 'presented');
               const label = n > 0 ? `${n} ${n === 1 ? 'finding' : 'findings'}` : pres ? '1 finding' : 'rejected';
-              return <li key={p} className="flex justify-between gap-2"><span>{PATTERN_NAMES[p]}</span><span className="font-mono text-xs text-muted">{label}</span></li>;
+              return <li key={p} className="flex justify-between items-center gap-2"><span className="flex items-center gap-1">{PATTERN_NAMES[p]}<SkillLink pattern={p} navigate={navigate} /></span><span className="font-mono text-xs text-muted whitespace-nowrap">{label}</span></li>;
             })}
           </ul>
         )}
-    </a>
+    </div>
   );
 }
 
 export function DesignIndex({ route, navigate }: { route: IndexRoute; navigate: (r: Route) => void }) {
-  const modules = data.manifest.modules.map((m) => m.id);
   const tabTrigger = 'inline-flex items-center min-h-10 px-4 rounded-lg text-[15px] text-muted cursor-pointer data-[state=active]:bg-white data-[state=active]:text-bbb-navy data-[state=active]:font-semibold data-[state=active]:shadow-[0_1px_2px_rgba(15,20,25,.08)]';
+  const sel = groupById(route.subsystem);
   return (
-    <Tabs.Root value={route.by} onValueChange={(v) => navigate({ level: 'design', by: v as 'module' | 'pattern', module: v === 'module' ? route.module : undefined, pattern: v === 'pattern' ? route.pattern : undefined })}
+    <Tabs.Root value={route.by} onValueChange={(v) => navigate({ level: 'design', by: v as 'subsystem' | 'pattern', subsystem: v === 'subsystem' ? route.subsystem : undefined, pattern: v === 'pattern' ? route.pattern : undefined })}
       className="flex-[999_1_720px] min-w-0 flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Tabs.List aria-label="Group design patterns" className="inline-flex gap-1 p-1 rounded-[10px] bg-panel-2 border border-border">
-          <Tabs.Trigger value="module" className={tabTrigger}>By module</Tabs.Trigger>
+          <Tabs.Trigger value="subsystem" className={tabTrigger}>By subsystem</Tabs.Trigger>
           <Tabs.Trigger value="pattern" className={tabTrigger}>By pattern</Tabs.Trigger>
         </Tabs.List>
-        {route.module && (
-          <span className="text-sm text-muted">Filtered to <strong className="font-mono text-bbb-navy">{route.module}</strong> ·{' '}
-            <a href="#/design" onClick={(e) => { e.preventDefault(); navigate({ level: 'design', by: 'module' }); }}>Show all modules</a></span>
+        {sel && (
+          <span className="text-sm text-muted">Filtered to <strong className="font-mono text-bbb-navy">{sel.label}</strong> ·{' '}
+            <a href="#/design" onClick={(e) => { e.preventDefault(); navigate({ level: 'design', by: 'subsystem' }); }}>Show all subsystems</a></span>
         )}
         {route.pattern && (
           <span className="text-sm text-muted">Filtered to <strong className="text-bbb-navy">{PATTERN_NAMES[route.pattern]}</strong> ·{' '}
             <a href="#/design?by=pattern" onClick={(e) => { e.preventDefault(); navigate({ level: 'design', by: 'pattern' }); }}>Show all patterns</a></span>
         )}
       </div>
-      <Tabs.Content value="module" className="outline-none">
-        {route.module ? (
+      <Tabs.Content value="subsystem" className="outline-none">
+        {sel ? (
           <div className="flex flex-wrap gap-6 items-start">
-            <ModuleGroup moduleId={route.module} navigate={navigate} />
-            <aside aria-label="Other modules" className="flex-[1_1_300px] max-w-[400px] min-w-0 flex flex-col gap-3">
-              <Caption>Other modules · {modules.length - 1}</Caption>
-              {modules.filter((m) => m !== route.module).map((m) => <CompactCard key={m} moduleId={m} navigate={navigate} />)}
+            <SubsystemCard group={sel} navigate={navigate} focusModule={route.module} />
+            <aside aria-label="Other subsystems" className="flex-[1_1_300px] max-w-[400px] min-w-0 flex flex-col gap-3">
+              <Caption>Other subsystems · {subsystemGroups.length - 1}</Caption>
+              {subsystemGroups.filter((g) => g.id !== sel.id).map((g) => <CompactCard key={g.id} group={g} navigate={navigate} />)}
             </aside>
           </div>
         ) : (
           <div className="flex flex-col gap-4">
-            {modules.map((m) => <ModuleGroup key={m} moduleId={m} navigate={navigate} />)}
+            {subsystemGroups.map((g) => <SubsystemCard key={g.id} group={g} navigate={navigate} />)}
             {data.unassigned.length > 0 && (
               <div className="p-4 border border-dashed border-border-2 rounded-[14px] text-sm text-muted">Unassigned: {data.unassigned.length} rows whose module could not be determined.</div>
             )}
@@ -182,12 +216,15 @@ export function DesignIndex({ route, navigate }: { route: IndexRoute; navigate: 
           if (!ds.length) return null;
           return (
             <section key={p} className="border border-border rounded-[14px] bg-white shadow-card px-6 py-4">
-              <h2 className="m-0 mb-2 text-lg font-semibold text-bbb-navy">
-                {route.pattern ? PATTERN_NAMES[p] : (
-                  <a href={formatRoute({ level: 'design', by: 'pattern', pattern: p })} onClick={(e) => { e.preventDefault(); navigate({ level: 'design', by: 'pattern', pattern: p }); }}
-                    className="no-underline text-bbb-navy hover:underline">{PATTERN_NAMES[p]}</a>
-                )}
-              </h2>
+              <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2">
+                <h2 className="m-0 text-lg font-semibold text-bbb-navy">
+                  {route.pattern ? PATTERN_NAMES[p] : (
+                    <a href={formatRoute({ level: 'design', by: 'pattern', pattern: p })} onClick={(e) => { e.preventDefault(); navigate({ level: 'design', by: 'pattern', pattern: p }); }}
+                      className="no-underline text-bbb-navy hover:underline">{PATTERN_NAMES[p]}</a>
+                  )}
+                </h2>
+                <SkillLink pattern={p} navigate={navigate} label />
+              </div>
               <ul className="list-none m-0 p-0 flex flex-col gap-0.5">{ds.map((d) => <DiagramLink key={d.id} d={d} navigate={navigate} showModule via="pattern" />)}</ul>
             </section>
           );
@@ -233,6 +270,7 @@ export function DesignView({ id, via, navigate }: { id: string; via?: Via; navig
                 <Caption>Design — {diagramTitle(id)}</Caption>
                 <Chip>{PATTERN_NAMES[d.pattern]}</Chip><RoleChip role={d.role} />
                 {conf && conf !== 'unknown' && <Chip kind={conf}>{conf}</Chip>}
+                <SkillLink pattern={d.pattern} navigate={navigate} />
               </div>
               <ZoomControls {...z} />
             </div>
@@ -276,6 +314,7 @@ export function DesignView({ id, via, navigate }: { id: string; via?: Via; navig
             <Dashed />
             <p className="m-0 text-sm text-muted">Click an element of the diagram to see the evidence comments behind it.</p>
             <p className="m-0 text-sm text-muted">Source: <span className="font-mono">{d.findings}</span>{d.snippet && <> · <span className="font-mono">{d.snippet}</span></>}</p>
+            <span className="self-start"><SkillLink pattern={d.pattern} navigate={navigate} label /></span>
           </>
         )}
         <Dashed />
@@ -310,15 +349,15 @@ function RelatedNav({ d, via, navigate }: { d: DesignDiagramEntry; via?: Via; na
     const to: Route = { level: 'design', diagram: x.id, via: v };
     return <a href={formatRoute(to)} aria-label={label} onClick={(e) => { e.preventDefault(); navigate(to); }} className={cls}>{body}</a>;
   };
-  const step = 'flex-1 min-w-0 inline-flex items-center gap-1.5 min-h-10 px-3 border border-border-2 rounded-lg bg-white text-[13px] text-text no-underline hover:border-bbb-blue';
+  const step = 'w-full min-w-0 flex items-center gap-1.5 min-h-10 px-3 border border-border-2 rounded-lg bg-white text-[13px] text-text no-underline hover:border-bbb-blue';
   return (
     <nav aria-label="Related diagrams" className="flex flex-col gap-2.5">
       <Dashed />
       <Caption>{via === 'pattern' ? PATTERN_NAMES[d.pattern] : d.module} · {i + 1} of {sibs.length}</Caption>
       {sibs.length > 1 && (
-        <div className="flex gap-2">
-          {prev ? link(prev, via, step, <><span aria-hidden="true">‹</span><span className="font-mono truncate">{prev.central}</span></>, `Previous: ${name(prev)}`) : <span className="flex-1" />}
-          {next ? link(next, via, `${step} justify-end`, <><span className="font-mono truncate">{next.central}</span><span aria-hidden="true">›</span></>, `Next: ${name(next)}`) : <span className="flex-1" />}
+        <div className="flex flex-col gap-2">
+          {prev && link(prev, via, step, <><span aria-hidden="true">‹</span><span className="font-mono truncate">{prev.central}</span></>, `Previous: ${name(prev)}`)}
+          {next && link(next, via, `${step} justify-end`, <><span className="font-mono truncate">{next.central}</span><span aria-hidden="true">›</span></>, `Next: ${name(next)}`)}
         </div>
       )}
       <ul className="list-none m-0 p-0 flex flex-col">

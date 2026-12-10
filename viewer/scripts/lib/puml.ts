@@ -15,7 +15,7 @@ export interface PumlInfo {
 }
 
 const DECL = /^\s*(?:abstract\s+class|abstract|class|interface|enum|component|queue|package|node|database|rectangle|frame|actor|cloud|object|artifact|folder|storage|collections|entity|annotation|circle)\s+(?:"([^"]+)"|([A-Za-z_][\w.$:]*))(?:\s*<<[^>]*>>)*(?:\s+as\s+([A-Za-z_][\w.]*))?(?:\s*<<[^>]*>>)*\s*(\{)?/;
-const ARROW = /^\s*([A-Za-z_][\w.]*)\s+(<?[-.]+(?:\[[^\]]*\])?[-.]*>?|<\|[-.]+|[-.]+\|>|[-.]+\*|\*[-.]+|[-.]+o|o[-.]+)\s+([A-Za-z_][\w.]*)\s*(?::\s*(.+))?$/;
+export const ARROW = /^\s*([A-Za-z_][\w.]*)\s+(<?[-.]+(?:\[[^\]]*\])?[-.]*>?|<\|[-.]+|[-.]+\|>|[-.]+\*|\*[-.]+|[-.]+o|o[-.]+)\s+([A-Za-z_][\w.]*)\s*(?::\s*(.+))?$/;
 
 export function bodyOf(src: string): string {
   const text = src.replace(/\r\n/g, '\n');

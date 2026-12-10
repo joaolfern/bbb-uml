@@ -2,20 +2,28 @@
 // (src/generated/data.json). Normative for design §5.1.
 
 export type LevelId = 'architecture' | 'design' | 'code';
-export type ArchTab = 'communication' | 'code-layers';
+export type ArchTab = 'deployment' | 'subsystems' | 'communication' | 'code-layers';
+export const ARCH_TABS: ArchTab[] = ['subsystems', 'deployment', 'communication', 'code-layers'];
 export type Role = 'presented' | 'finding' | 'rejected';
 export type LangId = 'java' | 'scala' | 'groovy' | 'ts' | 'js' | 'ruby' | 'go' | 'hasura' | 'xml' | 'yaml' | 'json' | 'sql' | 'text';
 
 export interface Level { id: LevelId; name: string; purpose: string }
 export interface Module { id: string; label: string; languages: LangId[]; coreJvm: boolean }
 
-export interface Subsystem { alias: string; modules: string[]; focus: string[] }
+export interface Subsystem { alias: string; modules: string[]; focus: string[]; /** one or two sentences: what the process does */ description?: string }
 export interface ConnectionKind { id: string; label: string; arrowLabels: string[] }
 export interface Hotspot { alias: string; label?: string; to: { level: 'design'; module: string } }
 
 export interface ArchDiagramEntry {
-  id: string; level: 'architecture'; tab: ArchTab; puml: string; title: string; description: string;
+  /** `scenario`: a traced runtime flow, shown inside the Communication tab (no tab of its own) */
+  id: string; level: 'architecture'; tab: ArchTab | 'scenario'; puml: string; title: string; description: string;
   subsystems?: Subsystem[]; connectionKinds?: ConnectionKind[]; hotspots?: Hotspot[];
+  /** findings file whose "Verdict" section the side panel shows */
+  findings?: string;
+  /** findings/snippets/<id>.md, verbatim code behind the view */
+  snippet?: string;
+  /** the skill (.claude/skills/<name>/SKILL.md) that produced the view */
+  skill?: string;
 }
 export interface DesignDiagramEntry {
   id: string; level: 'design'; puml: string; pattern: string; central: string; module: string;
@@ -60,7 +68,7 @@ export interface Step {
 }
 
 export interface CommNode { alias: string; label: string; kind: 'subsystem' | 'channel' | 'external' }
-export interface CommEdge { id: string; from: string; to: string; label: string; kind: string }
+export interface CommEdge { id: string; /** link id in the unlabeled rendering */ plainId?: string; from: string; to: string; label: string; kind: string }
 
 export interface DiagramData {
   id: string;
@@ -76,7 +84,7 @@ export interface DesignData {
   id: string;
   row?: FindingRow;
   presentedExample?: string;  // raw markdown of "## Presented Example" (presented diagrams only)
-  snippet?: string;           // raw snippet markdown
+  snippet?: string;           // path of the snippet file (its parts are in `steps`)
   steps: Step[];
   otherEvidence: Citation[];
   warnings: string[];
@@ -91,6 +99,11 @@ export interface ExcerptFile { lang: LangId; chunks: ExcerptChunk[] }
 
 export interface IconData { title: string; hex: string; path: string }
 
+export type SkillGroup = 'architecture' | 'patterns' | 'verification' | 'viewer';
+export interface SkillData { name: string; description: string; body: string; group: SkillGroup }
+/** Architecture view extras read from its findings file and snippet. */
+export interface ArchExtra { verdict?: string; snippet?: string }
+
 export interface ViewerData {
   manifest: Manifest;
   diagrams: Record<string, DiagramData>;
@@ -101,15 +114,18 @@ export interface ViewerData {
   code: Record<string, ExcerptFile>;
   codeCommit: string | null;
   icons: Record<string, IconData>;
+  skills: SkillData[];
+  arch: Record<string, ArchExtra>;
   build: { commit: string; date: string; dirty: boolean } | 'unknown';
 }
 
 // ---- routing ----
 
 export type Route =
-  | { level: 'architecture'; tab: ArchTab; select?: string; kind?: string }
-  | { level: 'design'; diagram?: undefined; by: 'module' | 'pattern'; module?: string; pattern?: string; via?: undefined }
-  | { level: 'design'; diagram: string; by?: undefined; module?: undefined; pattern?: undefined; via?: Via }
-  | { level: 'code'; diagram: string; step?: number; cite?: string; via?: Via };
+  | { level: 'architecture'; tab: ArchTab; select?: string; kind?: string; labels?: boolean; scenario?: string }
+  | { level: 'design'; diagram?: undefined; by: 'subsystem' | 'pattern'; subsystem?: string; module?: string; pattern?: string; via?: undefined }
+  | { level: 'design'; diagram: string; by?: undefined; subsystem?: undefined; module?: undefined; pattern?: undefined; via?: Via }
+  | { level: 'code'; diagram: string; step?: number; cite?: string; via?: Via }
+  | { level: 'skills'; skill?: string };
 /** The path the reader took to a diagram: through its module (default) or through its pattern. */
 export type Via = 'pattern';

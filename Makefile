@@ -27,6 +27,7 @@ bbb-source:
 
 render: $(PLANTUML_JAR)
 	./scripts/render_diagrams.sh
+	cd viewer && ( [ -d node_modules ] || npm ci ) && npx tsx scripts/render-variants.ts
 
 # Diagram viewer (features/diagram-viewer/specs): one self-contained HTML file
 # Re-renders only when an SVG is out of date with its .puml (content check, R-14.5):

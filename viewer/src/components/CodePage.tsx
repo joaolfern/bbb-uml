@@ -9,7 +9,7 @@ import { PATTERN_NAMES, diagramTitle, formatRoute } from '../lib/route.ts';
 import { highlightLines } from '../lib/prism.ts';
 import { langOf } from '../lib/lang.ts';
 import { parseCitations } from '../../scripts/lib/citations.ts';
-import { Caption, Chip, GitHubLink, Kbd, LangChip, RoleChip } from './ui.tsx';
+import { Caption, Chip, GitHubLink, Kbd, LangChip, SkillLink, RoleChip } from './ui.tsx';
 import { makeGeometry } from './DiagramCanvas.tsx';
 
 type CodeRoute = Extract<Route, { level: 'code' }>;
@@ -129,7 +129,7 @@ function FileView({ c, fallback, lang }: { c: Citation; fallback?: string; lang?
 function DiagramPreview({ id, entity, href, onOpen }: { id: string; entity?: string; href: string; onOpen: () => void }) {
   const d = data.diagrams[id];
   const [, , w, h] = d.viewBox;
-  const W = 260, s = W / w;
+  const s = Math.min(244 / w, 360 / h);
   const ref = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   useLayoutEffect(() => {
@@ -139,8 +139,8 @@ function DiagramPreview({ id, entity, href, onOpen }: { id: string; entity?: str
   return (
     <a href={href} onClick={(e) => { e.preventDefault(); onOpen(); }}
       aria-label={`Open the ${diagramTitle(id)} class diagram (Design)`}
-      className="flex-none flex flex-col gap-1.5 w-[278px] p-2 border border-border rounded-[10px] bg-white no-underline shadow-[0_1px_2px_rgba(15,20,25,.06)] hover:border-bbb-blue">
-      <span className="relative block overflow-hidden" style={{ width: W, height: h * s }} aria-hidden="true">
+      className="flex flex-col gap-1.5 p-2 border border-border rounded-[10px] bg-white no-underline shadow-[0_1px_2px_rgba(15,20,25,.06)] hover:border-bbb-blue">
+      <span className="relative block overflow-hidden mx-auto" style={{ width: w * s, height: h * s }} aria-hidden="true">
         <span ref={ref} className="uml-base absolute left-0 top-0 origin-top-left pointer-events-none" style={{ width: w, height: h, transform: `scale(${s})` }}
           dangerouslySetInnerHTML={{ __html: d.svg }} />
         {box && <span className="absolute rounded-[3px] outline-2 outline-bbb-blue bg-[rgb(15_112_215/.12)]"
@@ -235,13 +235,10 @@ export function CodePage({ route, navigate }: { route: CodeRoute; navigate: (r: 
   const btn = 'inline-flex items-center min-h-11 px-4 rounded-lg no-underline font-semibold text-[15px]';
   return (
     <div className="flex-[999_1_900px] min-w-0 flex flex-col gap-5">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex flex-col gap-2.5">
-          <Caption>Code — {diagramTitle(id)}</Caption>
-          <h2 className="m-0 text-[28px] font-semibold">{PATTERN_NAMES[d.pattern]}: <span className="font-mono">{d.central}</span></h2>
-          <div className="flex flex-wrap gap-2"><Chip>{PATTERN_NAMES[d.pattern]}</Chip><RoleChip role={d.role} />{conf && conf !== 'unknown' && <Chip kind={conf}>{conf}</Chip>}</div>
-        </div>
-        <DiagramPreview id={id} entity={step?.entity} href={formatRoute({ level: 'design', diagram: id, via: route.via })} onOpen={() => navigate({ level: 'design', diagram: id, via: route.via })} />
+      <div className="flex flex-col gap-2.5">
+        <Caption>Code — {diagramTitle(id)}</Caption>
+        <h2 className="m-0 text-[28px] font-semibold">{PATTERN_NAMES[d.pattern]}: <span className="font-mono">{d.central}</span></h2>
+        <div className="flex flex-wrap items-center gap-2"><Chip>{PATTERN_NAMES[d.pattern]}</Chip><RoleChip role={d.role} />{conf && conf !== 'unknown' && <Chip kind={conf}>{conf}</Chip>}<SkillLink pattern={d.pattern} navigate={navigate} label /></div>
       </div>
 
       {!des.snippet && <p className="m-0 px-4 py-3 rounded-lg bg-panel-2 text-sm text-muted">No snippet yet.</p>}
@@ -268,6 +265,8 @@ export function CodePage({ route, navigate }: { route: CodeRoute; navigate: (r: 
               );
             })}
           </ol>
+          <Caption>Diagram</Caption>
+          <DiagramPreview id={id} entity={step?.entity} href={formatRoute({ level: 'design', diagram: id, via: route.via })} onOpen={() => navigate({ level: 'design', diagram: id, via: route.via })} />
         </nav>
 
         <section className="flex-[999_1_560px] min-w-0 border border-border rounded-[14px] bg-white shadow-card overflow-hidden">

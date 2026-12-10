@@ -1,17 +1,19 @@
 import { Tooltip } from 'radix-ui';
 import { useEffect, useRef, useState } from 'react';
 import type { Route } from './types.ts';
-import { useHashRoute, canonicalPath, diagramTitle, lastArch as lastArchRoute } from './lib/route.ts';
+import { useHashRoute, canonicalPath, diagramTitle, lastArch as lastArchRoute, ARCH_TAB_NAMES, DEFAULT_TAB } from './lib/route.ts';
 import { activeCanvas } from './components/DiagramCanvas.tsx';
 import { Topbar, LevelBand, LayerLadder, Footer } from './components/Shell.tsx';
 import { ArchitectureView } from './components/ArchitectureView.tsx';
 import { DesignIndex, DesignView } from './components/DesignViews.tsx';
 import { CodePage } from './components/CodePage.tsx';
+import { SkillsView } from './components/SkillsView.tsx';
 import { FindDialog, ShortcutsDialog } from './components/Dialogs.tsx';
 
 function viewName(r: Route): string {
-  if (r.level === 'architecture') return `Architecture, ${r.tab === 'code-layers' ? 'Code layers' : 'Communication'}${r.select ? `, ${r.select} selected` : ''}`;
-  if (r.level === 'design') return r.diagram ? `Design, ${diagramTitle(r.diagram)}` : `Design index${r.module ? `, ${r.module}` : ''}`;
+  if (r.level === 'architecture') return `Architecture, ${ARCH_TAB_NAMES[r.tab]}${r.select ? `, ${r.select} selected` : ''}`;
+  if (r.level === 'design') return r.diagram ? `Design, ${diagramTitle(r.diagram)}` : `Design index${r.subsystem ? `, ${r.subsystem}` : ''}`;
+  if (r.level === 'skills') return r.skill ? `Skills, ${r.skill}` : 'Skills';
   return `Code, ${diagramTitle(r.diagram)}`;
 }
 
@@ -23,8 +25,8 @@ export default function App() {
   const [full, setFull] = useState(false);
   const [hidePanel, setHidePanel] = useState(false);
   const [toast, setToast] = useState<string | null>(unknown ? 'That link names no view; showing the Architecture level.' : null);
-  const lastArch = useRef<Route>({ level: 'architecture', tab: 'communication' });
-  const lastDesign = useRef<Route>({ level: 'design', by: 'module' });
+  const lastArch = useRef<Route>({ level: 'architecture', tab: DEFAULT_TAB });
+  const lastDesign = useRef<Route>({ level: 'design', by: 'subsystem' });
   if (route.level === 'architecture') { lastArch.current = route; lastArchRoute.current = route; }
   if (route.level === 'design') lastDesign.current = route;
   if (route.level === 'code') lastDesign.current = { level: 'design', diagram: route.diagram, via: route.via };
@@ -36,7 +38,8 @@ export default function App() {
   // Scroll back to the top when the view changes (a new level, tab, diagram, module or grouping).
   // Changes inside one view (a selection, a connection kind, a Code step) keep the scroll position.
   const viewKey = route.level === 'architecture' ? `a:${route.tab}`
-    : route.level === 'design' ? `d:${route.diagram ?? ''}:${route.by ?? ''}:${route.module ?? ''}:${route.pattern ?? ''}` : `c:${route.diagram}`;
+    : route.level === 'design' ? `d:${route.diagram ?? ''}:${route.by ?? ''}:${route.subsystem ?? ''}:${route.pattern ?? ''}`
+      : route.level === 'skills' ? `m:${route.skill ?? ''}` : `c:${route.diagram}`;
   useEffect(() => {
     window.scrollTo(0, 0);
     const root = document.getElementById('app-root');
@@ -56,7 +59,7 @@ export default function App() {
 
   const up = () => {
     const p = canonicalPath(route);
-    if (route.level === 'architecture' && route.tab === 'code-layers') { navigate({ ...route, tab: 'communication' }); return; }
+    if (route.level === 'architecture' && route.tab !== DEFAULT_TAB) { navigate({ ...route, tab: DEFAULT_TAB }); return; }
     // the Design index (filtered or not) is one step of the Design level: going up leaves the level (design §4.1)
     if (route.level === 'design' && !route.diagram) { navigate(lastArch.current); return; }
     if (p.length >= 2) navigate(p[p.length - 2].route);
@@ -96,7 +99,8 @@ export default function App() {
   let main;
   if (route.level === 'architecture') main = <ArchitectureView route={route} navigate={navigate} />;
   else if (route.level === 'design' && route.diagram) main = <DesignView key={route.diagram} id={route.diagram} via={route.via} navigate={navigate} />;
-  else if (route.level === 'design') main = <DesignIndex route={route as Extract<Route, { level: 'design'; by: 'module' | 'pattern' }>} navigate={navigate} />;
+  else if (route.level === 'design') main = <DesignIndex route={route as Extract<Route, { level: 'design'; by: 'subsystem' | 'pattern' }>} navigate={navigate} />;
+  else if (route.level === 'skills') main = <SkillsView route={route} navigate={navigate} />;
   else main = <CodePage key={route.diagram} route={route as Extract<Route, { level: 'code' }>} navigate={navigate} />;
 
   return (

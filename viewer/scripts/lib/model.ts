@@ -4,12 +4,13 @@ import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import type {
   Manifest, DiagramData, DesignData, FindingRow, Citation, CommNode, CommEdge, ModuleCounts,
-  ArchDiagramEntry, DesignDiagramEntry,
+  ArchDiagramEntry, DesignDiagramEntry, SkillData, SkillGroup, ArchExtra,
 } from '../../src/types.ts';
-import { parsePuml, type PumlInfo } from './puml.ts';
+import { parsePuml, bodyOf, type PumlInfo } from './puml.ts';
 import { isFresh, stripSvg, viewBoxOf, entityIds, links, resolveAlias, qualifiedNames } from './svg.ts';
 import { parseFindings, parseSnippet } from './findings.ts';
 import { parseCitations } from './citations.ts';
+import { VARIANTS } from './variants.ts';
 
 export interface Problems { errors: string[]; warnings: string[] }
 
@@ -23,6 +24,54 @@ export interface Model {
   /** every citation the viewer can show (for the excerpt cache) */
   citations: Citation[];
   pumls: Record<string, PumlInfo>;
+  skills: SkillData[];
+  arch: Record<string, ArchExtra>;
+}
+
+/** The text under the first "## Verdict" or "### Verdict" heading, up to the next heading of the same or a higher level. */
+export function verdictOf(md: string): string | undefined {
+  const lines = md.replace(/\r\n/g, '\n').split('\n');
+  const i = lines.findIndex((l) => /^#{2,3}\s+Verdict\b/.test(l));
+  if (i < 0) return undefined;
+  const depth = /^(#+)/.exec(lines[i])![1].length;
+  let j = i + 1;
+  while (j < lines.length && !(new RegExp(`^#{1,${depth}}\\s`).test(lines[j]))) j++;
+  return lines.slice(i + 1, j).join('\n').trim();
+}
+
+const slug = (h: string) => h.toLowerCase().replace(/[^a-z0-9 -]/g, '').trim().replace(/\s+/g, '-');
+/** The section under the heading whose slug is `anchor`, up to the next heading of the same or a higher level. */
+export function sectionOf(md: string, anchor: string): string | undefined {
+  const lines = md.replace(/\r\n/g, '\n').split('\n');
+  const i = lines.findIndex((l) => /^#+\s/.test(l) && slug(l.replace(/^#+\s+/, '')) === anchor);
+  if (i < 0) return undefined;
+  const depth = /^(#+)/.exec(lines[i])![1].length;
+  let j = i + 1;
+  while (j < lines.length && !(new RegExp(`^#{1,${depth}}\\s`).test(lines[j]))) j++;
+  return lines.slice(i + 1, j).join('\n');
+}
+
+const SKILL_GROUP = (name: string): SkillGroup =>
+  /^detect-|^find-pattern/.test(name) ? 'patterns'
+    : /^audit-/.test(name) ? 'verification'
+      : /viewer/.test(name) ? 'viewer' : 'architecture';
+
+/** Project skills (.claude/skills/<name>/SKILL.md): frontmatter name + description, the rest verbatim. */
+function readSkills(root: string, err: (m: string) => void): SkillData[] {
+  const dir = join(root, '.claude/skills');
+  if (!existsSync(dir)) return [];
+  const out: SkillData[] = [];
+  for (const name of readdirSync(dir).sort()) {
+    const f = join(dir, name, 'SKILL.md');
+    if (!existsSync(f)) continue;
+    const src = readFileSync(f, 'utf8').replace(/\r\n/g, '\n');
+    const m = /^---\n([\s\S]*?)\n---\n?([\s\S]*)$/.exec(src);
+    if (!m) { err(`skill ${name}: SKILL.md has no frontmatter`); continue; }
+    const fm = Object.fromEntries(m[1].split('\n').map((l) => /^(\w+):\s*(.*)$/.exec(l)).filter(Boolean).map((x) => [x![1], x![2]]));
+    if (fm.name !== name) err(`skill ${name}: frontmatter name is ${fm.name}`);
+    out.push({ name, description: fm.description ?? '', body: m[2].trim(), group: SKILL_GROUP(name) });
+  }
+  return out;
 }
 
 function walk(dir: string): string[] {
@@ -71,6 +120,8 @@ export function buildModel(root: string, p: Problems): Model {
   const arch = manifest.diagrams.filter((d): d is ArchDiagramEntry => d.level === 'architecture');
   if (arch.filter((d) => d.tab === 'communication').length !== 1) err('manifest: exactly one architecture diagram must have tab "communication"');
   if (arch.filter((d) => d.tab === 'code-layers').length !== 1) err('manifest: exactly one architecture diagram must have tab "code-layers"');
+  for (const t of ['deployment'] as const) if (arch.filter((d) => d.tab === t).length > 1) err(`manifest: at most one architecture diagram may have tab "${t}"`);
+  if (arch.some((d) => d.tab === 'subsystems')) err('manifest: tab "subsystems" is built from the communication view and has no diagram');
   const designs = manifest.diagrams.filter((d): d is DesignDiagramEntry => d.level === 'design');
   for (const pat of manifest.patterns) {
     const pres = designs.filter((d) => d.pattern === pat && d.role === 'presented');
@@ -95,6 +146,19 @@ export function buildModel(root: string, p: Problems): Model {
     const entityLines: Record<string, number> = {};
     for (const e of info.entities) { labels[e.alias] = e.label; entityLines[e.alias] = e.line0; }
     diagrams[d.id] = { id: d.id, svg, viewBox: viewBoxOf(svg), labels, evidence: info.evidence, evidenceCitations: info.evidenceCitations, entityLines };
+  }
+
+  // ---- derived renderings (variants.ts): same entities and arrows, other layout ----
+  for (const v of VARIANTS) {
+    const base = manifest.diagrams.find((d) => d.id === v.base);
+    if (!base || !diagrams[base.id]) { err(`variant ${v.id}: base diagram ${v.base} not found`); continue; }
+    const svgPath = join(root, 'diagrams/rendered', `${v.id}.svg`);
+    if (!existsSync(svgPath)) { err(`${v.id}: rendered SVG ${relative(root, svgPath)} is missing (run make render)`); continue; }
+    const rawSvg = readFileSync(svgPath, 'utf8');
+    const fresh = isFresh(rawSvg, bodyOf(v.derive(readFileSync(join(root, base.puml), 'utf8'))));
+    if (!fresh) err(`${v.id}: SVG is out of date with ${base.puml} (run make render)`);
+    const svg = stripSvg(rawSvg);
+    diagrams[v.id] = { ...diagrams[base.id], id: v.id, svg, viewBox: viewBoxOf(svg) };
   }
 
   // ---- hotspots, subsystems, focus (R-3.6, §5.3 items 3-4) ----
@@ -132,6 +196,8 @@ export function buildModel(root: string, p: Problems): Model {
     }
     const ents = entityIds(csvg);
     const svgLinks = links(csvg);
+    const plainId = VARIANTS.find((v) => v.base === comm.id)?.id;
+    const plainLinks = plainId && diagrams[plainId] ? links(diagrams[plainId].svg) : undefined;
     const kindOf = new Map<string, string>();
     for (const k of comm.connectionKinds ?? []) for (const l of k.arrowLabels) {
       if (kindOf.has(l)) err(`${comm.id}: arrow label "${l}" is in two connection kinds`);
@@ -145,7 +211,9 @@ export function buildModel(root: string, p: Problems): Model {
       if (!ends.has(from) || !ends.has(to)) err(`${comm.id}: link ${link.id} joins ${[...ends].join(' and ')}, .puml line ${a.line0 + 1} says ${from} and ${to}`);
       const kind = kindOf.get(a.label);
       if (!kind) err(`${comm.id}: arrow label "${a.label}" (line ${a.line0 + 1}) belongs to no connection kind (R-20.3)`);
-      commEdges.push({ id: link.id, from, to, label: a.label, kind: kind ?? 'unknown' });
+      const plain = plainLinks?.find((l) => l.sourceLine === a.line0);
+      if (plainLinks && !plain) err(`${plainId}: arrow on .puml line ${a.line0 + 1} has no SVG link`);
+      commEdges.push({ id: link.id, plainId: plain?.id, from, to, label: a.label, kind: kind ?? 'unknown' });
     }
     if (svgLinks.length !== info.arrows.length) err(`${comm.id}: ${svgLinks.length} SVG links but ${info.arrows.length} .puml arrows`);
   }
@@ -184,8 +252,9 @@ export function buildModel(root: string, p: Problems): Model {
     let snippet: string | undefined;
     let steps: DesignData['steps'] = [];
     if (d.snippet) {
-      snippet = readFileSync(join(root, d.snippet), 'utf8');
-      steps = parseSnippet(snippet).steps;
+      const raw = readFileSync(join(root, d.snippet), 'utf8');
+      snippet = d.snippet;
+      steps = parseSnippet(raw).steps;
       if (!steps.length) { const m = `${d.snippet}: no parts found (could not be parsed)`; w.push(m); warn(m); }
       const info = pumls[d.id];
       for (const s of steps) {
@@ -218,7 +287,9 @@ export function buildModel(root: string, p: Problems): Model {
       presentedExample: showPresented ? presentedByFile[d.findings] ?? undefined : undefined,
     };
   }
-  for (const dd of Object.values(diagrams)) citations.push(...Object.values(dd.evidenceCitations).flat());
+  // evidence is shown (and its code cached) only for design diagrams: architecture views have no evidence popover or Code view
+  for (const d of designs) if (diagrams[d.id]) citations.push(...Object.values(diagrams[d.id].evidenceCitations).flat());
+  for (const d of [...arch.map((a) => a.id), ...VARIANTS.map((v) => v.id)]) if (diagrams[d]) diagrams[d] = { ...diagrams[d], evidence: {}, evidenceCitations: {} };
 
   // ---- counts per module × pattern (R-6.3, R-6.4) ----
   const counts: Record<string, ModuleCounts> = {};
@@ -247,5 +318,33 @@ export function buildModel(root: string, p: Problems): Model {
   const unreachedDiagrams = designs.filter((d) => !reachedModules.has(d.module)).map((d) => d.id);
   if (unreachedDiagrams.length) err(`reachability: diagrams not reachable: ${unreachedDiagrams.join(', ')}`);
 
-  return { manifest, diagrams, design, counts, unassigned, comm: { nodes: commNodes, edges: commEdges }, citations, pumls };
+  // ---- skills and architecture-view extras (verdict, snippet) ----
+  const skills = readSkills(root, err);
+  const arch2: Record<string, ArchExtra> = {};
+  for (const d of arch) {
+    if (d.skill && !skills.some((k) => k.name === d.skill)) err(`manifest: ${d.id}: skill ${d.skill} not found in .claude/skills/`);
+    const x: ArchExtra = {};
+    if (d.findings) {
+      // "file.md#section-slug" restricts the search to that section (architecture.md has one verdict per scope)
+      const [file, anchor] = d.findings.split('#');
+      if (!existsSync(join(root, file))) err(`manifest: ${d.id}: findings ${file} does not exist`);
+      else {
+        let md = readFileSync(join(root, file), 'utf8');
+        if (anchor) {
+          const sec = sectionOf(md, anchor);
+          if (sec === undefined) err(`manifest: ${d.id}: section #${anchor} not found in ${file}`);
+          md = sec ?? '';
+        }
+        x.verdict = verdictOf(md);
+        if (!x.verdict) err(`manifest: ${d.id}: no "Verdict" heading in ${d.findings}`);
+      }
+    }
+    if (d.snippet) {
+      if (!existsSync(join(root, d.snippet))) err(`manifest: ${d.id}: snippet ${d.snippet} does not exist`);
+      else x.snippet = readFileSync(join(root, d.snippet), 'utf8');
+    }
+    arch2[d.id] = x;
+  }
+
+  return { manifest, diagrams, design, counts, unassigned, comm: { nodes: commNodes, edges: commEdges }, citations, pumls, skills, arch: arch2 };
 }

@@ -14,13 +14,15 @@ Keeps the diagram viewer (specs: `features/diagram-viewer/specs/`) in step with 
 | `findings/<pattern>.md` | same | Finding / rejected rows, counts per module, Presented Example drawer |
 | `findings/snippets/<diagram-id>.md` | same | Code-level walkthrough steps (one per `### N.` part) |
 | `viewer/data/code-excerpts.json` | same | Cited code (±12 lines), committed; refreshed from `bbb-source/` |
+| `.claude/skills/*/SKILL.md` | same | The Skills pages (each skill shown verbatim, grouped by name prefix) |
+| `viewer/scripts/lib/variants.ts` | `make render`, `build-data.ts` | Derived renderings, e.g. the Communication view without arrow labels (`view-system-pubsub--plain`, shown by default; the labeled `.puml` stays the only source) |
 
 ## 1. Add or change a diagram in the manifest
 
 Every `.puml` under `diagrams/` (except `style.iuml`) needs exactly one entry in `diagrams/viewer.json`, or the build fails.
 
 - **Pattern diagram** (`level: "design"`): `id` (file name without `.puml`), `puml`, `pattern` (one of `patterns`), `central` (the class as written in the findings row), `module` (a declared module id), `role` (`presented` | `finding` | `rejected`; at most one `presented` per pattern, matching `Presented = yes`), `findings` (`findings/<pattern>.md`), `snippet` (only if `findings/snippets/<id>.md` exists), `description` (first sentence of its line in the log's Diagram Index).
-- **Architecture views** (`level: "architecture"`): the `communication` view lists `subsystems` (`alias`, its code `modules`, the Code-layers `focus` aliases) and `connectionKinds` (every arrow label of the diagram must belong to exactly one kind); the `code-layers` view lists `hotspots` (source-root alias → module).
+- **Architecture views** (`level: "architecture"`): one entry per tab, `tab` one of `deployment` (optional), `communication`, `code-layers`; the `subsystems` tab (first and default) has no diagram (it is built from the communication view's `subsystems`). `tab: "scenario"` marks a traced runtime flow (sequence diagram): it has no tab, it is listed under "Sequence diagram use cases" in the Communication side panel and opens in that tab (`?scenario=<id>`); any number are allowed. Optional `findings` (`file.md` or `file.md#section-slug`; its first "Verdict" heading is shown in the side panel and must exist), `snippet` and `skill` (a `.claude/skills/` name, linked as "Skill"). The `communication` view lists `subsystems` (`alias`, its code `modules`, the Code-layers `focus` aliases) and `connectionKinds` (every arrow label of the diagram must belong to exactly one kind); the `code-layers` view lists `hotspots` (source-root alias → module).
 - A new top-level directory with findings becomes a `modules` entry (`id`, `label`, `languages` ordered by share of code, `coreJvm`), and must be linked from a subsystem or a Code-layers hotspot, or the reachability eval fails.
 
 ## 2. Refresh the code excerpts (only when citations changed)
@@ -44,6 +46,8 @@ It installs dependencies if needed, re-renders only when an SVG is stale (render
 | Message starts with | Meaning | Fix |
 |---|---|---|
 | `<id>: SVG is out of date` | `.puml` changed after rendering | `make render` (or let `make viewer` do it) |
+| `view-system-pubsub--plain: SVG is out of date` | the communication `.puml` changed | `make render` (it also renders the variants), or `cd viewer && npx tsx scripts/render-variants.ts` |
+| `manifest: <id>: no "Verdict" heading` / `skill … not found` | an architecture entry points at a missing section or skill | fix the anchor or the skill name |
 | `manifest: <file> has no entry` / `has N entries` | coverage rule R-1.3 | add or dedupe the entry |
 | `… subsystem alias / focus alias / hotspot … not found in the SVG` | alias renamed in the `.puml` | update the manifest alias |
 | `arrow label "…" belongs to no connection kind` | a new label in the communication view | add it to a `connectionKinds` entry |
