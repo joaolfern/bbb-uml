@@ -47,17 +47,17 @@ node "BigBlueButton server" <<device>> as SRV {
 
   ' evidence: PT/bbb-web/bbb-web.service:15
   node "JVM bbb-web" <<executionEnvironment>> as E_WEB {
-    ' evidence: PT/bbb-web/build.sh:79
-    artifact "bigbluebutton.war" as A_WEB
+    ' evidence: PT/bbb-web/build.sh:79,87-90
+    artifact "bigbluebutton-0.10.0.war" as A_WEB
   }
   ' evidence: akka-bbb-apps/build.sbt:6,59; PT/bbb-apps-akka/build.sh:29-30
   node "JVM akka-apps" <<executionEnvironment>> as E_APPS {
-    ' evidence: PT/bbb-apps-akka/build.sh:42-43
+    ' evidence: akka-bbb-apps/build.sbt:45; PT/bbb-apps-akka/build.sh:42-43
     artifact "bbb-apps-akka.deb" as A_APPS
   }
   ' evidence: akka-bbb-fsesl/build.sbt:6; PT/bbb-fsesl-akka/build.sh:45
   node "JVM akka-fsesl" <<executionEnvironment>> as E_FSESL {
-    ' evidence: PT/bbb-fsesl-akka/build.sh:56-57
+    ' evidence: akka-bbb-fsesl/build.sbt:46; PT/bbb-fsesl-akka/build.sh:56-57
     artifact "bbb-fsesl-akka.deb" as A_FSESL
   }
   ' evidence: PT/bbb-graphql-middleware/bbb-graphql-middleware.service:13
@@ -93,7 +93,7 @@ node "BigBlueButton server" <<device>> as SRV {
 
   ' evidence: PT/bbb-web/bbb-web.service:5; BBP:447-448
   node "Redis" <<executionEnvironment>> as REDIS
-  ' evidence: AAC:47-52; PT/bbb-graphql-server/bbb-graphql-server@.service:5
+  ' evidence: AAC:47-52; HCE:1; PT/bbb-graphql-server/bbb-graphql-server@.service:5
   database "PostgreSQL" as PG
   ' evidence: AFC:22-24; FreeSWITCH is outside the repo (freeswitch.placeholder.sh:3)
   node "FreeSWITCH" <<external>> as FS
@@ -102,8 +102,8 @@ node "BigBlueButton server" <<device>> as SRV {
 }
 
 ' --- public entry through nginx ---
-' evidence: PT/bbb-html5/bigbluebutton.nginx:2-3; PT/bbb-html5/bbb-html5.nginx.static:2-4
-BROWSER -- NGINX : <<HTTPS, WebSocket>>
+' evidence: PT/bbb-html5/bigbluebutton.nginx:2-3; PT/bbb-html5/bbb-html5.nginx.static:2-4; PT/bbb-graphql-middleware/graphql.nginx:4-5
+BROWSER -- NGINX : <<HTTP, WebSocket>>
 ' evidence: PT/bbb-graphql-middleware/graphql.nginx:2,8
 NGINX -- E_MW : <<WebSocket>>
 ' evidence: bigbluebutton-web/bbb-web.nginx:2,4
@@ -126,7 +126,7 @@ E_HASURA -- E_APPS : <<HTTP>>
 E_MW -- E_WEB : <<HTTP>>
 ' evidence: MWY:41; AAC:85
 E_MW -- E_APPS : <<HTTP>>
-' evidence: EAJ:23; SNY:17-18
+' evidence: EAJ:23
 E_EA -- E_WEB : <<HTTP>>
 ' evidence: SNY:17-18
 E_SN -- E_WEB : <<HTTP>>
@@ -154,7 +154,7 @@ SFU -- REDIS : <<RESP>>
 ' --- databases and media ---
 ' evidence: AAC:47-52
 E_APPS -- PG : <<SQL>>
-' evidence: bbb-graphql-server/metadata/databases/databases.yaml:19
+' evidence: bbb-graphql-server/metadata/databases/databases.yaml:19; HCE:1
 E_HASURA -- PG : <<SQL>>
 ' evidence: SNY:40-44
 E_SN -- PG : <<SQL>>

@@ -52,26 +52,26 @@ participant "Hasura" as HASURA
 U -> HTML5 : submit message
 ' evidence: CF/chat-message-form/component.tsx:479-481; CF/chat-message-form/mutations.tsx:4-6; MW/websrv/reader/reader.go:83-86
 HTML5 -> MWC : chatSendMessage (mutation)
-' evidence: MW/gql_actions/client.go:80-82,174; GA/index.ts:36; GA/actions/chatSendMessage.ts:14
+' evidence: MW/gql_actions/client.go:80-82,174; GA/index.ts:18,36; GA/actions/chatSendMessage.ts:14
 MWC -> GAC : chatSendMessage (HTTP POST)
-' evidence: GA/index.ts:60; AA/endpoint/redis/AkkaAppsRedisSubscriberActor.scala:46; AA/core/pubsub/senders/ReceivedJsonMsgHandlerActor.scala:441-442
+' evidence: GA/index.ts:60
 GAC ->> C_TO : SendGroupChatMessageMsg
 ' evidence: GA/index.ts:64
 GAC --> MWC : 200 true
-' evidence: MW/gql_actions/client.go:110-119
+' evidence: MW/gql_actions/client.go:110-119; CF/chat-message-form/component.tsx:161-163
 MWC --> HTML5 : chatSendMessage = true
-' evidence: AA/Boot.scala:102-103; AA/core/running/MeetingActor.scala:776-777; GC/SendGroupChatMessageMsgHdlr.scala:19
+' evidence: AA/Boot.scala:102-103; AA/core/pubsub/senders/ReceivedJsonMsgHandlerActor.scala:441-442; AA/core/running/MeetingActor.scala:776-777; GC/SendGroupChatMessageMsgHdlr.scala:19
 C_TO ->> APPS : SendGroupChatMessageMsg
 ' evidence: GC/GroupChat.scala:43; AA/core/db/ChatMessageDAO.scala:26,55-57
 APPS ->> PG : insert chat_message
 ' evidence: GC/SendGroupChatMessageMsgHdlr.scala:125-131; SND:152-153
 APPS ->> C_FROM : GroupChatMessageBroadcastEvtMsg
-' evidence: MW/websrv/rediscli.go:50,152-153
+' evidence: MW/websrv/rediscli.go:38,50,152-153
 C_FROM ->> MWC : GroupChatMessageBroadcastEvtMsg
 ' evidence: MW/streaming_server/chatMessageStream.go:35-40; CF/alert/queries.ts:21-23; MW/websrv/reader/reader.go:19
 MWC ->> HTML5 : getChatMessageStream (to every participant)
 ' evidence: CF/chat-message-list/page/queries.ts:4-6; bbb-graphql-middleware/config/config.yml:35; MW/hasura/client.go:96
-HTML5 -> HASURA : chat_message_public (subscription, through the middleware)
+HTML5 ->> HASURA : chat_message_public (subscription, through the middleware)
 ' evidence: SQL:1474-1476; bbb-graphql-server/metadata/databases/databases.yaml:19
 HASURA -> PG : select v_chat_message_public
 @enduml

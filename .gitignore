@@ -5,3 +5,4 @@ __pycache__/
 viewer/node_modules/
 viewer/src/generated/
 viewer/public/prompts/
+.wrangler/
