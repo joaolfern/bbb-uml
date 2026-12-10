@@ -3844,6 +3844,87 @@
     }
    ]
   },
+  "bbb-common-message/src/main/java/org/bigbluebutton/common2/redis/pubsub/MessageReceiver.java": {
+   "lang": "java",
+   "chunks": [
+    {
+     "from": 1,
+     "lines": [
+      "package org.bigbluebutton.common2.redis.pubsub;",
+      "",
+      "import java.util.concurrent.Executor;",
+      "import java.util.concurrent.Executors;",
+      "",
+      "import org.apache.commons.pool2.impl.GenericObjectPool;",
+      "import org.bigbluebutton.common2.redis.RedisAwareCommunicator;",
+      "import org.slf4j.LoggerFactory;",
+      "import org.slf4j.Logger;",
+      "",
+      "import io.lettuce.core.ClientOptions;",
+      "import io.lettuce.core.RedisClient;",
+      "import io.lettuce.core.RedisFuture;",
+      "import io.lettuce.core.RedisURI;",
+      "import io.lettuce.core.pubsub.RedisPubSubListener;",
+      "import io.lettuce.core.pubsub.StatefulRedisPubSubConnection;",
+      "import io.lettuce.core.pubsub.api.async.RedisPubSubAsyncCommands;",
+      "import io.lettuce.core.support.ConnectionPoolSupport;",
+      "",
+      "public class MessageReceiver extends RedisAwareCommunicator {",
+      "    private static Logger log = LoggerFactory.getLogger(MessageReceiver.class);",
+      "",
+      "    private ReceivedMessageHandler handler;",
+      "",
+      "    GenericObjectPool<StatefulRedisPubSubConnection<String, String>> connectionPool;",
+      "",
+      "    private final Executor runExec = Executors.newSingleThreadExecutor();",
+      "",
+      "    private volatile boolean receiveMessage = false;",
+      ""
+     ]
+    }
+   ]
+  },
+  "bbb-common-message/src/main/java/org/bigbluebutton/common2/redis/pubsub/MessageSender.java": {
+   "lang": "java",
+   "chunks": [
+    {
+     "from": 1,
+     "lines": [
+      "package org.bigbluebutton.common2.redis.pubsub;",
+      "",
+      "import java.util.concurrent.BlockingQueue;",
+      "import java.util.concurrent.Executor;",
+      "import java.util.concurrent.Executors;",
+      "import java.util.concurrent.LinkedBlockingQueue;",
+      "",
+      "import org.apache.commons.pool2.impl.GenericObjectPool;",
+      "import org.bigbluebutton.common2.redis.RedisAwareCommunicator;",
+      "import org.slf4j.LoggerFactory;",
+      "import org.slf4j.Logger;",
+      "",
+      "import io.lettuce.core.ClientOptions;",
+      "import io.lettuce.core.RedisClient;",
+      "import io.lettuce.core.RedisFuture;",
+      "import io.lettuce.core.RedisURI;",
+      "import io.lettuce.core.api.async.RedisAsyncCommands;",
+      "import io.lettuce.core.pubsub.StatefulRedisPubSubConnection;",
+      "import io.lettuce.core.support.ConnectionPoolSupport;",
+      "",
+      "public class MessageSender extends RedisAwareCommunicator {",
+      "    private static Logger log = LoggerFactory.getLogger(MessageSender.class);",
+      "",
+      "    GenericObjectPool<StatefulRedisPubSubConnection<String, String>> connectionPool;",
+      "",
+      "    private volatile boolean sendMessage = false;",
+      "",
+      "    private final Executor msgSenderExec = Executors.newSingleThreadExecutor();",
+      "    private final Executor runExec = Executors.newSingleThreadExecutor();",
+      "    private BlockingQueue<MessageToSend> messages = new LinkedBlockingQueue<MessageToSend>();",
+      ""
+     ]
+    }
+   ]
+  },
   "bbb-common-message/src/main/java/org/bigbluebutton/common2/redis/RedisStorageService.java": {
    "lang": "java",
    "chunks": [
@@ -4024,6 +4105,34 @@
     }
    ]
   },
+  "bbb-common-message/src/main/scala/org/bigbluebutton/common2/redis/RedisClientProvider.scala": {
+   "lang": "scala",
+   "chunks": [
+    {
+     "from": 1,
+     "lines": [
+      "package org.bigbluebutton.common2.redis",
+      "",
+      "import org.apache.pekko.actor.ActorSystem",
+      "import io.lettuce.core.ClientOptions",
+      "import io.lettuce.core.RedisClient",
+      "import io.lettuce.core.RedisURI",
+      "",
+      "abstract class RedisClientProvider(",
+      "    val system:      ActorSystem,",
+      "    val clientName:  String,",
+      "    val redisConfig: RedisConfig",
+      ") {",
+      "  // Set the name of this client to be able to distinguish when doing",
+      "  // CLIENT LIST on redis-cli",
+      "  val redisPassword = redisConfig.password match {",
+      "    case Some(pass) => pass",
+      "    case None       => \"\"",
+      "  }"
+     ]
+    }
+   ]
+  },
   "bbb-common-message/src/main/scala/org/bigbluebutton/common2/redis/RedisPublisher.scala": {
    "lang": "scala",
    "chunks": [
@@ -4088,6 +4197,34 @@
       "  redis.setClientName(clientName)",
       "  redis.start()",
       "}"
+     ]
+    }
+   ]
+  },
+  "bbb-common-message/src/main/scala/org/bigbluebutton/common2/redis/RedisSubscriberProvider.scala": {
+   "lang": "scala",
+   "chunks": [
+    {
+     "from": 1,
+     "lines": [
+      "package org.bigbluebutton.common2.redis",
+      "",
+      "import org.apache.pekko.actor.ActorSystem",
+      "import org.bigbluebutton.common2.bus.ReceivedJsonMessage",
+      "import org.bigbluebutton.common2.bus.IncomingJsonMessage",
+      "import io.lettuce.core.pubsub.RedisPubSubListener",
+      "import org.bigbluebutton.common2.bus.IncomingJsonMessageBus",
+      "import org.apache.pekko.actor.ActorLogging",
+      "import org.apache.pekko.actor.Actor",
+      "",
+      "import org.apache.pekko.actor.OneForOneStrategy",
+      "import org.apache.pekko.actor.SupervisorStrategy.Resume",
+      "import java.io.StringWriter",
+      "import scala.concurrent.duration._",
+      "import java.io.PrintWriter",
+      "",
+      "abstract class RedisSubscriberProvider(",
+      "    system:              ActorSystem,"
      ]
     }
    ]
@@ -6874,6 +7011,37 @@
     }
    ]
   },
+  "bbb-common-web/src/main/scala/org/bigbluebutton/api2/endpoint/redis/WebRedisSubscriberActor.scala": {
+   "lang": "scala",
+   "chunks": [
+    {
+     "from": 1,
+     "lines": [
+      "package org.bigbluebutton.api2.endpoint.redis",
+      "",
+      "import org.bigbluebutton.api2.SystemConfiguration",
+      "import org.bigbluebutton.common2.bus._",
+      "import org.bigbluebutton.common2.redis.{ RedisConfig, RedisSubscriberProvider }",
+      "import org.apache.pekko.actor.ActorSystem",
+      "import org.apache.pekko.actor.Props",
+      "",
+      "import io.lettuce.core.pubsub.RedisPubSubListener",
+      "",
+      "object WebRedisSubscriberActor {",
+      "",
+      "  def props(",
+      "      system:              ActorSystem,",
+      "      jsonMsgBus:          JsonMsgFromAkkaAppsBus,",
+      "      oldMessageEventBus:  OldMessageEventBus,",
+      "      incomingJsonMsgBus:  IncomingJsonMessageBus,",
+      "      redisConfig:         RedisConfig,",
+      "      channelsToSubscribe: Seq[String],",
+      "      patternsToSubscribe: Seq[String],",
+      "      forwardMsgToChannel: String,"
+     ]
+    }
+   ]
+  },
   "bbb-common-web/src/main/scala/org/bigbluebutton/api2/MsgBuilder.scala": {
    "lang": "scala",
    "chunks": [
@@ -7980,8 +8148,14 @@
    "lang": "js",
    "chunks": [
     {
-     "from": 8,
+     "from": 2,
      "lines": [
+      "import fs from 'fs';",
+      "import {createSVGWindow} from 'svgdom';",
+      "import {SVG as svgCanvas, registerWindow} from '@svgdotjs/svg.js';",
+      "import cp from 'child_process';",
+      "import WorkerStarter from '../lib/utils/worker-starter.js';",
+      "import {rasterizeSlideBackground} from '../lib/utils/slide-background.js';",
       "import {workerData} from 'worker_threads';",
       "import path from 'path';",
       "import sanitize from 'sanitize-filename';",
@@ -13538,6 +13712,41 @@
    "lang": "ts",
    "chunks": [
     {
+     "from": 88,
+     "lines": [
+      "    // Prevent the alarm from triggering for users that join the conference",
+      "    // after the timer has elapsed. It only triggers for users that see the",
+      "    // elapsed property of timer change from false to true",
+      "    if (elapsed && prevElapsed === false) {",
+      "      if (!alreadyNotified.current) {",
+      "        triggered.current = false;",
+      "        alreadyNotified.current = true;",
+      "        if (alarm.current) alarm.current.play();",
+      "      }",
+      "    }",
+      "  }, [elapsed]);",
+      "",
+      "  useEffect(() => {",
+      "    if (!timeRef.current) {",
+      "      if (music.current) music.current.pause();",
+      "      if (alarm.current) alarm.current.pause();",
+      "    }",
+      "  }, [timePassed]);",
+      "",
+      "  useEffect(() => {",
+      "    if (running && songTrack !== 'noTrack') {",
+      "      if (music.current) music.current.play();",
+      "    } else if (!running || songTrack === 'noTrack') {",
+      "      if (music.current) music.current.pause();",
+      "    }",
+      "    if (running && alreadyNotified.current) {",
+      "      alreadyNotified.current = false;",
+      "    }",
+      "  }, [running, songTrackState]);",
+      ""
+     ]
+    },
+    {
      "from": 137,
      "lines": [
       "              aria-hidden",
@@ -17111,9 +17320,8 @@
    "lang": "ruby",
    "chunks": [
     {
-     "from": 16,
+     "from": 17,
      "lines": [
-      "# PARTICULAR PURPOSE. See the GNU Lesser General Public License for more details.",
       "#",
       "# You should have received a copy of the GNU Lesser General Public License along",
       "# with BigBlueButton; if not, see <http://www.gnu.org/licenses/>.",
