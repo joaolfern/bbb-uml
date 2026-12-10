@@ -128,7 +128,7 @@ function CompactCard({ moduleId, navigate }: { moduleId: string; navigate: (r: R
               const pres = pd.find((d) => d.role === 'presented');
               const c = counts[p];
               const n = (c?.confirmed ?? 0) + (c?.probable ?? 0) + (c?.hypothesis ?? 0);
-              const label = pres ? 'presented' : n > 0 ? `${n} ${n === 1 ? 'finding' : 'findings'}` : 'rejected';
+              const label = n > 0 ? `${n} ${n === 1 ? 'finding' : 'findings'}` : pres ? '1 finding' : 'rejected';
               return <li key={p} className="flex justify-between gap-2"><span>{PATTERN_NAMES[p]}</span><span className="font-mono text-xs text-muted">{label}</span></li>;
             })}
           </ul>

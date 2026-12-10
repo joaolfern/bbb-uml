@@ -23,7 +23,8 @@ const CHIP: Record<string, string> = {
 export function Chip({ kind = 'neutral', children }: { kind?: string; children: ReactNode }) {
   return <span className={`inline-flex items-center font-mono text-[11px] font-semibold tracking-[.06em] uppercase px-2.5 py-1 rounded-full whitespace-nowrap ${CHIP[kind] ?? CHIP.neutral}`}>{children}</span>;
 }
-export const RoleChip = ({ role }: { role: Role }) => <Chip kind={role}>{role}</Chip>;
+// No badge for the presented example (user decision 2026-12-09, Q-20): only finding / rejected are labelled.
+export const RoleChip = ({ role }: { role: Role }) => (role === 'presented' ? null : <Chip kind={role}>{role}</Chip>);
 
 const LEVEL_ICON: Record<LevelId, ReactNode> = {
   architecture: <><circle cx="12" cy="5" r="2.5" /><circle cx="5" cy="19" r="2.5" /><circle cx="19" cy="19" r="2.5" /><path d="M12 7.5v4M12 11.5 6.8 17.2M12 11.5l5.2 5.7" /></>,
