@@ -1,0 +1,172 @@
+@startuml view-system-components
+!include ../../diagrams/style.iuml
+' PROPOSAL (2026-12-10), REJECTED by the user the same day: arrows too tangled. Kept as a record only.
+' Same facts as diagrams/architecture/view-system-pubsub.puml, with the 13 Redis channels and 2 key
+' groups folded into 7 interfaces that Redis provides; components depend on (require) them.
+' Paths are relative to the repo root. Abbreviations used in evidence comments:
+'   AA  = akka-bbb-apps/src/main/scala/org/bigbluebutton
+'   AF  = akka-bbb-fsesl/src/main/scala/org/bigbluebutton
+'   CW  = bbb-common-web/src/main/scala/org/bigbluebutton/api2
+'   SND = akka-bbb-apps/src/main/scala/org/bigbluebutton/core2/FromAkkaAppsMsgSenderActor.scala
+'   RSS = bbb-common-message/src/main/java/org/bigbluebutton/common2/redis/RedisStorageService.java
+'   MW  = bbb-graphql-middleware
+'   GA  = bbb-graphql-actions/src/index.ts
+'   SN  = bbb-shared-notes-server
+'   EA  = bbb-export-annotations
+'   RAP = record-and-playback/core/lib/recordandplayback/events_archiver.rb
+title System communication — interfaces of the Redis broker
+
+left to right direction
+skinparam nodesep 30
+skinparam ranksep 90
+skinparam componentStyle rectangle
+skinparam component {
+  BackgroundColor white
+  BorderColor black
+}
+skinparam interface {
+  BackgroundColor white
+  BorderColor black
+}
+skinparam database {
+  BackgroundColor white
+  BorderColor black
+}
+
+' evidence: bigbluebutton-html5/imports/ui/components/connection-manager/component.tsx:216
+component "html5 client" as HTML5
+' evidence: MW/config/config.yml:30-35
+component "graphql-middleware" as MWC
+' evidence: bbb-graphql-server/metadata/databases/databases.yaml:15
+component "Hasura (graphql-server)" as HASURA
+' evidence: GA:60
+component "graphql-actions" as GAC
+' evidence: bigbluebutton-web/build.gradle:103
+component "bbb-web" as WEB
+' evidence: SN/config/default.yml:25-34
+component "shared-notes-server" as SNC
+' evidence: EA/config/settings.json:25-31
+component "export-annotations" as EAC
+' evidence: RAP:138
+component "record-and-playback" as RAPC
+' evidence: bbb-learning-dashboard/src/App.js:314
+component "learning-dashboard" as LD
+
+' evidence: bbb-common-message/src/main/scala/org/bigbluebutton/common2/redis/RedisPublisher.scala:25-27
+component "Redis" as REDIS
+' evidence: AA/SystemConfiguration.scala:86
+() "meeting commands" as I_CMD
+' evidence: AA/SystemConfiguration.scala:87,96-97; SND:76
+() "meeting events" as I_EVT
+' evidence: AA/SystemConfiguration.scala:89-90
+() "voice conference" as I_VOICE
+' evidence: AA/SystemConfiguration.scala:92-93
+() "media server" as I_SFU
+' evidence: RSS:95-96,153-167
+() "meeting and recording store" as I_STORE
+' evidence: EA/config/settings.json:30
+() "export jobs" as I_JOBS
+' evidence: CW/SystemConfiguration.scala:13; GA:58; SN/config/default.yml:34; RAP:138
+() "one-ended channels" as I_SIDE
+
+' evidence: akka-bbb-apps/build.sbt:59
+component "akka-apps" as APPS
+' evidence: akka-bbb-fsesl/build.sbt:60
+component "akka-fsesl" as FSESL
+' evidence: akka-bbb-apps/src/universal/conf/application.conf:46-51
+database "PostgreSQL bbb_graphql" as PG
+' evidence: AF/SystemConfiguration.scala:15-16; freeswitch.placeholder.sh:3
+component "FreeSWITCH" <<external>> as FS
+' evidence: EA/config/settings.json:24; bbb-pads.placeholder.sh
+component "bbb-pads" <<external>> as PADS
+
+' --- Redis provides the interfaces ---
+' evidence: AA/SystemConfiguration.scala:86
+I_CMD -- REDIS
+' evidence: AA/SystemConfiguration.scala:87
+I_EVT -- REDIS
+' evidence: AA/SystemConfiguration.scala:89
+I_VOICE -- REDIS
+' evidence: AA/SystemConfiguration.scala:92
+I_SFU -- REDIS
+' evidence: RSS:153
+I_STORE -- REDIS
+' evidence: AA/endpoint/redis/ExportAnnotationsActor.scala:44
+I_JOBS -- REDIS
+' evidence: CW/BbbWebApiGWApp.scala:371
+I_SIDE -- REDIS
+
+' --- components require them (publish, subscribe, read or write) ---
+' evidence: EA/workers/notifier.js:42
+EAC ..> I_CMD
+' evidence: CW/bus/MsgToAkkaAppsToJsonActor.scala:23; CW/BbbWebApiGWApp.scala:89
+WEB ..> I_CMD
+' evidence: MW/internal/websrv/rediscli.go:187
+MWC ..> I_CMD
+' evidence: GA:60
+GAC ..> I_CMD
+' evidence: SN/src/redis/publisher.ts:38
+SNC ..> I_CMD
+' evidence: AA/Boot.scala:102-103
+APPS ..> I_CMD
+' evidence: SND:78,86,92
+APPS ..> I_EVT
+' evidence: CW/endpoint/redis/WebRedisSubscriberActor.scala:78
+WEB ..> I_EVT
+' evidence: MW/internal/websrv/rediscli.go:50
+MWC ..> I_EVT
+' evidence: SN/src/redis/subscriber.ts:56
+SNC ..> I_EVT
+' evidence: SND:28; AA/Boot.scala:103
+APPS ..> I_VOICE
+' evidence: AF/freeswitch/VoiceConferenceService.scala:42; AF/Boot.scala:53
+FSESL ..> I_VOICE
+' evidence: SND:58; AA/Boot.scala:103
+APPS ..> I_SFU
+' evidence: AA/endpoint/redis/RedisRecorderActor.scala:48-49
+APPS ..> I_STORE
+' evidence: bbb-common-web/src/main/java/org/bigbluebutton/api/MeetingService.java:636
+WEB ..> I_STORE
+' evidence: RAP:56-57,77-85
+RAPC ..> I_STORE
+' evidence: AA/endpoint/redis/ExportAnnotationsActor.scala:44
+APPS ..> I_JOBS
+' evidence: EA/master.js:30-34
+EAC ..> I_JOBS
+' evidence: CW/BbbWebApiGWApp.scala:371
+WEB ..> I_SIDE
+' evidence: GA:58
+GAC ..> I_SIDE
+' evidence: SN/src/redis/subscriber.ts:56
+SNC ..> I_SIDE
+' evidence: RAP:153
+RAPC ..> I_SIDE
+
+' --- paths that bypass the broker (unchanged from view-system-pubsub) ---
+' evidence: bigbluebutton-html5/imports/ui/components/connection-manager/component.tsx:216
+HTML5 ..> MWC
+' evidence: MW/config/config.yml:35
+MWC ..> HASURA
+' evidence: bbb-graphql-server/metadata/actions.yaml:11
+HASURA ..> GAC
+' evidence: MW/internal/gql_actions/client.go:174
+MWC ..> GAC
+' evidence: MW/internal/bbb_web/client.go:39,53
+MWC ..> WEB
+' evidence: bbb-learning-dashboard/src/App.js:314
+LD ..> WEB
+' evidence: EA/workers/notifier.js:53,63
+EAC ..> WEB
+' evidence: SN/src/redis/service/uploadPresentation.ts:22,32
+SNC ..> WEB
+' evidence: EA/workers/collector.js:155,162
+EAC ..> PADS
+' evidence: MW/internal/akka_apps/client.go:39,48
+MWC ..> APPS
+' evidence: AA/core/db/MeetingDAO.scala:107
+APPS ..> PG
+' evidence: bbb-graphql-server/bbb_schema.sql:1121
+HASURA ..> PG
+' evidence: akka-bbb-fsesl/src/main/java/org/bigbluebutton/freeswitch/voice/freeswitch/ConnectionManager.java:34
+FSESL ..> FS
+@enduml

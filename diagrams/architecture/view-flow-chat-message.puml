@@ -1,0 +1,77 @@
+@startuml view-flow-chat-message
+!include ../style.iuml
+' Message flow of one public chat message (skill trace-message-flow; findings/message-flows.md).
+' Paths are relative to the repo root. Abbreviations used in evidence comments:
+'   CF  = bigbluebutton-html5/imports/ui/components/chat/chat-graphql
+'   MW  = bbb-graphql-middleware/internal
+'   GA  = bbb-graphql-actions/src
+'   AA  = akka-bbb-apps/src/main/scala/org/bigbluebutton
+'   GC  = akka-bbb-apps/src/main/scala/org/bigbluebutton/core/apps/groupchats
+'   SND = akka-bbb-apps/src/main/scala/org/bigbluebutton/core2/FromAkkaAppsMsgSenderActor.scala
+'   SQL = bbb-graphql-server/bbb_schema.sql
+' Numbers (autonumber) match the Hops table of findings/message-flows.md.
+title Sending a public chat message
+autonumber
+skinparam sequenceMessageAlign center
+skinparam sequence {
+  ParticipantBackgroundColor white
+  ParticipantBorderColor black
+  ActorBackgroundColor white
+  ActorBorderColor black
+  LifeLineBorderColor black
+}
+skinparam queue {
+  BackgroundColor white
+  BorderColor black
+}
+skinparam database {
+  BackgroundColor white
+  BorderColor black
+}
+
+' evidence: CF/chat-message-form/component.tsx:434
+actor "User" as U
+' evidence: bigbluebutton-html5/imports/ui/components/connection-manager/component.tsx:216
+participant "html5 client" as HTML5
+' evidence: MW/websrv/connhandler.go:224
+participant "graphql-middleware" as MWC
+' evidence: GA/index.ts:81
+participant "graphql-actions" as GAC
+' evidence: akka-bbb-apps/src/main/scala/org/bigbluebutton/SystemConfiguration.scala:86
+queue "to-akka-apps-redis-channel" as C_TO
+' evidence: AA/Boot.scala:102-103
+participant "akka-apps" as APPS
+' evidence: SQL:1243
+database "PostgreSQL" as PG
+' evidence: akka-bbb-apps/src/main/scala/org/bigbluebutton/SystemConfiguration.scala:87
+queue "from-akka-apps-redis-channel" as C_FROM
+' evidence: bbb-graphql-server/metadata/databases/BigBlueButton/tables/public_v_chat_message_public.yaml:2,7
+participant "Hasura" as HASURA
+
+' evidence: CF/chat-message-form/component.tsx:434,651
+U -> HTML5 : submit message
+' evidence: CF/chat-message-form/component.tsx:479-481; CF/chat-message-form/mutations.tsx:4-6; MW/websrv/reader/reader.go:83-86
+HTML5 -> MWC : chatSendMessage (mutation)
+' evidence: MW/gql_actions/client.go:80-82,174; GA/index.ts:36; GA/actions/chatSendMessage.ts:14
+MWC -> GAC : chatSendMessage (HTTP POST)
+' evidence: GA/index.ts:60; AA/endpoint/redis/AkkaAppsRedisSubscriberActor.scala:46; AA/core/pubsub/senders/ReceivedJsonMsgHandlerActor.scala:441-442
+GAC ->> C_TO : SendGroupChatMessageMsg
+' evidence: GA/index.ts:64
+GAC --> MWC : 200 true
+' evidence: MW/gql_actions/client.go:110-119
+MWC --> HTML5 : chatSendMessage = true
+' evidence: AA/Boot.scala:102-103; AA/core/running/MeetingActor.scala:776-777; GC/SendGroupChatMessageMsgHdlr.scala:19
+C_TO ->> APPS : SendGroupChatMessageMsg
+' evidence: GC/GroupChat.scala:43; AA/core/db/ChatMessageDAO.scala:26,55-57
+APPS ->> PG : insert chat_message
+' evidence: GC/SendGroupChatMessageMsgHdlr.scala:125-131; SND:152-153
+APPS ->> C_FROM : GroupChatMessageBroadcastEvtMsg
+' evidence: MW/websrv/rediscli.go:50,152-153
+C_FROM ->> MWC : GroupChatMessageBroadcastEvtMsg
+' evidence: MW/streaming_server/chatMessageStream.go:35-40; CF/alert/queries.ts:21-23; MW/websrv/reader/reader.go:19
+MWC ->> HTML5 : getChatMessageStream (to every participant)
+' evidence: CF/chat-message-list/page/queries.ts:4-6; bbb-graphql-middleware/config/config.yml:35; MW/hasura/client.go:96
+HTML5 -> HASURA : chat_message_public (subscription, through the middleware)
+' evidence: SQL:1474-1476; bbb-graphql-server/metadata/databases/databases.yaml:19
+HASURA -> PG : select v_chat_message_public
+@enduml
