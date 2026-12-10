@@ -65,7 +65,7 @@ Why no Module level (user decision 2026-12-09, Q-16): a module is a way to *find
 |---|---|
 | C-1 | The `.puml` files are not modified for the viewer. `lint_puml.py` and `check_citations.py` keep working unchanged. |
 | C-2 | Diagrams are shown from the SVGs PlantUML rendered, without changing their notation, colours or text. Overlays (highlight, badge) are drawn on top and never alter the SVG content. |
-| C-3 | The built viewer works offline from `file://` and from any static host: no network request at runtime, no CDN, no remotely loaded fonts (fonts are bundled into the file, R-19.2). |
+| C-3 | The built viewer works from any static host with no request outside its own site: no CDN, no remotely loaded fonts (fonts are bundled, R-19.2). Amended 2026-12-10 (user decision): the viewer is a regular static site, so opening it from `file://` is no longer required. Everything except the prompt history still works from `file://`; the prompt history needs a web server (`npm run preview`, or the published site). |
 | C-4 | The viewer has its own Node toolchain under `viewer/` (npm, lockfile committed, `npm ci` reproducible). Dependencies are limited to the C-10 stack, its build tooling, the Markdown renderer, the two bundled fonts, the code highlighter `prismjs` (R-22) and the build-time icon set `simple-icons` (R-23) named in the design; adding another runtime dependency needs a design change. No build-time AI. The rest of the repository keeps its Python + Java tooling. |
 | C-5 | Nothing is written inside `bbb-source/`. The viewer reads `bbb-source/` only in one optional build step, `npm run excerpts`, which refreshes the committed code-excerpt cache (R-22.4) and only from a checkout at the pinned commit. The normal build and the page never read it. |
 | C-6 | The build must succeed when `bbb-source/` is absent (it is git-ignored and missing in fresh worktrees). |
@@ -176,7 +176,7 @@ Acceptance criteria use EARS (WHEN / WHILE / IF … THE viewer SHALL …).
 
 ### R-14 Build — M
 1. `make viewer` SHALL re-render stale SVGs (as `make render` does), run `npm ci` if `viewer/node_modules` is missing, generate the viewer data, and run the production build, writing `viewer/dist/index.html`.
-2. The output SHALL be one self-contained HTML file (JS, CSS, SVGs and data inline; no external chunks or assets) under 3 MB, so it opens from `file://` (C-3).
+2. The output SHALL be `index.html` with the app, its SVGs and data inline (under 3 MB, a load-time budget), plus `prompts/index.json` and one `prompts/<session>.json` per session of `prompts/`, generated from the `.md` files at build time and fetched on demand (C-3 as amended 2026-12-10). The `.md` files stay the only source; nothing derived from them is committed except the build output.
 3. Two builds from the same inputs SHALL produce byte-identical output (no build timestamp), so rebuilding without input changes leaves `viewer/dist/index.html` unchanged in git.
 4. THE viewer SHALL show in its footer the **content commit**: short hash and date of the last commit that changed any viewer input (manifest, `.puml`, rendered SVGs, findings, snippets, `viewer/` sources), followed by "+ local changes" IF inputs had uncommitted changes at build time. (HEAD cannot be shown: the output is committed after it is built, Q-7.)
 5. IF any `.svg` is missing or out of date with its `.puml`, THEN THE build SHALL fail. Freshness SHALL be decided from file contents (the source PlantUML embeds in every SVG, design §8.1), not from modification times, which a fresh clone resets.

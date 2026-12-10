@@ -37,6 +37,9 @@ export function parseHash(hash: string): Route | null {
     if (pattern) return { level: 'design', by: 'pattern', pattern };
     return { level: 'design', by: q.get('by') === 'pattern' ? 'pattern' : 'subsystem', subsystem, module };
   }
+  if (seg[0] === 'prompts') {
+    return { level: 'prompts', session: seg[1] };
+  }
   if (seg[0] === 'skills') {
     if (seg[1] && !data.skills.some((k) => k.name === seg[1])) return null;
     return { level: 'skills', skill: seg[1] };
@@ -61,6 +64,7 @@ export function formatRoute(r: Route): string {
     const qs = q.toString();
     return `#/architecture${r.tab === DEFAULT_TAB ? '' : '/' + r.tab}${qs ? '?' + qs : ''}`;
   }
+  if (r.level === 'prompts') return `#/prompts${r.session ? '/' + encodeURIComponent(r.session) : ''}`;
   if (r.level === 'skills') return `#/skills${r.skill ? '/' + encodeURIComponent(r.skill) : ''}`;
   if (r.level === 'design') {
     if (r.diagram) return `#/design/${encodeURIComponent(r.diagram)}${r.via ? '?via=' + r.via : ''}`;
@@ -106,6 +110,10 @@ export function canonicalPath(r: Route): Crumb[] {
   const arch: Crumb = { label: 'Architecture', route: lastArch.current, level: 'architecture' };
   if (r.level === 'architecture') {
     return [{ ...arch, route: r }, ...(r.tab !== DEFAULT_TAB ? [{ label: ARCH_TAB_NAMES[r.tab], route: r, level: 'architecture' as const }] : [])];
+  }
+  if (r.level === 'prompts') {
+    const m: Crumb = { label: 'Prompts', route: { level: 'prompts' }, level: 'prompts' };
+    return r.session ? [m, { label: r.session, route: r, level: 'prompts' }] : [m];
   }
   if (r.level === 'skills') {
     const m: Crumb = { label: 'Skills', route: { level: 'skills' }, level: 'skills' };

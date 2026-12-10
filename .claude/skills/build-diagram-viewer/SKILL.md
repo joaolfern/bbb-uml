@@ -1,6 +1,6 @@
 ---
 name: build-diagram-viewer
-description: Use whenever a diagram under diagrams/ is added, renamed, removed or re-rendered, a findings/<pattern>.md row or a snippet changes, or the user asks to rebuild, update or publish the diagram viewer (viewer/, viewer/dist/index.html, the Cloudflare Pages site). Keeps diagrams/viewer.json in step with diagrams/ and rebuilds the single-file viewer; its check is the reachability eval of `npm run check`.
+description: Use whenever a diagram under diagrams/ is added, renamed, removed or re-rendered, a findings/<pattern>.md row or a snippet changes, or the user asks to rebuild, update or publish the diagram viewer (viewer/, viewer/dist/index.html, the Cloudflare Pages site). Keeps diagrams/viewer.json in step with diagrams/ and rebuilds the viewer (index.html plus the generated prompt-history files); its check is the reachability eval of `npm run check`.
 ---
 
 Keeps the diagram viewer (specs: `features/diagram-viewer/specs/`) in step with the analysis. The viewer is generated: never edit `viewer/dist/index.html` or `viewer/src/generated/` by hand, and never change a `.puml` or anything in `bbb-source/` for the viewer's sake (requirements C-1, C-5).
@@ -14,6 +14,7 @@ Keeps the diagram viewer (specs: `features/diagram-viewer/specs/`) in step with 
 | `findings/<pattern>.md` | same | Finding / rejected rows, counts per module, Presented Example drawer |
 | `findings/snippets/<diagram-id>.md` | same | Code-level walkthrough steps (one per `### N.` part) |
 | `viewer/data/code-excerpts.json` | same | Cited code (±12 lines), committed; refreshed from `bbb-source/` |
+| `prompts/**/*.md` | same | The Prompts pages: `prompts/index.json` and one `prompts/<session>.json` per session, written to the git-ignored `viewer/public/prompts/` and copied into `dist/prompts/` (fetched at runtime, so they need a web server, not `file://`) |
 | `.claude/skills/*/SKILL.md` | same | The Skills pages (each skill shown verbatim, grouped by name prefix) |
 | `viewer/scripts/lib/variants.ts` | `make render`, `build-data.ts` | Derived renderings, e.g. the Communication view without arrow labels (`view-system-pubsub--plain`, shown by default; the labeled `.puml` stays the only source) |
 
@@ -41,7 +42,7 @@ It refuses a `bbb-source/` at another commit, fails on a line past the end of it
 make viewer
 ```
 
-It installs dependencies if needed, re-renders only when an SVG is stale (rendering on another machine shifts coordinates, so it is not done unconditionally), then runs the data generator, `tsc`, `vite build` and the single-file check. Errors and what to do:
+It installs dependencies if needed, re-renders only when an SVG is stale (rendering on another machine shifts coordinates, so it is not done unconditionally), then runs the data generator, `tsc`, `vite build` and the output check (`index.html` under 3 MB plus `prompts/*.json`). Errors and what to do:
 
 | Message starts with | Meaning | Fix |
 |---|---|---|

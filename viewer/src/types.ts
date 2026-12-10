@@ -104,6 +104,12 @@ export interface SkillData { name: string; description: string; body: string; gr
 /** Architecture view extras read from its findings file and snippet. */
 export interface ArchExtra { verdict?: string; snippet?: string }
 
+export type PromptFileKind = 'session' | 'input' | 'dispatch' | 'report' | 'notification' | 'other';
+/** `name` is relative to the session folder (agents/… for subagent traffic) */
+export interface PromptFile { name: string; kind: PromptFileKind; n?: number; size: number }
+/** One session folder of prompts/ (or external/, or the folder's own notes); contents are fetched from prompts/<id>.json. */
+export interface PromptSession { id: string; title: string; started?: string; group: 'session' | 'external' | 'notes'; files: PromptFile[] }
+
 export interface ViewerData {
   manifest: Manifest;
   diagrams: Record<string, DiagramData>;
@@ -116,6 +122,8 @@ export interface ViewerData {
   icons: Record<string, IconData>;
   skills: SkillData[];
   arch: Record<string, ArchExtra>;
+  /** sizes only: the index is prompts/index.json and each session prompts/<id>.json, fetched at runtime */
+  prompts: { sessions: number; files: number };
   build: { commit: string; date: string; dirty: boolean } | 'unknown';
 }
 
@@ -126,6 +134,7 @@ export type Route =
   | { level: 'design'; diagram?: undefined; by: 'subsystem' | 'pattern'; subsystem?: string; module?: string; pattern?: string; via?: undefined }
   | { level: 'design'; diagram: string; by?: undefined; subsystem?: undefined; module?: undefined; pattern?: undefined; via?: Via }
   | { level: 'code'; diagram: string; step?: number; cite?: string; via?: Via }
-  | { level: 'skills'; skill?: string };
+  | { level: 'skills'; skill?: string }
+  | { level: 'prompts'; session?: string };
 /** The path the reader took to a diagram: through its module (default) or through its pattern. */
 export type Via = 'pattern';

@@ -24,7 +24,7 @@ Why this shape:
 - **Deterministic script, skill on top.** The original plan named a skill `build-diagram-viewer` that "writes `viewer/index.html`". A model regenerating the page on every diagram change is slow, costly and not reproducible (R-14.3). So the page comes from the build; the skill only maintains the manifest and runs the build (R-15).
 - **One toolchain for the viewer.** Data generator and app are both TypeScript and share the types of the manifest and of the generated data (N-3), so a schema change breaks the build instead of the page. The repository's Python scripts and hooks are untouched.
 - **SVG inline, never converted** (C-2, decision of 2026-12-05). The SVG is vector, text stays selectable, and PlantUML already writes the metadata the viewer needs (§7.4).
-- **Single file output.** `vite-plugin-singlefile` inlines JS, CSS and the JSON, so the result opens from `file://` with no network (C-3), as the previous design required.
+- **Single file output, plus the prompt history.** `vite-plugin-singlefile` inlines JS, CSS and the JSON into `index.html`. Since 2026-12-10 (C-3 amended) the prompt history is served next to it as `prompts/index.json` and `prompts/<session>.json`, generated from `prompts/**/*.md` into the git-ignored `viewer/public/prompts/` and fetched only on the Prompts pages (about 3 MB of text, too large to inline).
 
 ## 2. Repository layout
 

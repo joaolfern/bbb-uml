@@ -4,3 +4,4 @@ __pycache__/
 # diagram viewer
 viewer/node_modules/
 viewer/src/generated/
+viewer/public/prompts/

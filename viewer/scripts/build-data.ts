@@ -1,10 +1,11 @@
 // Data generator (design §8): validates the manifest and the repository files and
 // writes src/generated/data.json. `--check` validates without writing.
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, rmSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { buildModel, type Problems } from './lib/model.ts';
+import { readPrompts } from './lib/prompts.ts';
 import type { ViewerData, IconData, ExcerptFile } from '../src/types.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -70,7 +71,7 @@ for (const [lang, slug] of Object.entries(ICONS)) {
 // ---- content commit (R-14.4): last commit touching an input, no wall-clock time ----
 let build: ViewerData['build'] = 'unknown';
 try {
-  const inputs = ['diagrams', 'findings', '.claude/skills', 'viewer', ':!viewer/dist', ':!viewer/node_modules'];
+  const inputs = ['diagrams', 'findings', '.claude/skills', 'prompts', 'viewer', ':!viewer/dist', ':!viewer/node_modules'];
   const out = execFileSync('git', ['log', '-1', '--format=%h%x09%cs', '--', ...inputs], { cwd: root, encoding: 'utf8' }).trim();
   const [commit, date] = out.split('\t');
   const dirty = execFileSync('git', ['status', '--porcelain', '--', ...inputs], { cwd: root, encoding: 'utf8' }).trim() !== '';
@@ -79,10 +80,14 @@ try {
   p.warnings.push('git not available: footer shows "unknown" build');
 }
 
+// ---- prompt history: index inline, contents in public/prompts/<session>.json (fetched on demand) ----
+const prompts = readPrompts(root);
+
 const data: ViewerData = {
   manifest: model.manifest, diagrams: model.diagrams, design: model.design, counts: model.counts,
   unassigned: model.unassigned, comm: model.comm, code, codeCommit, icons, build,
   skills: model.skills, arch: model.arch,
+  prompts: { sessions: prompts.index.filter((s) => s.group === 'session').length, files: prompts.index.reduce((n, s) => n + s.files.length, 0) },
 };
 
 // stable key order (R-14.3): objects sorted, arrays as built (manifest order)
@@ -98,6 +103,7 @@ const nDesign = Object.keys(model.design).length;
 const nSteps = Object.values(model.design).reduce((s, d) => s + d.steps.length, 0);
 console.log(`viewer data: ${Object.keys(model.diagrams).length} diagrams (${nDesign} design, ${nSteps} code steps), ${model.manifest.modules.length} modules, ` +
   `${model.comm.nodes.length} communication nodes, ${model.comm.edges.length} edges, ${Object.keys(code).length} excerpt files, ` +
+  `${prompts.index.length} prompt sessions (${prompts.index.reduce((n, s) => n + s.files.length, 0)} files), ` +
   `data ${(json.length / 1024).toFixed(0)} KB, build ${typeof build === 'string' ? build : `${build.commit}${build.dirty ? '+dirty' : ''}`}`);
 for (const w of p.warnings) console.log(`warning: ${w}`);
 for (const e of p.errors) console.error(`error: ${e}`);
@@ -105,4 +111,10 @@ if (p.errors.length) { console.error(`${p.errors.length} error(s)`); process.exi
 if (!check) {
   mkdirSync(join(viewerDir, 'src/generated'), { recursive: true });
   writeFileSync(join(viewerDir, 'src/generated/data.json'), json);
+  // generated, git-ignored; Vite copies public/ into dist/ (and serves it in dev)
+  const pdir = join(viewerDir, 'public/prompts');
+  rmSync(pdir, { recursive: true, force: true });
+  mkdirSync(pdir, { recursive: true });
+  writeFileSync(join(pdir, 'index.json'), JSON.stringify(prompts.index));
+  for (const [id, files] of Object.entries(prompts.contents)) writeFileSync(join(pdir, `${id}.json`), JSON.stringify(files));
 }

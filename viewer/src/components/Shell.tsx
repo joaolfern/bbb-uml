@@ -38,10 +38,13 @@ export function Topbar({ compact, onFind, onPresent, onKeys, level, route, navig
 }
 
 /** Skills is not a level of abstraction: it explains how every level was produced. */
-const SKILLS = { id: 'skills' as const, name: 'Skills', purpose: 'The procedures that produced every finding and diagram' };
+const SKILLS = { id: 'skills' as const, name: 'Skills', purpose: 'The procedures that produced every finding and diagram', count: data.skills.length };
+/** The prompt history: every request and subagent exchange, as recorded by the hooks. */
+const PROMPTS = { id: 'prompts' as const, name: 'Prompts', purpose: 'Every request and subagent exchange, verbatim, by session', count: data.prompts.sessions };
+const PROVENANCE = [SKILLS, PROMPTS];
 
 export function LevelBand({ route, navigate }: { route: Route; navigate: (r: Route) => void }) {
-  const lv = route.level === 'skills' ? SKILLS : data.manifest.levels.find((l) => l.id === route.level)!;
+  const lv = route.level === 'skills' ? SKILLS : route.level === 'prompts' ? PROMPTS : data.manifest.levels.find((l) => l.id === route.level)!;
   return (
     <div className="bg-white border-b border-border">
       <div className="max-w-[1480px] mx-auto px-8 pt-6 pb-5 flex flex-wrap items-center gap-x-6 gap-y-5">
@@ -119,14 +122,19 @@ export function LayerLadder({ route, navigate, collapsed, lastArch, lastDesign }
           </Tooltip.Root>
         );
       })}
-      {!collapsed && <div className="font-mono text-[11px] uppercase tracking-[.16em] text-muted px-1 pt-3 pb-1">How</div>}
-      <a href="#/skills" aria-current={route.level === 'skills' ? 'page' : undefined} aria-label={collapsed ? SKILLS.name : undefined}
-        onClick={(e) => { e.preventDefault(); navigate({ level: 'skills' }); }}
-        className={`flex items-center gap-2.5 min-h-12 py-1.5 pl-1.5 pr-2.5 rounded-[14px] border-[1.5px] no-underline text-text hover:border-bbb-blue ${route.level === 'skills' ? 'border-bbb-blue bg-[rgb(15_112_215/.07)] shadow-[0_0_0_4px_rgb(15_112_215/.14)]' : 'border-border bg-white'}`}>
-        <span className={`flex items-center justify-center w-[34px] h-[34px] rounded-lg flex-none ${route.level === 'skills' ? 'bg-bbb-blue text-white' : 'bg-panel-2 text-muted'}`}><LevelIcon level="skills" /></span>
-        {!collapsed && <span className="flex-1 text-[15px] font-medium">{SKILLS.name}</span>}
-        {!collapsed && <span className="font-mono text-xs text-muted">{data.skills.length}</span>}
-      </a>
+      {!collapsed && <div className="font-mono text-[11px] uppercase tracking-[.16em] text-muted px-1 pt-3 pb-1">Provenance</div>}
+      {PROVENANCE.map((p) => {
+        const cur = route.level === p.id;
+        return (
+          <a key={p.id} href={`#/${p.id}`} aria-current={cur ? 'page' : undefined} aria-label={collapsed ? p.name : undefined}
+            onClick={(e) => { e.preventDefault(); navigate({ level: p.id }); }}
+            className={`flex items-center gap-2.5 min-h-12 py-1.5 pl-1.5 pr-2.5 rounded-[14px] border-[1.5px] no-underline text-text hover:border-bbb-blue ${cur ? 'border-bbb-blue bg-[rgb(15_112_215/.07)] shadow-[0_0_0_4px_rgb(15_112_215/.14)]' : 'border-border bg-white'}`}>
+            <span className={`flex items-center justify-center w-[34px] h-[34px] rounded-lg flex-none ${cur ? 'bg-bbb-blue text-white' : 'bg-panel-2 text-muted'}`}><LevelIcon level={p.id} /></span>
+            {!collapsed && <span className="flex-1 text-[15px] font-medium">{p.name}</span>}
+            {!collapsed && <span className="font-mono text-xs text-muted">{p.count}</span>}
+          </a>
+        );
+      })}
     </nav>
   );
 }
