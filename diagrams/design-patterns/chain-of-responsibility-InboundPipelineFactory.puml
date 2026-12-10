@@ -89,8 +89,8 @@ ChannelPipeline o-down-> "*" ChannelUpstreamHandler
 InboundPipelineFactory --> AbstractEslClientHandler
 
 ' --- Concrete handlers ---
-' evidence: Netty: ReplayingDecoder implements ChannelUpstreamHandler (framework type, named at ESL/transport/message/EslFrameDecoder.java:49)
-ChannelUpstreamHandler <|.down. ReplayingDecoder
+' evidence: Netty 3.2.10.Final (bbb-fsesl-client/project/Dependencies.scala:13): ReplayingDecoder extends SimpleChannelUpstreamHandler (framework type, named at ESL/transport/message/EslFrameDecoder.java:49)
+SimpleChannelUpstreamHandler <|-down- ReplayingDecoder
 ' evidence: ESL/transport/message/EslFrameDecoder.java:49 extends ReplayingDecoder
 ReplayingDecoder <|-down- EslFrameDecoder
 ' evidence: ESL/internal/debug/ExecutionHandler.java:62 implements ChannelUpstreamHandler

@@ -12,9 +12,9 @@ skinparam nodesep 40
 skinparam ranksep 80
 
 ' evidence: H5/imports/ui/services/audio-manager/index.js:71 class AudioManager (not exported); operations :364 init, :387 loadBridges, :525 joinMicrophone, :670 joinListenOnly,
-' evidence: :715 exitAudio, :729 transferCall (returns the bridge's result: H5/imports/api/audio/client/bridge/sfu-audio-bridge.js:467 Promise, H5/imports/api/audio/client/bridge/livekit.ts:1424 boolean), :1223 get inputStream, :1390 setSenderTrackEnabled (8 of 72 members shown, constructor not counted)
+' evidence: :715 exitAudio, :729 transferCall (returns the bridge's result: H5/imports/api/audio/client/bridge/sfu-audio-bridge.js:467 Promise, H5/imports/api/audio/client/bridge/livekit.ts:1424 boolean), :1223 get inputStream, :1390 setSenderTrackEnabled (8 of 73 members shown: methods and accessors at class level, get/set counted separately, constructor not counted; grep -cE "^  (static |async |get |set )?NAME\(" over lines 72-1629 gives 74)
 class AudioManager <<Singleton>> {
-  .. 8 of 72 members shown ..
+  .. 8 of 73 members shown ..
   + inputStream : MediaStream
   + init(...) : void
   + loadBridges(...) : void
