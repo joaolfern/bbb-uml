@@ -114,7 +114,7 @@ export function parseFindings(md: string, file: string, moduleIds: Set<string>):
 
 /** Snippet parts → walkthrough steps (R-8.1). */
 export function parseSnippet(md: string): { steps: Step[]; base?: string } {
-  const base = /Paths are relative to `([^`]+)`/.exec(md)?.[1];
+  const base = /paths are relative to `([^`]+)`/i.exec(md)?.[1];
   const steps: Step[] = [];
   const parts = md.split(/\n(?=### \d+\. )/).slice(1);
   for (const p of parts) {

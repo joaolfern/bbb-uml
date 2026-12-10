@@ -27,6 +27,11 @@ describe('citations', () => {
     expect(c[0].path).toBe('bigbluebutton-html5/imports/ui/services/storage/observable.ts');
     expect(c[0].ranges).toEqual([[8, 9], [21, 21]]);
   });
+  it('puts a bare file name that opens a heading in the snippet base', () => {
+    const c = parseCitations('Factory.java:31-50', { base: 'bbb-fsesl-client/src/outbound/' });
+    expect(c[0].path).toBe('bbb-fsesl-client/src/outbound/Factory.java');
+    expect(parseCitations('Factory.java:31')).toEqual([]);
+  });
   it('ignores times and plain numbers', () => {
     expect(parseCitations('at 12:30 and 3:4')).toEqual([]);
   });
@@ -112,10 +117,11 @@ describe('snippets → steps (R-8.1)', () => {
     expect(steps[2].citations[0].ranges).toEqual([[832, 834]]);
     expect(steps[0].lang).toBe('xml');
   });
-  it('parses every snippet into at least 3 steps with citations', () => {
+  // one part per participant (CLAUDE.md): a pattern has at least two (e.g. a Singleton and its only client)
+  it('parses every snippet into at least 2 steps with citations', () => {
     for (const f of readdirSync(join(root, 'findings/snippets'))) {
       const { steps } = parseSnippet(read(`findings/snippets/${f}`));
-      expect(steps.length, f).toBeGreaterThanOrEqual(3);
+      expect(steps.length, f).toBeGreaterThanOrEqual(2);
       for (const s of steps) expect(s.citations.length, `${f} part ${s.n}`).toBeGreaterThan(0);
     }
   });

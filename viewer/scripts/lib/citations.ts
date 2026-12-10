@@ -9,7 +9,7 @@ export interface CiteContext {
   base?: string;
 }
 
-const EXT = /\.(java|scala|groovy|gsp|ts|tsx|js|jsx|mjs|rb|go|xml|yml|yaml|json|sql|py|sh|properties|conf|md|html|css|scss|gradle|sbt)$/i;
+const EXT = /\.(java|scala|groovy|gsp|ts|tsx|js|jsx|mjs|rb|go|xml|yml|yaml|json|sql|py|sh|properties|conf|md|html|css|scss|gradle|sbt|nginx|service|env)$/i;
 
 // token: optional path (segments with / or an abbreviation), then :N or :N-M
 const TOKEN = /(?<path>(?:[A-Za-z0-9_.@-]+\/)*[A-Za-z0-9_.@-]+)?:(?<a>\d+)(?:-(?<b>\d+))?/g;
@@ -42,8 +42,10 @@ export function resolvePath(written: string, ctx: CiteContext, lastPath: string 
     return abbr[first] + rest;
   }
   if (!written.includes('/')) {
-    // bare file name: same directory as the previous path
-    if (EXT.test(written) && lastPath) return lastPath.slice(0, lastPath.lastIndexOf('/') + 1) + written;
+    // bare file name: same directory as the previous path, else directly in the declared base directory
+    if (!EXT.test(written)) return null;
+    if (lastPath) return lastPath.slice(0, lastPath.lastIndexOf('/') + 1) + written;
+    if (ctx.base) return ctx.base.replace(/\/?$/, '/') + written;
     return null;
   }
   if (!EXT.test(written)) return null;
