@@ -24,8 +24,8 @@ Before starting, read `.claude/skills/detect-$ARGUMENTS/SKILL.md`. It defines th
 
 4. For every confirmed row (the example and any other row classified `confirmed`):
    - diagram `diagrams/design-patterns/$ARGUMENTS-<ClassName>.puml`, following CLAUDE.md, linked from the row's Diagram cell.
-   For the presented example only:
-   - snippet `findings/snippets/$ARGUMENTS-<ClassName>.md`, following the detect skill's Snippet section.
+   For every finding row (any confidence) and for a presented rejection:
+   - snippet `findings/snippets/<diagram-id>.md` (rows with a diagram) or `findings/snippets/$ARGUMENTS-<ClassName>.md`, following the detect skill's Snippet section and CLAUDE.md, Code Snippets; check it with `scripts/check_snippets.py`.
 
 5. Finish:
    - Run `scripts/check_citations.py` and `scripts/lint_puml.py`, and fix what they report.

@@ -479,6 +479,7 @@
       "module": "record-and-playback",
       "role": "finding",
       "findings": "findings/facade.md",
+      "snippet": "findings/snippets/facade-AudioProcessor.md",
       "description": "class diagram of the `AudioProcessor` Facade: two format-script clients, the four audio-EDL subsystem modules and the calls `process` makes, plus a note on the bypassing scripts"
     },
     {
@@ -502,6 +503,7 @@
       "module": "bbb-common-web",
       "role": "finding",
       "findings": "findings/facade.md",
+      "snippet": "findings/snippets/facade-DataStore.md",
       "description": "`DataStore` (Facade + Singleton) over Hibernate/JPA (8 types incl. `Root`, `Predicate`), with all 3 clients (2 in bbb-recording-imex, `RecordingServiceDbImpl` in bbb-common-web)"
     },
     {
@@ -513,6 +515,7 @@
       "module": "bbb-common-web",
       "role": "finding",
       "findings": "findings/facade.md",
+      "snippet": "findings/snippets/facade-DocumentConversionServiceImp.md",
       "description": "document-conversion pipeline (ClamAV → filter → office→PDF → page processor → notifier) behind `DocumentConversionService`"
     },
     {
@@ -524,6 +527,7 @@
       "module": "bigbluebutton-html5",
       "role": "finding",
       "findings": "findings/facade.md",
+      "snippet": "findings/snippets/facade-LoggerFactory.md",
       "description": "HTML5 client `logger` over the module-private `BBBLogger`, stream classes and browser-bunyan; clients 5 of 113 importing files shown, the other 108 listed as `' omitted:` comments"
     },
     {
@@ -535,6 +539,7 @@
       "module": "bbb-common-message",
       "role": "finding",
       "findings": "findings/facade.md",
+      "snippet": "findings/snippets/facade-RedisStorageService.md",
       "description": "`RedisStorageService` over Lettuce, with clients in akka-bbb-apps and bbb-common-web"
     },
     {
@@ -546,6 +551,7 @@
       "module": "bbb-common-web",
       "role": "finding",
       "findings": "findings/facade.md",
+      "snippet": "findings/snippets/facade-ResponseBuilder.md",
       "description": "`ResponseBuilder` over FreeMarker, used by the Grails API/Recording controllers"
     },
     {
@@ -557,6 +563,7 @@
       "module": "bigbluebutton-html5",
       "role": "finding",
       "findings": "findings/facade.md",
+      "snippet": "findings/snippets/facade-ScreenshareService.md",
       "description": "HTML5 screenshare service over the Kurento/LiveKit bridges, with all 8 outside clients, including the back-dependency cycle"
     },
     {
@@ -640,6 +647,7 @@
       "module": "akka-bbb-apps",
       "role": "finding",
       "findings": "findings/singleton.md",
+      "snippet": "findings/snippets/singleton-DatabaseConnection.md",
       "description": "Language-imposed Singleton (Scala `object`) `DatabaseConnection` with its Slick pool, write queue and batch flag; clients 8 of 52 (the `*DAO` objects and `BigBlueButtonActor`)"
     },
     {
@@ -651,6 +659,7 @@
       "module": "akka-bbb-apps",
       "role": "finding",
       "findings": "findings/singleton.md",
+      "snippet": "findings/snippets/singleton-ClientSettings.md",
       "description": "Language-imposed Singleton (Scala `object`) `ClientSettings` with the settings loaded once at boot; clients 8 of 20 (`Boot` loads, `RunningMeeting` reads, handlers use its lookup helpers)"
     },
     {
@@ -662,6 +671,7 @@
       "module": "akka-bbb-apps",
       "role": "finding",
       "findings": "findings/singleton.md",
+      "snippet": "findings/snippets/singleton-ColorPicker.md",
       "description": "Language-imposed Singleton (Scala `object`) `ColorPicker` with its per-meeting colour index, and all 4 clients"
     },
     {
@@ -673,6 +683,7 @@
       "module": "akka-bbb-apps",
       "role": "finding",
       "findings": "findings/singleton.md",
+      "snippet": "findings/snippets/singleton-VoiceApp.md",
       "description": "Language-imposed Singleton (Scala `object`) `VoiceApp` with its process-wide registries; clients 8 of 21 message handlers and actors"
     },
     {
@@ -684,6 +695,7 @@
       "module": "bbb-shared-notes-server",
       "role": "finding",
       "findings": "findings/singleton.md",
+      "snippet": "findings/snippets/singleton-config.md",
       "description": "Language-imposed Singleton: the shared-notes `config` module evaluated once (`export default loadConfig()`), and all 9 importing modules"
     },
     {
@@ -695,6 +707,7 @@
       "module": "bbb-shared-notes-server",
       "role": "finding",
       "findings": "findings/singleton.md",
+      "snippet": "findings/snippets/singleton-connection-registry.md",
       "description": "Language-imposed Singleton: the shared-notes connection registry module (`connectionsMap`, `sessionTokenConnectionsMap`, counter), and all 3 importing modules"
     },
     {
@@ -706,6 +719,7 @@
       "module": "bigbluebutton-html5",
       "role": "finding",
       "findings": "findings/singleton.md",
+      "snippet": "findings/snippets/singleton-Settings.md",
       "description": "Deliberate Singleton `Settings`: module-private class, module variable and lazy accessor `getSettingsSingletonInstance`; clients 8 of 45 modules"
     },
     {
@@ -717,6 +731,7 @@
       "module": "bigbluebutton-html5",
       "role": "finding",
       "findings": "findings/singleton.md",
+      "snippet": "findings/snippets/singleton-Auth.md",
       "description": "Language-imposed Singleton `Auth`: module-private class exported as one instance; clients 8 of 60 modules"
     },
     {
@@ -728,6 +743,7 @@
       "module": "bigbluebutton-html5",
       "role": "finding",
       "findings": "findings/singleton.md",
+      "snippet": "findings/snippets/singleton-AudioManager.md",
       "description": "Language-imposed Singleton `AudioManager`: module-private class exported as one instance; clients 8 of 20 modules"
     },
     {
@@ -739,6 +755,7 @@
       "module": "bigbluebutton-html5",
       "role": "finding",
       "findings": "findings/singleton.md",
+      "snippet": "findings/snippets/singleton-ConnectionStatus.md",
       "description": "Language-imposed Singleton `ConnectionStatus`: module-private class exported as one instance; clients 8 of 29 modules"
     },
     {
@@ -750,6 +767,7 @@
       "module": "bigbluebutton-html5",
       "role": "finding",
       "findings": "findings/singleton.md",
+      "snippet": "findings/snippets/singleton-GrahqlSubscriptionStore.md",
       "description": "Language-imposed Singleton `GrahqlSubscriptionStore`: one exported instance caching subscription reactive vars, and all 3 client modules"
     },
     {
@@ -761,6 +779,7 @@
       "module": "bigbluebutton-html5",
       "role": "finding",
       "findings": "findings/singleton.md",
+      "snippet": "findings/snippets/singleton-MeetingStaticDataStore.md",
       "description": "Language-imposed Singleton `MeetingStaticDataStore`: one exported instance holding meeting static data, and all 7 client modules"
     },
     {
@@ -772,6 +791,7 @@
       "module": "bigbluebutton-html5",
       "role": "finding",
       "findings": "findings/singleton.md",
+      "snippet": "findings/snippets/singleton-ApolloContextHolder.md",
       "description": "Language-imposed Singleton `ApolloContextHolder`: one exported instance holding the `ApolloClient` and graphql-ws link, and all 5 client modules"
     },
     {
@@ -783,6 +803,7 @@
       "module": "bigbluebutton-html5",
       "role": "finding",
       "findings": "findings/singleton.md",
+      "snippet": "findings/snippets/singleton-IntlHolder.md",
       "description": "Language-imposed Singleton `IntlHolder`: one exported instance holding the `IntlShape`, and all 3 client modules"
     },
     {
@@ -794,6 +815,7 @@
       "module": "akka-bbb-fsesl",
       "role": "finding",
       "findings": "findings/adapter.md",
+      "snippet": "findings/snippets/adapter-FreeswitchConferenceEventListener.md",
       "description": "Adapter in akka-bbb-fsesl: Target `ConferenceEventListener` with its 5 calling clients, the adapter queueing each event and dispatching it into the Adaptee `IVoiceConferenceService`"
     },
     {
@@ -805,6 +827,7 @@
       "module": "akka-bbb-fsesl",
       "role": "finding",
       "findings": "findings/adapter.md",
+      "snippet": "findings/snippets/adapter-ESLEventListener.md",
       "description": "Adapter in akka-bbb-fsesl: the forked ESL `Client` calling the Target `IEslEventListener`, and the adapter turning ESL callbacks into BBB events for the Adaptee `ConferenceEventListener`"
     },
     {
@@ -816,6 +839,7 @@
       "module": "akka-bbb-fsesl",
       "role": "finding",
       "findings": "findings/adapter.md",
+      "snippet": "findings/snippets/adapter-VoiceConferenceService.md",
       "description": "Adapter in akka-bbb-fsesl: Target `IVoiceConferenceService` called by `FreeswitchConferenceEventListener`, the Scala adapter serializing each typed call for the Adaptee `RedisPublisher`"
     },
     {
@@ -827,6 +851,7 @@
       "module": "bigbluebutton-html5",
       "role": "finding",
       "findings": "findings/adapter.md",
+      "snippet": "findings/snippets/adapter-LiveKitAudioBridge.md",
       "description": "Adapter in bigbluebutton-html5: `AudioManager` calling the Target `BaseAudioBridge`, and `LiveKitAudioBridge` translating join/exit into calls on the livekit-client `Room` (Adaptee)"
     },
     {
@@ -838,6 +863,7 @@
       "module": "bigbluebutton-html5",
       "role": "finding",
       "findings": "findings/adapter.md",
+      "snippet": "findings/snippets/adapter-InMemoryStorage.md",
       "description": "Adapter in bigbluebutton-html5: `ObservableStorage` holding the DOM `Storage` Target, and `InMemoryStorage` translating it onto a JavaScript `Map` (Adaptee)"
     },
     {
@@ -849,6 +875,7 @@
       "module": "bigbluebutton-html5",
       "role": "finding",
       "findings": "findings/adapter.md",
+      "snippet": "findings/snippets/adapter-SFUAudioBridge.md",
       "description": "Adapter in bigbluebutton-html5: `AudioManager` calling the Target `BaseAudioBridge`, and `SFUAudioBridge` translating its operations onto the project-owned `AudioBroker` (Adaptee)"
     },
     {
@@ -860,6 +887,7 @@
       "module": "bbb-fsesl-client",
       "role": "finding",
       "findings": "findings/factory-method.md",
+      "snippet": "findings/snippets/factory-method-AbstractOutboundPipelineFactory.md",
       "description": "GoF Factory Method in the forked ESL client: abstract Creator `AbstractOutboundPipelineFactory` with `makeHandler`, its example ConcreteCreator, and the Product hierarchy"
     },
     {
@@ -871,6 +899,7 @@
       "module": "bbb-export-annotations",
       "role": "finding",
       "findings": "findings/factory-method.md",
+      "snippet": "findings/snippets/factory-method-createGeoObject.md",
       "description": "Parameterized Factory Method in bbb-export-annotations: `createGeoObject` choosing one of 16 `Geo` products by `props.geo`, called by `overlayGeo`, which uses only the Product"
     },
     {
@@ -882,6 +911,7 @@
       "module": "bbb-fsesl-client",
       "role": "finding",
       "findings": "findings/chain-of-responsibility.md",
+      "snippet": "findings/snippets/chain-of-responsibility-InboundPipelineFactory.md",
       "description": "Framework-imposed Chain of Responsibility (Netty 3): `InboundPipelineFactory` assembling decoder → executor → ESL client handler in a Netty `ChannelPipeline`, installed by the ESL `Client`"
     },
     {
@@ -893,6 +923,7 @@
       "module": "bigbluebutton-html5",
       "role": "finding",
       "findings": "findings/chain-of-responsibility.md",
+      "snippet": "findings/snippets/chain-of-responsibility-ApolloLink.md",
       "description": "Framework-imposed Chain of Responsibility (Apollo Link): `ConnectionManager` chaining `payloadSizeCheckLink` → `errorLink` → `GraphQLWsLink` for its `ApolloClient`"
     },
     {
@@ -904,6 +935,7 @@
       "module": "bbb-shared-notes-server",
       "role": "finding",
       "findings": "findings/chain-of-responsibility.md",
+      "snippet": "findings/snippets/chain-of-responsibility-ExpressApp.md",
       "description": "Framework-imposed Chain of Responsibility (Express middleware): json → limiter → raw → meeting-id check → document route handlers, reached by the Redis handler over HTTP"
     },
     {
@@ -915,6 +947,7 @@
       "module": "bigbluebutton-html5",
       "role": "finding",
       "findings": "findings/observer.md",
+      "snippet": "findings/snippets/observer-TimerSingleton.md",
       "description": "Observer in bigbluebutton-html5, GoF layout: Subject `TimerSingleton` with its `TimerListener` set, the callback `useTimer` creates and registers, and the 4 components calling the hook"
     }
   ]

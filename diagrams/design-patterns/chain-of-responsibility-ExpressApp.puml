@@ -10,7 +10,7 @@
 ' registration with app.use / app.get is a dependency; the successor (`next`) is a per-call parameter, so it is a
 ' dependency on its type (NextFunction), not an association.
 ' omitted: express.static (development-only static route outside the documents chain, EI:74)
-' omitted: app.ws (WebSocket route handled by express-ws, not part of the HTTP middleware chain, EI:102)
+' omitted: app.ws (terminal WebSocket route EI:102; upgrade requests do pass the app.use middlewares first, the limiter handles them at EI:26-35, but this route is not a handler of the documents chain drawn here)
 title Chain of Responsibility (framework-imposed) — Express app (bbb-shared-notes-server)
 
 hide empty members

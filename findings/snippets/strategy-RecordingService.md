@@ -42,6 +42,7 @@ Strategy: the interface of the family (1 of 15 operations shown).
 
 ```java
 public interface RecordingService {
+    // ... (lines 33-38 omitted)
     boolean isRecordingExist(String recordId);
 ```
 

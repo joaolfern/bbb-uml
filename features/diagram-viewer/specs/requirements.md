@@ -144,7 +144,7 @@ Acceptance criteria use EARS (WHEN / WHILE / IF … THE viewer SHALL …).
 4. **Diagram preview.** A small thumbnail of the Design diagram SHALL stay visible at the top right of the page, with the current step's class outlined, and SHALL open the Design diagram when clicked.
 5. **Finding row and Presented Example.** The diagram's finding row (or rejected-candidate row) from `findings/<pattern>.md` SHALL be in a closed drawer under the code, as a field list; WHERE the diagram is its pattern's presented example, a second closed drawer SHALL hold the "Presented Example" section (SonarGraph checklist and outcome) verbatim. Status chips (pattern, role, confidence) sit under the page title. *(Presented Example drawer: S.)*
 6. **Other evidence.** Citations of the diagram that belong to no step (evidence comments, finding-row Evidence cell) SHALL be listed as one extra last step, "Other evidence", whose list items open the same code view.
-7. IF a diagram has no snippet, THEN the page SHALL show only the "Other evidence" step, the drawers, and the message "No snippet (only presented examples and presented rejections have one)".
+7. IF a diagram has no snippet, THEN the page SHALL show only the "Other evidence" step, the drawers, and the message "No snippet yet." (since 2026-12-09 every finding row has a snippet).
 8. Until the excerpt cache exists (R-22.4), or for a step whose excerpt is missing, the code view SHALL show the snippet part's own fenced code block verbatim instead; the MVP uses this.
 
 ### R-9 Deep links — M

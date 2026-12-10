@@ -244,7 +244,7 @@ export function CodePage({ route, navigate }: { route: CodeRoute; navigate: (r: 
         <DiagramPreview id={id} entity={step?.entity} href={formatRoute({ level: 'design', diagram: id, via: route.via })} onOpen={() => navigate({ level: 'design', diagram: id, via: route.via })} />
       </div>
 
-      {!des.snippet && <p className="m-0 px-4 py-3 rounded-lg bg-panel-2 text-sm text-muted">No snippet (only presented examples and presented rejections have one).</p>}
+      {!des.snippet && <p className="m-0 px-4 py-3 rounded-lg bg-panel-2 text-sm text-muted">No snippet yet.</p>}
 
       <div className="flex flex-wrap gap-5 items-start">
         <nav aria-label="Request flow" className="sticky-col bleed flex-[0_0_260px] flex flex-col gap-2.5 max-[900px]:flex-[1_1_100%]">

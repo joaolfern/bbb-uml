@@ -37,6 +37,19 @@
         *   ~~Open: cycle B members~~ resolved 2026-10-27: `akka-bbb-apps/src/main/scala` + `akka-bbb-apps/target/scala-2.13/classes` (source and compiled copy of the same module; workspace artefact). Cycle A members confirmed: bbb-common-web java + scala ([findings/architecture.md](findings/architecture.md#sonargraph-outcome-session-2026-10-27)).
     *   Analyzed directly in the main session (no subagents). Details: [findings/architecture.md](findings/architecture.md).
 
+### Milestones — System-wide snippets
+Started 2026-12-09, account 2, main session claude-opus-5-5. Plan: [plans/2026-12-09-system-wide-snippets.md](plans/2026-12-09-system-wide-snippets.md). Tier 1 = 33 diagrammed findings without a snippet; tier 2 = 46 probable/hypothesis rows. 8 parallel background `Agent` calls (`general-purpose`, model `opus`), one per pattern with rows (Composite not dispatched: no rows). Dispatch prompts (8 + 6 follow-up fixes) and reports: [prompts/2026-12-09_23-08_system-wide-snippets-plan-execution/agents/](prompts/2026-12-09_23-08_system-wide-snippets-plan-execution/agents/). Actual model of all 8 agents: claude-opus-5-5 (`pickedEffortModel` in `subagents/agent-<id>.meta.json`).
+
+| Step | Status | Model |
+|---|---|---|
+| 1. Verbatim checker `scripts/check_snippets.py`, run on the 10 existing snippets (2 wrong gap markers fixed in `composite-rejected-Frame` and `strategy-RecordingService`; 4 over-length parts recorded in the plan) | [x] | claude-opus-5-5 (main) |
+| 2. Dispatch 8 snippet agents (23:12; 33 tier-1 + 47 tier-2 = 80 files) | [x] | opus (requested) |
+| 3. Verify the 80 new snippets (0 checker errors; 23 tier-1 files completed with missing participant names by the producing agents), triage discrepancies (6 row citations and 1 diagram comment corrected, rest recorded in each findings file's "Snippet triage (2026-12-09)"; no confidence changed) | [x] | claude-opus-5-5 (main) |
+| 4. Wire up: 80 rows link their snippet, 33 `viewer.json` `snippet` fields, viewer rebuilt, `check_citations.py` 0 problems on the 8 patterns | [x] | claude-opus-5-5 (main) |
+| 5. Commit (`docs[snippets]`, `build[viewer]`) | [x] | claude-opus-5-5 (main) |
+| 6. Independent audit, one fresh Opus agent per pattern | [ ] | — |
+| 7. Close: Patterns Summary "snippets: n/n" | [ ] | — |
+
 ### Milestones — Architecture style (both scopes)
 | # | Milestone (scope) | Strategy | Status |
 |---|---|---|---|

@@ -34,7 +34,7 @@ Diagrams must be auditable:
 - When a finding row changes, update its diagram in the same step.
 
 ## Code Snippets
-Produce snippets only for presented examples (including presented rejected candidates), in `findings/snippets/<pattern>-<ClassName>.md`.
+Produce a snippet for every finding row (any confidence) and for presented rejected candidates, in `findings/snippets/<diagram-id>.md` when the row has a diagram, else `findings/snippets/<pattern>-<CentralClass>.md`. Link it from the row's Diagram cell (`· snippet: [<id>.md](snippets/<id>.md)`). `python3 scripts/check_snippets.py` checks that the code is verbatim.
 - Extract code verbatim from the repository with a command (e.g. `sed -n`); never retype or simplify code.
 - Organize the snippet in parts, one per participant of the pattern, in the order the request flows. Each part has a heading with `path:line-line` and one line describing its role in the pattern.
 - Breadth over depth: show every participant briefly rather than one in detail. Omit logic bodies that do not show the pattern's structure.

@@ -11,7 +11,7 @@ Session handoffs are retired as of 2026-12-09 (user decision; the Session Handof
 
 ## Scope
 
-**In scope: every finding row, 79 snippets in two tiers** (user decision 2026-12-09: tier 2 included).
+**In scope: every finding row, 80 snippets in two tiers** (79 planned; Adapter has 7 tier-2 rows, not 6: the anonymous `RedisPubSubListener` row was missed in the count) (user decision 2026-12-09: tier 2 included).
 
 - **Tier 1: every diagrammed finding without a snippet: 33.** The viewer keys snippets by diagram id (`findings/snippets/<diagram-id>.md`, `build-diagram-viewer` skill), so these are exactly the Code pages that are empty today.
 - **Tier 2: every `probable` and `hypothesis` row: 46.** They have no diagram, so the viewer has no page for them; the snippet serves the audit and is linked from the row.
@@ -63,34 +63,36 @@ Unchanged from `CLAUDE.md` Code Snippets and the `Snippet:` section of each `det
 ## Steps
 
 ### 0. Rules (main session, before dispatch)
-- [ ] `CLAUDE.md` Code Snippets: "Produce a snippet for every finding row (any confidence) and for presented rejected candidates, in `findings/snippets/<diagram-id>.md` when the row has a diagram, else `findings/snippets/<pattern>-<CentralClass>.md`." Keep the extraction rules.
-- [ ] `.claude/skills/find-pattern-example/SKILL.md` and `build-diagram-viewer/SKILL.md`: align any "presented only" wording.
-- [ ] `viewer/src/components/CodePage.tsx:247`: message becomes "No snippet yet." (should never show once step 5 is done).
-- [ ] Log, Current Status: add "Milestones — System-wide snippets" with this checklist's steps 1–7 and a `Model` column, linking this plan.
+- [x] `CLAUDE.md` Code Snippets: "Produce a snippet for every finding row (any confidence) and for presented rejected candidates, in `findings/snippets/<diagram-id>.md` when the row has a diagram, else `findings/snippets/<pattern>-<CentralClass>.md`." Keep the extraction rules.
+- [x] `.claude/skills/find-pattern-example/SKILL.md` and `build-diagram-viewer/SKILL.md`: align any "presented only" wording.
+- [x] `viewer/src/components/CodePage.tsx:247`: message becomes "No snippet yet." (should never show once step 5 is done).
+- [x] Log, Current Status: add "Milestones — System-wide snippets" with this checklist's steps 1–7 and a `Model` column, linking this plan.
 
 ### 1. Verbatim checker (main session)
-- [ ] `scripts/check_snippets.py [files...]` (default: all of `findings/snippets/`): refuses a `bbb-source/` not at the pinned commit; parses `### N. path:a-b` headings; for each fenced block, every line must equal the source line at its position in `a-b`, except gap markers `... (lines X-Y omitted)` (any comment syntax), which must name lines inside `a-b` and match the skipped count; reports a part over 10 lines and a file over 30 code lines as warnings. Only reports, like `lint_puml.py`.
-- [ ] Run it on the 10 existing snippets; fix or record what it finds.
+- [x] `scripts/check_snippets.py [files...]` (default: all of `findings/snippets/`): refuses a `bbb-source/` not at the pinned commit; parses `### N. path:a-b` headings; for each fenced block, every line must equal the source line at its position in `a-b`, except gap markers `... (lines X-Y omitted)` (any comment syntax), which must name lines inside `a-b` and match the skipped count; reports a part over 10 lines and a file over 30 code lines as warnings. Only reports, like `lint_puml.py`.
+- [x] Run it on the 10 existing snippets; fix or record what it finds. (2026-12-09: 2 errors fixed, both wrong gap markers: `composite-rejected-Frame` part 2 (`195-196` → `195-197`, `200-215` → `201-215`), `strategy-RecordingService` part 4 (missing `33-38` marker); 4 warnings recorded, not fixed: parts over 10 lines in `adapter-OutMessageGatewayImp` (12), `chain-of-responsibility-BaseWorker` (11), `facade-BbbWebApiGWApp` (13), `state-rejected-AudioManager` (21).) The checker also accepts multi-range headings (`path:a-b`, `:c-d`, `Other.java:e`) and a header "Paths are relative to `dir/`".
 
 ### 2. Dispatch (main session)
-- [ ] Ask the user which account this is (dispatch header).
-- [ ] Launch the 8 agents (all but Composite) in parallel, background, `general-purpose`, model `opus`, prompt below; each gets its tier-1 and tier-2 items. Singleton (28 items) and Facade (18) are the largest: if one stops before finishing, continue the same agent with SendMessage instead of starting a new one.
-- [ ] Save each prompt as `prompts/<session>/agents/<NN>_<stamp>_dispatch-snippets-<pattern>-<agentId>.md` with the header block (agent-type, model, effort, account).
+- [x] Ask the user which account this is (dispatch header). (account 2, given in the prompt)
+- [x] Launch the 8 agents (all but Composite) in parallel, background, `general-purpose`, model `opus`, prompt below; each gets its tier-1 and tier-2 items. Singleton (28 items) and Facade (18) are the largest: if one stops before finishing, continue the same agent with SendMessage instead of starting a new one.
+- [x] Save each prompt as `prompts/<session>/agents/<NN>_<stamp>_dispatch-snippets-<pattern>-<agentId>.md` with the header block (agent-type, model, effort, account). (2026-12-09 23:12, main session claude-opus-5-5. Prompt deviation: an extra step 4 tells each agent to run `check_snippets.py` on its files until 0 errors, and each must cover every probable/hypothesis row of its file even if unlisted.)
 
 ### 3. Verify (main session)
-- [ ] `python3 scripts/check_snippets.py` on the 79 new files: 0 errors.
-- [ ] For each tier-1 file: every participant of the `.puml` has a part or is named in a part's description; headings cite only ranges from the row or the `.puml`; length within limits.
-- [ ] For each tier-2 file: every participant named in the row's Participants cell has a part or is named in a part's description; headings cite only ranges from the row's Evidence cell or lines inside the same declaration.
-- [ ] Tier-2 rows read as a whole may move: a snippet that shows the missing piece (e.g. a citable client) can justify `probable` → `confirmed`, which then also needs a diagram (`CLAUDE.md`); one that shows the claim fails moves the row to Rejected Candidates. Any such change is proposed to the user first, with the evidence.
-- [ ] Triage every discrepancy an agent reported (stale line, participant not found in code, doubt about the verdict): re-check in the source; fix the row and its diagram in the same step (`CLAUDE.md`), or record why not in the findings file. Never change a confidence without evidence.
+- [x] `python3 scripts/check_snippets.py` on the 80 new files: 0 errors (90 files in all; the 4 warnings are the pre-existing long parts).
+- [x] For each tier-1 file: every participant of the `.puml` has a part or is named in a part's description; headings cite only ranges from the row or the `.puml`; length within limits.
+- [x] For each tier-2 file: every participant named in the row's Participants cell has a part or is named in a part's description; headings cite only ranges from the row's Evidence cell or lines inside the same declaration.
+- [x] Tier-2 rows read as a whole may move: a snippet that shows the missing piece (e.g. a citable client) can justify `probable` → `confirmed`, which then also needs a diagram (`CLAUDE.md`); one that shows the claim fails moves the row to Rejected Candidates. Any such change is proposed to the user first, with the evidence.
+- [x] Triage every discrepancy an agent reported (stale line, participant not found in code, doubt about the verdict): re-check in the source; fix the row and its diagram in the same step (`CLAUDE.md`), or record why not in the findings file. Never change a confidence without evidence.
+
+Step 3 result (2026-12-09, account 2, main session claude-opus-5-5): a script check found drawn participants not named in 23 tier-1 snippets (mostly extra clients); the producing agents named them in the description lines (follow-up dispatches `*_dispatch-snippets-fix-*`), re-check clean. Tier-2 coverage taken from the agents' reports, spot-read. No tier-2 row moves: no snippet supplies what a probable/hypothesis row lacks, and the weakening points (State `DeleteSelectedItemsTool` maybe dormant; tiptap `filterTransaction` as a veto chain, library knowledge only) are left for the step-6 audit. Discrepancies triaged in a "Snippet triage (2026-12-09)" subsection of each findings file: 6 row citations corrected (Strategy `edl_apply_start_stop_events` `:829/:839/:847` → `:823/:835/:842`; Facade `AudioEvents` `:29` → `:28`, `xmlToRecording` `:83` → `:84`; Singleton `Config` 9 → 8 packages; Adapter `KurentoScreenshareBridge` + `:407`, `RedisPubSubListener` + `:59`), 1 diagram comment corrected (`chain-of-responsibility-ExpressApp` `' omitted: app.ws` reason; SVG re-rendered), the rest recorded without change.
 
 ### 4. Wire up (main session)
-- [ ] Each findings row's Diagram cell gets `· snippet: [<id>.md](snippets/<id>.md)` (format of the Facade presented row); tier-2 rows get `— · snippet: [...]`.
-- [ ] `diagrams/viewer.json`: `snippet` field on the 33 tier-1 entries (tier 2 has no viewer page); refresh the excerpt cache for the new ranges and rebuild via the `build-diagram-viewer` skill; `npm run check` passes.
-- [ ] `python3 scripts/check_citations.py findings/<pattern>.md diagrams/design-patterns/<pattern>-*.puml` for the 8 patterns: 0 problems.
+- [x] Each findings row's Diagram cell gets `· snippet: [<id>.md](snippets/<id>.md)` (format of the Facade presented row); tier-2 rows get `— · snippet: [...]`.
+- [x] `diagrams/viewer.json`: `snippet` field on the 33 tier-1 entries (tier 2 has no viewer page); refresh the excerpt cache for the new ranges and rebuild via the `build-diagram-viewer` skill; `npm run check` passes.
+- [x] `python3 scripts/check_citations.py findings/<pattern>.md diagrams/design-patterns/<pattern>-*.puml` for the 8 patterns: 0 problems. (Viewer: 33 `snippet` fields, excerpts 773 KB, `npm run check` passes, bundle 2957 KB.)
 
 ### 5. Commit
-- [ ] `docs[snippets]: snippets for every finding row` and `build[viewer]: viewer bundle` (single-line messages, no attribution).
+- [x] `docs[snippets]: snippets for every finding row` and `build[viewer]: viewer bundle` (single-line messages, no attribution).
 
 ### 6. Independent audit (fresh context, not this session)
 - [ ] One fresh Opus agent per pattern (the producing agents and the producing session do not audit). Each reads the snippets, the rows and the diagrams and returns per snippet `holds` / `reason-imprecise` / `evidence-invalid` / `verdict-wrong`, checking: verbatim (run the checker), part ↔ participant, and whether the code read as a whole still supports the row's claim and confidence.

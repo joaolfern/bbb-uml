@@ -21,11 +21,11 @@ Dispatcher: a `switch` on `annotation.type` picks the overlay function, so group
 export async function overlayAnnotation(svg, annotation) {
   try {
     switch (annotation.type) {
-      // ... (lines 195-196 omitted)
+      // ... (lines 195-197 omitted)
       case 'geo':
         await overlayGeo(svg, annotation);
         break;
-      // ... (lines 200-215 omitted: highlight, line, arrow, text, note)
+      // ... (lines 201-215 omitted: highlight, line, arrow, text, note)
       case 'frame':
         await overlayFrame(svg, annotation);
         break;
