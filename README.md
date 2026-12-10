@@ -48,7 +48,7 @@ Counts include language- and framework-imposed occurrences (Scala `object`s, ES 
   <br><em>Example: <code>BbbWebApiGWApp</code>, the Facade between bbb-web and akka-apps</em>
 </p>
 
-The current status, structural problems (cycles, god objects) and open threads are in [REVERSE_ENGINEERING_LOG.md](REVERSE_ENGINEERING_LOG.md). The slides are in [presentation/presentation.pdf](presentation/presentation.pdf).
+The current status, structural problems (cycles, god objects) and open threads are in [REVERSE_ENGINEERING_LOG.md](REVERSE_ENGINEERING_LOG.md). The latest slides are in [presentation/presentation-3.pdf](presentation/presentation-3.pdf); the previous deck is [presentation/presentation-2.pdf](presentation/presentation-2.pdf).
 
 ---
 
@@ -106,3 +106,18 @@ make setup
 Each step is also its own target: `make deps`, `make plantuml`, `make bbb-source`. For BigBlueButton's full history (around 1 GB), run `./scripts/clone_bbb_source.sh --full` instead of `make bbb-source`.
 
 Start Claude Code from the repository root so the hooks run.
+
+## Repository history
+
+The analysis began on 2026-10-13 inside a full BigBlueButton checkout. The analysis files lived in a `docs-llm/` folder, and the first analysis commit (`e3f22a79ac`) sat on top of BigBlueButton commit `4c3a477fe3`. Until 2026-10-29, `main` on GitHub therefore also contained BigBlueButton's history: 47,712 commits by 369 authors.
+
+On 2026-10-29 the history was rewritten so that it holds only the analysis:
+- `docs-llm/` became the repository root, and every BigBlueButton commit was dropped;
+- the 41 analysis commits kept their messages, authors and dates, and the analysis files in each rewritten commit are byte-for-byte the same as in the matching original commit's `docs-llm/` tree. This was checked one commit at a time by comparing tree hashes: `git rev-parse <old>:docs-llm` = `git rev-parse <new>^{tree}`;
+- the rewritten history was force-pushed to `main` (`c50d136f24` → `a9123f7a12`). The new root commit is `4407bd921f`.
+
+The BigBlueButton source was then moved to the git-ignored `bbb-source/` clone (see [Workspace setup](#workspace-setup)), so it will not enter the history again.
+
+Two things still show the old history:
+- **GitHub's "Contributors" count** (about 237) is GitHub's stored count from before the rewrite. Every author, committer and `Co-authored-by` email in the current `main` history is the repository owner's. Pushing again does not always refresh the count; GitHub Support can clear the cached data.
+- **A local branch, `old-main`**, may still exist on the original machine. It holds the pre-rewrite history (BigBlueButton plus the analysis under `docs-llm/`). It has not been pushed and is kept only as a backup.
