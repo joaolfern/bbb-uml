@@ -131,10 +131,11 @@ export interface ViewerData {
 
 export type Route =
   | { level: 'architecture'; tab: ArchTab; select?: string; kind?: string; labels?: boolean; scenario?: string }
-  | { level: 'design'; diagram?: undefined; by: 'subsystem' | 'pattern'; subsystem?: string; module?: string; pattern?: string; via?: undefined }
+  | { level: 'design'; diagram?: undefined; by: 'subsystem' | 'pattern' | 'coverage'; subsystem?: string; module?: string; pattern?: string; via?: undefined }
   | { level: 'design'; diagram: string; by?: undefined; subsystem?: undefined; module?: undefined; pattern?: undefined; via?: Via }
   | { level: 'code'; diagram: string; step?: number; cite?: string; via?: Via }
   | { level: 'skills'; skill?: string }
-  | { level: 'prompts'; session?: string };
+  | { level: 'prompts'; session?: string }
+  | { level: 'about' };
 /** The path the reader took to a diagram: through its module (default) or through its pattern. */
 export type Via = 'pattern';

@@ -6,7 +6,7 @@ const labels = (hash: string) => canonicalPath(parseHash(hash)!).map((c) => c.la
 
 describe('routes', () => {
   it('round-trips the pattern path', () => {
-    for (const h of ['#/design?by=pattern&pattern=facade', '#/design/facade-DataStore?via=pattern', '#/code/facade-DataStore?via=pattern&step=2'])
+    for (const h of ['#/design?by=coverage', '#/design?by=pattern&pattern=facade', '#/design/facade-DataStore?via=pattern', '#/code/facade-DataStore?via=pattern&step=2'])
       expect(formatRoute(parseHash(h)!)).toBe(h);
   });
   it('rejects an unknown pattern', () => expect(parseHash('#/design?pattern=nope')).toBeNull());

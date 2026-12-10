@@ -26,14 +26,15 @@ export function Chip({ kind = 'neutral', children }: { kind?: string; children: 
 // No badge for the presented example (user decision 2026-12-09, Q-20): only finding / rejected are labelled.
 export const RoleChip = ({ role }: { role: Role }) => (role === 'presented' ? null : <Chip kind={role}>{role}</Chip>);
 
-const LEVEL_ICON: Record<LevelId | 'skills' | 'prompts', ReactNode> = {
+const LEVEL_ICON: Record<LevelId | 'skills' | 'prompts' | 'about', ReactNode> = {
+  about: <><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5v.01" /></>,
   prompts: <><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5z" /><path d="M8 8.5h8M8 12h5" /></>,
   skills: <><path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H20v15H5.5A1.5 1.5 0 0 0 4 19.5z" /><path d="M4 19.5A1.5 1.5 0 0 0 5.5 21H20v-3" /><path d="M8 7.5h8M8 11h6" /></>,
   architecture: <><circle cx="12" cy="5" r="2.5" /><circle cx="5" cy="19" r="2.5" /><circle cx="19" cy="19" r="2.5" /><path d="M12 7.5v4M12 11.5 6.8 17.2M12 11.5l5.2 5.7" /></>,
   design: <><rect x="2.5" y="3" width="8" height="9" rx="1" /><path d="M2.5 6.5h8" /><rect x="13.5" y="12" width="8" height="9" rx="1" /><path d="M13.5 15.5h8" /><path d="M10.5 7.5h3.5v4.5" /></>,
   code: <path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16" />,
 };
-export function LevelIcon({ level, size = 18 }: { level: LevelId | 'skills' | 'prompts'; size?: number }) {
+export function LevelIcon({ level, size = 18 }: { level: LevelId | 'skills' | 'prompts' | 'about'; size?: number }) {
   return (
     <svg aria-hidden="true" viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="block">
       {LEVEL_ICON[level]}

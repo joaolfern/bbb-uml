@@ -176,10 +176,11 @@ export function DesignIndex({ route, navigate }: { route: IndexRoute; navigate: 
   const tabTrigger = 'inline-flex items-center min-h-10 px-4 rounded-lg text-[15px] text-muted cursor-pointer data-[state=active]:bg-white data-[state=active]:text-bbb-navy data-[state=active]:font-semibold data-[state=active]:shadow-[0_1px_2px_rgba(15,20,25,.08)]';
   const sel = groupById(route.subsystem);
   return (
-    <Tabs.Root value={route.by} onValueChange={(v) => navigate({ level: 'design', by: v as 'subsystem' | 'pattern', subsystem: v === 'subsystem' ? route.subsystem : undefined, pattern: v === 'pattern' ? route.pattern : undefined })}
+    <Tabs.Root value={route.by} onValueChange={(v) => navigate({ level: 'design', by: v as 'subsystem' | 'pattern' | 'coverage', subsystem: v === 'subsystem' ? route.subsystem : undefined, pattern: v === 'pattern' ? route.pattern : undefined })}
       className="flex-[999_1_720px] min-w-0 flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Tabs.List aria-label="Group design patterns" className="inline-flex gap-1 p-1 rounded-[10px] bg-panel-2 border border-border">
+          <Tabs.Trigger value="coverage" className={tabTrigger}>Coverage</Tabs.Trigger>
           <Tabs.Trigger value="subsystem" className={tabTrigger}>By subsystem</Tabs.Trigger>
           <Tabs.Trigger value="pattern" className={tabTrigger}>By pattern</Tabs.Trigger>
         </Tabs.List>
@@ -192,6 +193,7 @@ export function DesignIndex({ route, navigate }: { route: IndexRoute; navigate: 
             <a href="#/design?by=pattern" onClick={(e) => { e.preventDefault(); navigate({ level: 'design', by: 'pattern' }); }}>Show all patterns</a></span>
         )}
       </div>
+      <ConfidenceLegend />
       <Tabs.Content value="subsystem" className="outline-none">
         {sel ? (
           <div className="flex flex-wrap gap-6 items-start">
@@ -213,7 +215,8 @@ export function DesignIndex({ route, navigate }: { route: IndexRoute; navigate: 
       <Tabs.Content value="pattern" className="outline-none flex flex-col gap-4">
         {data.manifest.patterns.filter((p) => !route.pattern || p === route.pattern).map((p) => {
           const ds = designEntries.filter((d) => d.pattern === p).sort((a, b) => ROLE_ORDER[a.role] - ROLE_ORDER[b.role]);
-          if (!ds.length) return null;
+          const t = patternTotals(p);
+          if (!ds.length && !t.nodiag.length) return null;
           return (
             <section key={p} className="border border-border rounded-[14px] bg-white shadow-card px-6 py-4">
               <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2">
@@ -223,14 +226,127 @@ export function DesignIndex({ route, navigate }: { route: IndexRoute; navigate: 
                       className="no-underline text-bbb-navy hover:underline">{PATTERN_NAMES[p]}</a>
                   )}
                 </h2>
-                <SkillLink pattern={p} navigate={navigate} label />
+                <span className="flex flex-wrap items-center gap-3">
+                  <span className="font-mono text-xs text-muted">{t.accepted} accepted · {t.rejected} rejected</span>
+                  <SkillLink pattern={p} navigate={navigate} label />
+                </span>
               </div>
-              <ul className="list-none m-0 p-0 flex flex-col gap-0.5">{ds.map((d) => <DiagramLink key={d.id} d={d} navigate={navigate} showModule via="pattern" />)}</ul>
+              <ul className="list-none m-0 p-0 flex flex-col gap-0.5">
+                {ds.map((d) => <DiagramLink key={d.id} d={d} navigate={navigate} showModule via="pattern" />)}
+                {t.nodiag.map((r, i) => <NoDiagramItem key={i} central={r.central} module={r.module} confidence={r.confidence} />)}
+              </ul>
             </section>
           );
         })}
       </Tabs.Content>
+      <Tabs.Content value="coverage" className="outline-none">
+        <CoverageTable navigate={navigate} />
+      </Tabs.Content>
     </Tabs.Root>
+  );
+}
+
+/** What each confidence level means (common ground of the detect-* skills' Confidence sections). */
+function ConfidenceLegend() {
+  const items: [string, string][] = [
+    ['confirmed', 'every participant of the pattern and its key relationships verified in the code'],
+    ['probable', 'structure verified, but one element is missing or cannot be cited (e.g. no client found, no detach)'],
+    ['hypothesis', 'the structure suggests the pattern, but a key part is not verified'],
+    ['rejected', 'looked like the pattern, failed verification'],
+  ];
+  return (
+    <dl aria-label="Confidence levels" className="m-0 grid grid-cols-[max-content_1fr] gap-x-3 gap-y-1 px-4 py-2.5 rounded-[10px] bg-panel-2 border border-border text-sm text-muted">
+      {items.map(([k, v]) => (
+        <div key={k} className="contents">
+          <dt className={`font-mono text-xs font-semibold ${k === 'rejected' ? 'text-[#b4233c]' : 'text-bbb-navy'}`}>{k}</dt>
+          <dd className="m-0">{v}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+const CONF_ORDER: Record<string, number> = { confirmed: 0, probable: 1, hypothesis: 2 };
+
+/** Findings rows (accepted) and Rejected Candidates rows of one pattern over all modules, as on the Coverage tab. */
+function patternTotals(p: string) {
+  let accepted = 0, rejected = 0;
+  const nodiag: { central: string; confidence: string; module: string }[] = [];
+  for (const [module, m] of Object.entries(data.counts)) {
+    const c = m[p];
+    if (!c) continue;
+    accepted += c.confirmed + c.probable + c.hypothesis;
+    rejected += c.rejected;
+    for (const r of c.rowsWithoutDiagram) nodiag.push({ ...r, module });
+  }
+  nodiag.sort((a, b) => (CONF_ORDER[a.confidence] ?? 9) - (CONF_ORDER[b.confidence] ?? 9));
+  return { accepted, rejected, nodiag };
+}
+
+/** A Findings row without a diagram: listed so the count matches Coverage, but not a link. */
+function NoDiagramItem({ central, module, confidence }: { central: string; module: string; confidence: string }) {
+  return (
+    <li aria-disabled="true" title="No diagram: only confirmed rows are drawn"
+      className="flex flex-wrap items-center gap-3 min-h-11 px-2.5 py-1 rounded-lg text-muted opacity-70 cursor-default">
+      <span aria-hidden="true">›</span>
+      <span className="font-mono text-sm flex-1 min-w-0 break-all">{central}</span>
+      <span className="font-mono text-xs">{module}</span>
+      <Chip>no diagram</Chip>
+      <span className="font-mono text-xs">{confidence}</span>
+    </li>
+  );
+}
+
+/** Per pattern: presented example, and Findings / Rejected Candidates row counts summed from findings/<pattern>.md. */
+function CoverageTable({ navigate }: { navigate: (r: Route) => void }) {
+  const th = 'py-3 px-3 font-mono text-[11px] uppercase tracking-[.12em] text-bbb-navy font-semibold';
+  const link = (d: DesignDiagramEntry) => (
+    <a href={formatRoute({ level: 'design', diagram: d.id, via: 'pattern' })} onClick={(e) => { e.preventDefault(); navigate({ level: 'design', diagram: d.id, via: 'pattern' }); }}
+      className="font-mono text-sm">{d.central}</a>
+  );
+  const rows = data.manifest.patterns.map((p) => {
+    const { accepted, rejected } = patternTotals(p);
+    const ds = designEntries.filter((d) => d.pattern === p);
+    return { p, accepted, rejected, presented: ds.find((d) => d.role === 'presented'), rejectedEx: ds.find((d) => d.role === 'rejected') };
+  });
+  const tot = rows.reduce((a, r) => ({ accepted: a.accepted + r.accepted, rejected: a.rejected + r.rejected }), { accepted: 0, rejected: 0 });
+  return (
+    <section className="border border-border rounded-[14px] bg-white shadow-card px-6 py-5 overflow-x-auto">
+      <table className="w-full border-collapse text-left">
+        <thead>
+          <tr className="border-b-2 border-text">
+            <th className={th}>Pattern</th><th className={th}>Presented example</th>
+            <th className={`${th} text-right`}>Verified</th><th className={`${th} text-right`}>Accepted</th><th className={`${th} text-right`}>Rejected</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.p} className="border-b border-border">
+              <td className="py-3 px-3 font-semibold">
+                <a href={formatRoute({ level: 'design', by: 'pattern', pattern: r.p })} onClick={(e) => { e.preventDefault(); navigate({ level: 'design', by: 'pattern', pattern: r.p }); }}
+                  className="no-underline text-text hover:underline">{PATTERN_NAMES[r.p]}</a>
+              </td>
+              <td className="py-3 px-3">
+                <div className="flex flex-col gap-0.5">
+                  {r.presented ? link(r.presented) : <span className="text-muted">—</span>}
+                  {r.rejectedEx && <span className="text-xs text-muted">{r.presented ? 'rejected' : r.accepted === 0 ? 'closest, rejected' : 'rejected'}: {link(r.rejectedEx)}</span>}
+                </div>
+              </td>
+              <td className="py-3 px-3 text-right font-mono">{r.accepted + r.rejected}</td>
+              <td className="py-3 px-3 text-right font-mono">{r.accepted}</td>
+              <td className="py-3 px-3 text-right font-mono">{r.rejected}</td>
+            </tr>
+          ))}
+          <tr className="font-semibold">
+            <td className="py-3 px-3">Total</td><td />
+            <td className="py-3 px-3 text-right font-mono">{tot.accepted + tot.rejected}</td>
+            <td className="py-3 px-3 text-right font-mono">{tot.accepted}</td>
+            <td className="py-3 px-3 text-right font-mono">{tot.rejected}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p className="m-0 pt-3 text-sm text-muted">Accepted: Findings rows (confirmed, probable, hypothesis). Rejected: Rejected Candidates rows. All patterns: full search of the whole system (broad screening, then verification). Counted from <span className="font-mono">findings/&lt;pattern&gt;.md</span> at build time.</p>
+    </section>
   );
 }
 

@@ -35,8 +35,9 @@ export function parseHash(hash: string): Route | null {
     const pattern = q.get('pattern') ?? undefined;
     if (pattern && !data.manifest.patterns.includes(pattern)) return null;
     if (pattern) return { level: 'design', by: 'pattern', pattern };
-    return { level: 'design', by: q.get('by') === 'pattern' ? 'pattern' : 'subsystem', subsystem, module };
+    return { level: 'design', by: q.get('by') === 'pattern' ? 'pattern' : q.get('by') === 'coverage' ? 'coverage' : 'subsystem', subsystem, module };
   }
+  if (seg[0] === 'about') return { level: 'about' };
   if (seg[0] === 'prompts') {
     return { level: 'prompts', session: seg[1] };
   }
@@ -64,11 +65,12 @@ export function formatRoute(r: Route): string {
     const qs = q.toString();
     return `#/architecture${r.tab === DEFAULT_TAB ? '' : '/' + r.tab}${qs ? '?' + qs : ''}`;
   }
+  if (r.level === 'about') return '#/about';
   if (r.level === 'prompts') return `#/prompts${r.session ? '/' + encodeURIComponent(r.session) : ''}`;
   if (r.level === 'skills') return `#/skills${r.skill ? '/' + encodeURIComponent(r.skill) : ''}`;
   if (r.level === 'design') {
     if (r.diagram) return `#/design/${encodeURIComponent(r.diagram)}${r.via ? '?via=' + r.via : ''}`;
-    if (r.by === 'pattern') q.set('by', 'pattern');
+    if (r.by === 'pattern' || r.by === 'coverage') q.set('by', r.by);
     if (r.subsystem) q.set('subsystem', r.subsystem);
     if (r.module) q.set('module', r.module);
     if (r.pattern) q.set('pattern', r.pattern);
@@ -111,6 +113,7 @@ export function canonicalPath(r: Route): Crumb[] {
   if (r.level === 'architecture') {
     return [{ ...arch, route: r }, ...(r.tab !== DEFAULT_TAB ? [{ label: ARCH_TAB_NAMES[r.tab], route: r, level: 'architecture' as const }] : [])];
   }
+  if (r.level === 'about') return [{ label: 'About', route: r, level: 'about' }];
   if (r.level === 'prompts') {
     const m: Crumb = { label: 'Prompts', route: { level: 'prompts' }, level: 'prompts' };
     return r.session ? [m, { label: r.session, route: r, level: 'prompts' }] : [m];
