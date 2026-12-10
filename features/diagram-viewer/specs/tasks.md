@@ -6,7 +6,7 @@ Rules for whoever runs these:
 - Work in order. **Phases 1–5 are the MVP** and must pass the checkpoint before any task in phase 6 or later starts (C-9).
 - Tick a box only when its "done when" holds. If a task is skipped or cut, write the reason next to it; do not delete it.
 - Never modify a `.puml` or anything in `bbb-source/` (C-1, C-5).
-- No session handoff (CLAUDE.md, Session Handoff exception). This file is the state: before ending a session, tick finished tasks, add a one-line note to any task left in progress, and commit.
+- No session handoff. This file is the state: before ending a session, tick finished tasks, add a one-line note to any task left in progress, and commit.
 - The look follows the BBB design (R-19, design §9) from the first task. Keep the reference design canvas "Diagram viewer pages" (claude.ai artifact `Np9JLbqAd2Vd1cWxYKxri8`) open for comparison; it shows every level.
 - User decisions of 2026-12-08: the code lives in `viewer/`; the site is published on Cloudflare Pages, publicly, although the repository is private; `viewer/dist/index.html` is committed; the build is deterministic; UI text is English; in the class the first half is slides and the second half a live walk-through in the viewer.
 - User decisions of 2026-12-09: three levels (Architecture with Communication and Code layers tabs, Design with an index by module or by pattern, Code), shown with icons, not numbers; BBB navy and blue, no gradients, topbar with the BBB logo.
