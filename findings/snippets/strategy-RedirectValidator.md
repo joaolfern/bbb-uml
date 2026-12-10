@@ -12,7 +12,7 @@ Point of choice: a Spring bean definition creates each concrete validator (1 of 
 
 ### 2. `bbb-common-web/src/main/java/org/bigbluebutton/presentation/PresentationUrlDownloadService.java:32`, `:171-172`
 
-Client: holds the validator in a field typed by the concrete class and passes it per call.
+Client (1 of 4 shown; also `MeetingService`, `PluginUtils`, `ParamsProcessorUtil`): holds the validator in a field typed by the concrete class and passes it per call. `CallbackUrlService` instead calls `validateUrl` on its concrete-typed field directly (why probable).
 
 ```java
     private PresRedirectValidator presRedirectValidator;
@@ -59,7 +59,7 @@ public abstract class BaseUrlRedirectValidator implements RedirectValidator {
 
 ### 6. `bbb-common-web/src/main/java/org/bigbluebutton/api/service/impl/PresRedirectValidator.java:9`, `:13-14`, `CallbackRedirectValidatorService.java:10`
 
-Concrete strategies: `PresRedirectValidator` overrides the hook; `CallbackRedirectValidatorService` adds no behaviour (differs only by injected configuration).
+Concrete strategies (2 of 5 shown): `PresRedirectValidator` overrides the hook, as does `PluginRedirectValidatorService`; `CallbackRedirectValidatorService` adds no behaviour (differs only by injected configuration), nor do `ClientSettingsOverrideUrlValidator` and `SharedNotesRedirectValidatorService`.
 
 ```java
 public class PresRedirectValidator extends BaseUrlRedirectValidator {

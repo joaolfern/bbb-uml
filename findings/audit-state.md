@@ -37,3 +37,18 @@ Each result was checked in the main session by opening at least one cited locati
 6 audited (5 rows + 1 diagram): 5 holds, 1 reason-imprecise, 0 verdict-wrong, 0 evidence-invalid; 0 grouped rows
 
 Optional fixes for the user (not applied): in `state-rejected-AudioManager.puml`, draw `isListenOnly` as public (or as a property), mark `BaseAudioBridge` abstract only by convention (or drop `abstract`), remove the stale "note" comment and move the two orphaned evidence comments above their elements.
+
+## Snippet audit 2026-12-09
+Plan step 6 of [plans/2026-12-09-system-wide-snippets.md](../plans/2026-12-09-system-wide-snippets.md). Auditor: fresh `general-purpose` agent, model opus (requested), account 2, dispatched from main session claude-opus-5-5, which did not produce the snippets; dispatch and report in `prompts/2026-12-09_23-29_system-wide-snippets-steps-0-5/agents/` (`*-a46420cb15655fc41*`). The main session reopened the cited locations (`bigbluebutton-html5/imports/ui/core/initial-values/meetingClientSettings.ts:856`, `:887`; `bigbluebutton-html5/imports/ui/components/whiteboard/component.jsx:1374-1376`, `:1744-1755`).
+
+Checker: `python3 scripts/check_snippets.py findings/snippets/state-Editor.md` → 1 file, 0 errors, 0 warnings.
+
+| Snippet | Tier | Verdict | Reason | Evidence |
+|---|---|---|---|---|
+| [state-Editor.md](snippets/state-Editor.md) | 2 (hypothesis) | holds | All five parts verbatim, every participant covered in flow order (dependency → registration → client → states); Context, state field and delegation are in `@bigbluebutton/tldraw`, not in the repository, so hypothesis + framework-imposed fits. A further client switches tools without branching on the current one. | `bigbluebutton-html5/package.json:56`; `bigbluebutton-html5/imports/ui/components/whiteboard/component.jsx:1375-1376`; `bigbluebutton-html5/imports/ui/components/whiteboard/custom-tools/delete-selected-items/component.ts:7` |
+
+Open point (is `DeleteSelectedItemsTool`'s transition dormant?): partly disagreed with the triage. The toolbar does not enter the state (`whiteboard/component.jsx:263-277`), but `setCurrentTool` accepts a configured or saved tool id checked against lists that contain `delete-selected-items` (`imports/ui/core/initial-values/meetingClientSettings.ts:856`, `:887`; `whiteboard/component.jsx:1744-1755`): rarely used, not dormant. No confidence change.
+
+Applied: triage note in `findings/state.md` reworded; `:1376` added to the row's client transitions.
+
+Summary: 1 snippet audited: 1 holds, 0 reason-imprecise, 0 evidence-invalid, 0 verdict-wrong.

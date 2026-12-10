@@ -95,11 +95,11 @@ Step 3 result (2026-12-09, account 2, main session claude-opus-5-5): a script ch
 - [x] `docs[snippets]: snippets for every finding row` and `build[viewer]: viewer bundle` (single-line messages, no attribution).
 
 ### 6. Independent audit (fresh context, not this session)
-- [ ] One fresh Opus agent per pattern (the producing agents and the producing session do not audit). Each reads the snippets, the rows and the diagrams and returns per snippet `holds` / `reason-imprecise` / `evidence-invalid` / `verdict-wrong`, checking: verbatim (run the checker), part ↔ participant, and whether the code read as a whole still supports the row's claim and confidence.
-- [ ] Record each result as a section "Snippet audit 2026-12-xx" in `findings/audit-<pattern>.md`, naming the model; apply fixes; commit.
+- [x] One fresh Opus agent per pattern (the producing agents and the producing session do not audit). Each reads the snippets, the rows and the diagrams and returns per snippet `holds` / `reason-imprecise` / `evidence-invalid` / `verdict-wrong`, checking: verbatim (run the checker), part ↔ participant, and whether the code read as a whole still supports the row's claim and confidence.
+- [x] Record each result as a section "Snippet audit 2026-12-xx" in `findings/audit-<pattern>.md`, naming the model; apply fixes; commit.
 
 ### 7. Close
-- [ ] Tick the log milestones, update each touched pattern's Patterns Summary line ("snippets: n/n"), commit.
+- [x] Tick the log milestones, update each touched pattern's Patterns Summary line ("snippets: n/n"), commit.
 
 ## Agent prompt (one per pattern; fill `<...>`)
 

@@ -102,3 +102,19 @@ Independent audit of the diagram part of the [audit-findings](../.claude/skills/
 **Verified 2026-12-09** (account 1, session `58ff6264`, fresh `general-purpose` subagent on opus): the fix matches the code; `Geo` declares no `draw` (`bbb-export-annotations/shapes/Geo.js:9`), it is inherited from `bbb-export-annotations/shapes/Shape.js:579`. 4 correct, 0 evidence-invalid, 0 imprecise. Nothing fixed.
 
 - `factory-method-createGeoObject.puml`: remove `draw()` from `Geo` (it is shown on `Shape` and inherited).
+
+## Snippet audit 2026-12-09
+Plan step 6 of [plans/2026-12-09-system-wide-snippets.md](../plans/2026-12-09-system-wide-snippets.md). Auditor: fresh `general-purpose` agent, model opus (requested; the agent reports claude-opus-5-5), account 2, dispatched from main session claude-opus-5-5, which did not produce the snippets; dispatch and report in `prompts/2026-12-09_23-29_system-wide-snippets-steps-0-5/agents/` (`*-a2f135a2fde3139c0*`). The main session reopened `workers/process.js:14-22`, `bridge/base.js:70`, `:84` and `SocketClient.java:51`, `:53`, `:66`.
+
+Checker: `python3 scripts/check_snippets.py` on the 4 files → 0 errors, 0 warnings.
+
+| Snippet | Tier | Verdict | Reason | Evidence |
+|---|---|---|---|---|
+| [factory-method-AbstractOutboundPipelineFactory.md](snippets/factory-method-AbstractOutboundPipelineFactory.md) | 1 | reason-imprecise | Snippet holds (4 parts = 4 drawn participants). Row called `SocketClient` a client; it only stores the Creator and hands it to Netty (a forwarder, as the diagram's `' omitted:` says); `SocketClientTest` is test code. | `bbb-fsesl-client/src/main/java/org/freeswitch/esl/client/outbound/SocketClient.java:51`, `:53`, `:66` |
+| [factory-method-AudioManager-loadBridges.md](snippets/factory-method-AudioManager-loadBridges.md) | 2 (probable) | reason-imprecise | Probable holds. Part 6 said all `BaseAudioBridge` operations are stubs; some are shared implementations. | `bigbluebutton-html5/imports/api/audio/client/bridge/base.js:35-60`, `:70`, `:84` |
+| [factory-method-createGeoObject.md](snippets/factory-method-createGeoObject.md) | 1 | reason-imprecise | Confirmed holds. "imports only the factory" is wrong: `process.js` imports 8 other shape classes (incl. `Poll extends Geo`), but none of the 16 factory products. Same wording in a diagram evidence comment. | `bbb-export-annotations/workers/process.js:14-22` |
+| [factory-method-createStreamForTarget.md](snippets/factory-method-createStreamForTarget.md) | 2 (probable) | holds | No project Product type, client annotation names concrete types; agrees with the triage on `ConsoleRawStream`. | `bigbluebutton-html5/imports/startup/client/logger/index.ts:42-51`, `:57`, `:65` |
+
+Applied: row Participants of `AbstractOutboundPipelineFactory` (forwarder / test code); snippet descriptions of `loadBridges` part 6 and `createGeoObject` part 1; evidence comment in `factory-method-createGeoObject.puml` (comment only, rendering unchanged). No confidence change.
+
+Summary: 4 snippets audited: 1 holds, 3 reason-imprecise, 0 evidence-invalid, 0 verdict-wrong.

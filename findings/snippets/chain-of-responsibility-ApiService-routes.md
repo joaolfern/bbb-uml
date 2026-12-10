@@ -14,7 +14,7 @@ Client: binds the HTTP server to the route chain, so every request enters it at 
 
 ### 2. `akka-bbb-fsesl/src/main/scala/org/bigbluebutton/ApiService.scala:19-32`
 
-First concrete handler and the link: `path("healthz")` completes (stops) with 201 or 503; any other request is rejected and `~` passes it to the next alternative.
+First concrete handler (a Pekko `Route`, the framework handler type) and the link: `path("healthz")` completes (stops) with 201 or 503; any other request is rejected and `~` passes it to the next alternative.
 
 ```scala
   def routes =

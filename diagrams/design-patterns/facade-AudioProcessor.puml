@@ -28,7 +28,8 @@ class "AudioProcessor" as AudioProcessor <<Facade>> {
 
 ' evidence: subsystem directory RAP/core/lib/recordandplayback
 package "Audio-EDL subsystem" as Subsystem {
-  class "AudioEvents" as AudioEvents <<module>> {
+  ' evidence: RAP/core/lib/recordandplayback/generators/audio.rb:29
+  class "AudioEvents" as AudioEvents {
     + {static} create_audio_edl(events, archive_dir)
     + {static} create_deskshare_audio_edl(events, deskshare_dir)
   }

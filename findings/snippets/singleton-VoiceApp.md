@@ -37,7 +37,7 @@ Client: calls the operation on the global object when a meeting is destroyed.
 
 ### 4. `akka-bbb-apps/src/main/scala/org/bigbluebutton/core/apps/voice/VoiceConfRunningEvtMsgHdlr.scala:24`
 
-Client: starts recording through the same object, which adds an entry to the registry. The other drawn clients `SetRecordingStatusCmdMsgHdlr`, `HandlerHelpers`, `MeetingActor`, `MuteUserCmdMsgHdlr`, `UserJoinedVoiceConfEvtMsgHdlr` and `UserLeftVoiceConfEvtMsgHdlr` call its operations the same way.
+Client: starts recording through the same object, which adds an entry to the registry. `SetRecordingStatusCmdMsgHdlr`, `HandlerHelpers` and `MeetingActor`, also drawn, call the same registry operations; `MuteUserCmdMsgHdlr`, `UserJoinedVoiceConfEvtMsgHdlr` and `UserLeftVoiceConfEvtMsgHdlr` call operations of the object that do not touch the registries.
 
 ```scala
         VoiceApp.startRecordingVoiceConference(liveMeeting, outGW)

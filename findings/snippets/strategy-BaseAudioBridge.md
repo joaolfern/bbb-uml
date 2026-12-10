@@ -15,7 +15,7 @@ Client: `AudioContainer` passes the configured bridge names (meeting `audioBridg
 
 ### 2. `bigbluebutton-html5/imports/ui/services/audio-manager/index.js:387-389`, `:396-399`
 
-Point of choice: `AudioManager.loadBridges` maps the configured name to a concrete bridge class, once per session (1 of 3 cases shown per `switch`).
+Point of choice: `AudioManager.loadBridges` maps the configured name to a concrete bridge class, once per session (first of two `switch`es, 1 of 3 cases shown; the listen-only `switch` at `:416` is identical).
 
 ```js
   loadBridges(bridges, userData) {

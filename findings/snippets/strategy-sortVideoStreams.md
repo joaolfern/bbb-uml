@@ -64,7 +64,7 @@ const SORTING_METHODS = Object.freeze({
 
 ### 6. `bigbluebutton-html5/imports/ui/components/video-provider/stream-sorting.ts:78`, `:111`
 
-Concrete strategies: two of the five comparators.
+Concrete strategies: two of the five comparators (the others: `sortLocalVoiceActivity` `:101`, `sortLocalPresenterAlphabetical` `:130`, `sortPresenterLocalPinned` `:155`).
 
 ```ts
 export const sortVoiceActivityLocal = (s1: StreamItem, s2: StreamItem, moderatorFirst = false) => {

@@ -6,7 +6,7 @@ Paths are relative to `bbb-export-annotations/`.
 
 ### 1. `workers/process.js:20`, `:72-75`
 
-Client `overlayGeo` (`process::overlayGeo`): imports only the factory, passes the annotation and uses the result only through `draw()`.
+Client `overlayGeo` (`process::overlayGeo`): imports the factory and none of its 16 products, passes the annotation and uses the result only through `draw()`.
 
 ```js
 import {createGeoObject} from '../shapes/geoFactory.js';

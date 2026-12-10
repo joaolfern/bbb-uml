@@ -128,3 +128,20 @@ Cross-cutting (ApolloLink, ExpressApp): both draw the framework's `next`/`forwar
 - `chain-of-responsibility-InboundPipelineFactory.puml`: `Client.java:117`→`:116`, `:118`→`:117`; draw `ReplayingDecoder` / `SimpleChannelUpstreamHandler` (or say "indirect" in the evidence); add `InboundPipelineFactory --> AbstractEslClientHandler` (`:36`, `:53`); add `' omitted:` lines for `AbstractOutboundClientHandler`, `SimpleHangupPipelineFactory`/`SimpleHangupOutboundHandler`, `SocketClient`; drop "diagrammed as a Factory Method" from the omitted comment.
 - `chain-of-responsibility-ApolloLink.puml`: `request(...) : Observable<FetchResult> | null`; mark the `GraphQLWsLink` inheritance evidence as external (Apollo Client 3) or cite its use in `ApolloLink.from` (`:348`); reword or remodel the `successor` link.
 - `chain-of-responsibility-ExpressApp.puml`: replace the `successor` self-association by `Application o--> "*" RequestHandler {ordered}` (`:80-83`, `:105-106`) or by the `NextFunction` parameter; cite `RequestHandler` as declared in `@types/express` (`bbb-shared-notes-server/package.json:40`); add `' omitted:` for `express.static` and `app.ws`.
+
+## Snippet audit 2026-12-09
+Plan step 6 of [plans/2026-12-09-system-wide-snippets.md](../plans/2026-12-09-system-wide-snippets.md). Auditor: fresh `general-purpose` agent, model opus (requested), account 2, dispatched from main session claude-opus-5-5, which did not produce the snippets; dispatch and full report (with the exact proposed texts B1–B6) in `prompts/2026-12-09_23-29_system-wide-snippets-steps-0-5/agents/` (`*-aefe956bd0b4a23bc*`). The main session reopened `bigbluebutton-html5/imports/ui/components/bn-shared-notes/component.tsx:72`, `:87-89`, `:254-255`, `:507-509` and `bigbluebutton-html5/imports/ui/components/connection-manager/component.tsx:82`, `:85`, `:97`.
+
+Checker: 5 files, 0 errors, 0 warnings.
+
+| Snippet | Tier | Verdict | Reason |
+|---|---|---|---|
+| [chain-of-responsibility-ApiService-routes.md](snippets/chain-of-responsibility-ApiService-routes.md) | 2 (probable) | holds | Framework pass-on via `~`; handler type Pekko `Route` not named in a part (optional B1). |
+| [chain-of-responsibility-ApolloLink.md](snippets/chain-of-responsibility-ApolloLink.md) | 1 | holds | `ConnectionManager` not named in a part (B2); part 4 omits the whole body (optional B3). |
+| [chain-of-responsibility-ExpressApp.md](snippets/chain-of-responsibility-ExpressApp.md) | 1 | holds | All participants covered; `' omitted: app.ws` reason accurate (`bbb-shared-notes-server/src/express/index.ts:26-35`, `:83`, `:102`). |
+| [chain-of-responsibility-InboundPipelineFactory.md](snippets/chain-of-responsibility-InboundPipelineFactory.md) | 1 | holds | All 10 participants; ~32 code lines, slightly long. |
+| [chain-of-responsibility-tiptap-extensions.md](snippets/chain-of-responsibility-tiptap-extensions.md) | 2 (hypothesis) | reason-imprecise | Row cites the factory `:49-71` (ends `:72`) instead of the instance `:254-255`; `fixCursorAtOriginExtension` has no handler role; client `:507-509` uncited and no client part; the list registers three different hooks, each with one project handler. Hypothesis kept (no rejection, no raise). |
+
+Applied 2026-12-10: B1 (`ApiService-routes` part 2 names Pekko `Route`), B2 (`ApolloLink` part 1 names `ConnectionManager`), B3 (`ApolloLink` part 4 shows `:72`, `:82`, `:85`, `:97`), B4 (tiptap row: instance, client, `fixCursorAtOriginExtension` without handler role, library-knowledge caveat), B5 (tiptap snippet: client part `:507-509` first, instance named), B6 (triage bullet). No confidence change.
+
+Summary: 5 snippets audited: 4 holds, 1 reason-imprecise, 0 evidence-invalid, 0 verdict-wrong.

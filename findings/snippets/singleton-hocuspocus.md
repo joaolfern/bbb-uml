@@ -17,18 +17,22 @@ const hocuspocus = new Hocuspocus({
 export default hocuspocus;
 ```
 
-### 2. `bbb-shared-notes-server/src/express/websocket-api.ts:3`
+### 2. `bbb-shared-notes-server/src/express/websocket-api.ts:3`, `:49`
 
-Client: imports the shared server.
+Client: imports the shared server and hands each WebSocket connection to it.
 
 ```ts
 import hocuspocus from "../hocuspocus";
+// ... (lines 4-48 omitted)
+    const clientConnection = hocuspocus.handleConnection(websocket, webRequest, context);
 ```
 
-### 3. `bbb-shared-notes-server/src/express/rest-api.ts:2`
+### 3. `bbb-shared-notes-server/src/express/rest-api.ts:2`, `:50`
 
-Client: another importer of the same server.
+Client: opens a direct connection to a document on the same server.
 
 ```ts
 import hocuspocus from "../hocuspocus";
+// ... (lines 3-49 omitted)
+      const connection = await hocuspocus.openDirectConnection(documentName);
 ```

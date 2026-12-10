@@ -13,7 +13,7 @@ hide empty members
 skinparam nodesep 30
 skinparam ranksep 140
 
-' evidence: PR:72 async function overlayGeo (module workers/process.js, imports only the factory PR:20)
+' evidence: PR:72 async function overlayGeo (module workers/process.js, imports the factory PR:20 and none of its products, PR:14-22)
 class "process::overlayGeo" as OverlayGeo <<function>>
 
 ' evidence: SH/geoFactory.js:27 export function createGeoObject(annotations); switch (annotations.props?.geo) :28; JSDoc @return {Geo} :25

@@ -46,13 +46,13 @@ Facade method, second half: it trims the EDL to the recording marks, renders it 
       BigBlueButton::EDL.encode(@audio_file, nil, ogg_format, file_basename)
 ```
 
-### 5. `record-and-playback/core/lib/recordandplayback/generators/audio.rb:28-31`
+### 5. `record-and-playback/core/lib/recordandplayback/generators/audio.rb:29-31`
 
-Subsystem: `AudioEvents` builds the audio EDL from events.xml.
+Subsystem: the `AudioEvents` class builds the audio EDL from events.xml.
 
 ```ruby
-module BigBlueButton
-    # ... (lines 29-30 omitted)
+  class AudioEvents
+
     def self.create_audio_edl(events, archive_dir)
 ```
 

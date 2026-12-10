@@ -100,3 +100,21 @@ Independent audit of the diagram part of the [audit-findings](../.claude/skills/
 **Verified 2026-12-09** (account 1, session `58ff6264`, fresh `general-purpose` subagent on opus): both claims are in the diff and match the code (`bigbluebutton-html5/imports/ui/core/singletons/timer.ts:7`); 11 correct, 0 evidence-invalid, 1 imprecise, not fixed: the unchanged client name `TimerPanelContaier` is misspelled in the rendered diagram. Nothing fixed.
 
 - `observer-TimerSingleton.puml`: `- timer : Partial<TimerData> | undefined`; optionally put each `' evidence:` line directly above its arrow (after the `' kind:` line).
+
+## Snippet audit 2026-12-09
+Plan step 6 of [plans/2026-12-09-system-wide-snippets.md](../plans/2026-12-09-system-wide-snippets.md). Auditor: fresh `general-purpose` agent, model opus (requested), account 2, dispatched from main session claude-opus-5-5, which did not produce the snippets; dispatch and report in `prompts/2026-12-09_23-29_system-wide-snippets-steps-0-5/agents/` (`*-af1765893b24a65e7*`). The main session reopened `bigbluebutton-html5/imports/ui/components/breakout-join-confirmation/breakout-join-confirmation-graphql/hooks.ts:29` (only occurrence of `resetCallbacks`), `bigbluebutton-html5/imports/ui/components/timer/indicator/component.tsx:100-105`, `bbb-fsesl-client/src/main/java/org/freeswitch/esl/client/example/ExampleClient.java:28`, `:67-70` and `bbb-common-web/src/main/java/org/bigbluebutton/api/messaging/ReceivedMessageHandler.java:57-60`.
+
+Checker: `python3 scripts/check_snippets.py` on the 4 files → 0 errors, 0 warnings.
+
+| Snippet | Tier | Verdict | Reason | Evidence |
+|---|---|---|---|---|
+| [observer-Client.md](snippets/observer-Client.md) | 2 (probable) | holds | All participants shown; no detach operation; BBB attaches one listener only, so probable fits. Demo registration was uncited. | `akka-bbb-fsesl/src/main/java/org/bigbluebutton/freeswitch/voice/freeswitch/ConnectionManager.java:70`; `bbb-fsesl-client/src/main/java/org/freeswitch/esl/client/example/ExampleClient.java:28`, `:67-70` |
+| [observer-MessageDistributor.md](snippets/observer-MessageDistributor.md) | 2 (probable) | holds | Setter-only attach, notify loop, trigger reaches the Subject; observers react differently. Part 3 skips the hop `processMessage` → `notifyListeners` (optional, not applied). | `bbb-common-web/src/main/java/org/bigbluebutton/api/messaging/ReceivedMessageHandler.java:57-60` |
+| [observer-TimerSingleton.md](snippets/observer-TimerSingleton.md) | 1 | holds | All 8 drawn participants in a part, flow and detach correct. Row credited the music/alarm pause to `TimerIndicatorContainer`; it is in `TimerIndicator` (the triage's wording fix had not been applied). | `bigbluebutton-html5/imports/ui/components/timer/indicator/component.tsx:100-105` |
+| [observer-useBreakoutExitObserver.md](snippets/observer-useBreakoutExitObserver.md) | 2 (probable) | reason-imprecise | Claim stands, but `resetCallbacks` (listed as a detach) is never called either; row and part 3 did not say so. | `bigbluebutton-html5/imports/ui/components/breakout-join-confirmation/breakout-join-confirmation-graphql/hooks.ts:29-31` |
+
+Open points: none from the handoff; agrees with the earlier triage (ESL `Client`, one of three loops cited is enough).
+
+Applied: `TimerSingleton` row wording + `indicator/component.tsx:100-105`; `useBreakoutExitObserver` row ("`addOneTimeCallback` and `resetCallbacks` are never called") and snippet part 3 description; `Client` row demo registration citation. No confidence change.
+
+Summary: 4 snippets audited: 3 holds, 1 reason-imprecise, 0 evidence-invalid, 0 verdict-wrong.

@@ -133,3 +133,19 @@ Diagrams:
 - `adapter-SFUAudioBridge.puml`: add `+ setInputStream(...) : void` to `BaseAudioBridge` (`base.js:51`) and replace the line-21 comment; `sendDtmf() : void`; `setLocalStream(...) : Promise`, `SFUAudioBridge.setInputStream(...) : Promise`; cite `bigbluebutton-html5/imports/api/audio/client/bridge/sfu-audio-bridge.js:517` on «create»; remove unused `H5`.
 - `adapter-FreeswitchConferenceEventListener.puml`, `adapter-ESLEventListener.puml`, `adapter-VoiceConferenceService.puml`: state "N of M shown" in rendered text (now only in comments).
 Findings rows (`findings/adapter.md`): `FreeswitchConferenceEventListener` and `VoiceConferenceService` rows: "15 operations" → 14 (already proposed by the 2026-12-07 audit, still open).
+
+## Snippet audit 2026-12-09
+Plan step 6 of [plans/2026-12-09-system-wide-snippets.md](../plans/2026-12-09-system-wide-snippets.md). Auditor: fresh `general-purpose` agent, model opus (requested), account 2, dispatched from main session claude-opus-5-5, which did not produce the snippets; dispatch and report in `prompts/2026-12-09_23-29_system-wide-snippets-steps-0-5/agents/` (`*-add215a3b52780297*`). The main session reopened `bbb-fsesl-client/src/main/java/org/freeswitch/esl/client/inbound/Client.java:416-426`, `:452`, `:560-562`, `bbb-common-web/src/main/scala/org/bigbluebutton/api2/endpoint/redis/WebRedisSubscriberActor.scala:42`, `:48`, `:53`, `:57-69` and `bigbluebutton-html5/imports/api/audio/client/bridge/livekit.ts:207`, `:214`, `:218`, `:1298`, `:1404`, `:1488`. Fixes applied 2026-12-10.
+
+Checker: 13 files, 0 errors, 0 warnings.
+
+| Snippet | Tier | Verdict | Reason |
+|---|---|---|---|
+| [adapter-IEslProtocolListener.md](snippets/adapter-IEslProtocolListener.md) | 2 (hypothesis) | verdict-wrong | Translation and usage now verified, so "hypothesis" no longer fits; and there is no wrapped Adaptee: `eventReceived` fans out to the observer list (`Client.java:452`), `authResponseReceived` sets the Client's own fields (`:420-426`), `disconnected` only logs (`:560-562`); the source calls it "Internal observer of the ESL protocol" (`:416`). Proposed: move to Rejected Candidates. User decision 2026-12-10: kept as hypothesis; snippet part 2 extended to the 4th Target operation `exceptionCaught`. |
+| [adapter-LiveKitAudioBridge.md](snippets/adapter-LiveKitAudioBridge.md) | 1 | reason-imprecise | The 3 `this.callback(...)` calls (`bigbluebutton-html5/imports/api/audio/client/bridge/livekit.ts:207`, `:214`, `:218`) are invoked when the Target's own operations finish (`:1298`, `:1404`, `:1488`), not by room events. Row and part 5 fixed. |
+| [adapter-RedisPubSubListener.md](snippets/adapter-RedisPubSubListener.md) | 2 (probable) | reason-imprecise | Third subclass `WebRedisSubscriberActor` overrides `addListener` with its own anonymous listener and passes the bus unused ("Not used. Just to satisfy RedisSubscriberProvider", `WebRedisSubscriberActor.scala:42`, `:53`, `:57-58`): bbb-web bypasses this adapter. Row fixed. That listener is a new Adapter candidate; user decision 2026-12-10: open thread in the log, not classified yet. |
+| the other 10 (ESLEventListener, FreeswitchConferenceEventListener, InMemoryStorage, KurentoScreenshareBridge, LiveKitScreenshareBridge, MessageReceiver-MessageListener, SFUAudioBridge, VoiceConferenceService, postgresqlDB, websocketApi-collaboration) | 1 and 2 | holds | Participants, translation and clients verified per snippet; details in the agent's report. |
+
+Triage rulings: agrees with the `kurento.js:407` and `FSESLRedisSubscriberActor.scala:59` corrections and with the `LiveKitAudioBridge` module-level `liveKitRoom` note (second read at `bigbluebutton-html5/imports/api/audio/client/bridge/livekit.ts:742`).
+
+Summary: 13 snippets audited: 10 holds, 2 reason-imprecise, 0 evidence-invalid, 1 verdict-wrong.

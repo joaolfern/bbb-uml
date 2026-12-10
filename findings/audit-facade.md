@@ -52,3 +52,26 @@ No row is `verdict-wrong` or `evidence-invalid`, so no follow-up sample is requi
 ## Deviations from the procedure
 - The subagent dispatch prompts were not saved under `prompts/<input>/agents/`. The audit's independence rules forbid touching `prompts/` and any file other than this one and the log's Facade line. Each prompt contained only the elements listed under "Independent verification" above.
 - Independence slip: while locating the Facade line in `REVERSE_ENGINEERING_LOG.md`, the auditor ran a `grep "Facade"` over the whole log. That printed matching lines from other sections (Current Status, Architectural Findings, Technical Debt, Open Threads, Next Steps). The subagents never saw this content. Every result above rests on the cited source lines, which were re-opened by the auditor.
+
+## Snippet audit 2026-12-09
+Plan step 6 of [plans/2026-12-09-system-wide-snippets.md](../plans/2026-12-09-system-wide-snippets.md). Auditor: fresh `general-purpose` agent, model opus (requested), account 2, dispatched from main session claude-opus-5-5, which did not produce the snippets; stopped by the account's usage limit and resumed with SendMessage on 2026-12-10; dispatch and report in `prompts/2026-12-09_23-29_system-wide-snippets-steps-0-5/agents/` (`*-a6790ea22e8415fec*`). The main session reopened `record-and-playback/core/lib/recordandplayback/generators/audio.rb:27-31` (CRLF; `class AudioEvents` at `:29`), `bigbluebutton-html5/imports/startup/client/logger/index.ts:4`, `:8`, `:48`, `bbb-fsesl-client/src/main/java/org/freeswitch/esl/client/inbound/Client.java:43-44`, `akka-bbb-apps/src/main/scala/org/bigbluebutton/core/apps/presentationpod/RemovePresentationPodPubMsgHdlr.scala:34`, `:40`, counted 17 `extends FreeswitchCommand` in `akka-bbb-fsesl`, and grepped `SocketClient(` (only `bbb-fsesl-client/src/test/java/org/freeswitch/esl/client/outbound/SocketClientTest.java`). Fixes applied 2026-12-10.
+
+Checker: 18 files, 0 errors, 0 warnings.
+
+| Snippet | Tier | Verdict | Reason |
+|---|---|---|---|
+| [facade-AudioProcessor.md](snippets/facade-AudioProcessor.md) | 1 | evidence-invalid | The triage moved `AudioEvents` to `record-and-playback/core/lib/recordandplayback/generators/audio.rb:28`, which is `module BigBlueButton`; the class is at `:29`. Row, triage bullet and part 5 restored to `:29`; diagram drew `AudioEvents` as `<<module>>`: stereotype removed, evidence comment added. Claim stands. |
+| [facade-AudioService.md](snippets/facade-AudioService.md) | 2 (probable) | reason-imprecise | Participant `input-stream-live-selector/service.ts` not shown: part 3 extended to `bigbluebutton-html5/imports/ui/components/audio/service.js:2-13`. |
+| [facade-Client.md](snippets/facade-Client.md) | 2 (probable) | reason-imprecise | "Entry point" Javadoc is `Client.java:44`, not `:43`. Row fixed. |
+| [facade-FreeswitchApplication.md](snippets/facade-FreeswitchApplication.md) | 2 (probable) | reason-imprecise | 17 `FreeswitchCommand` subclasses, not 15. Row and part 5 fixed. |
+| [facade-LoggerFactory.md](snippets/facade-LoggerFactory.md) | 1 | reason-imprecise | Default console stream is the third-party `ConsoleFormattedStream` (`logger/index.ts:4`, `:48`); the local class is used only with `DETAILED_LOGS`. Row, part 10 (now shows the selection) and diagram (third-party class and its «create» added) fixed. Claim stands. |
+| [facade-PresentationPodsApp.md](snippets/facade-PresentationPodsApp.md) | 2 (probable) | reason-imprecise | Parts presented the two operations with no caller as the delegation; live delegation `getPresentationPod` (`PresentationPodsApp.scala:24-26`, 13 calls) added as a part, the two others marked "(no caller)"; row evidence gains the no-caller fact and the use-and-bypass example `RemovePresentationPodPubMsgHdlr.scala:34`, `:40`. |
+| [facade-RedisStorageService.md](snippets/facade-RedisStorageService.md) | 1 | reason-imprecise | "No Lettuce use elsewhere" false: 5 other files import `io.lettuce`, but only publish/subscribe, which the facade does not offer; no bypass. Row fixed. |
+| [facade-SocketClient.md](snippets/facade-SocketClient.md) | 2 (hypothesis) | verdict-wrong | Usage is verified absent, not unverified: the only caller is test code. Proposed: move to Rejected Candidates. User decision 2026-12-10: kept as hypothesis. |
+| the other 10 (ApiService, DataStore, DocumentConversionServiceImp, HasuraClient, PluginsEngineManager, RecordingImportHandler, ResponseBuilder, ScreenshareService, ValidationService, process_webcam_videos) | 1 and 2 | holds | Delegation, clients and absence of bypass verified per snippet; details in the agent's report. |
+
+Open point (`PresentationPodsApp`): agreed it stays probable; read and create operations have clients and still coordinate factory and manager. The no-caller fact now sits in the row itself.
+
+Consistency question raised (not a verdict): `AudioProcessor` is `confirmed` with 2 clients through the facade and 2 bypassing, while `AudioService` was set to probable at 8 vs 9. User decision 2026-12-10: kept confirmed.
+
+Summary: 18 snippets audited: 10 holds, 6 reason-imprecise, 1 evidence-invalid, 1 verdict-wrong.

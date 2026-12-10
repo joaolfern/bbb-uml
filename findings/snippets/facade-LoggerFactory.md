@@ -92,12 +92,18 @@ export function generateLoggerStreams(config: ClientLog) {
           { level, stream: createStreamForTarget(key as keyof ClientLog, { ...streamOptions, logByLevel: true }) },
 ```
 
-### 10. `bigbluebutton-html5/imports/startup/client/logger/index.ts:27-51`
+### 10. `bigbluebutton-html5/imports/startup/client/logger/index.ts:27`, `:42-51`
 
-Subsystem: `createStreamForTarget` instantiates `ServerLoggerStream` or a console stream (`ConsoleFormattedStream`).
+Subsystem: `createStreamForTarget` instantiates `ServerLoggerStream` or a console stream: the third-party `ConsoleFormattedStream` by default, the local one (`ConsoleStream`) only with `DETAILED_LOGS`.
 
 ```ts
 export function createStreamForTarget(
-  // ... (lines 28-50 omitted)
+  // ... (lines 28-41 omitted)
+  switch (target) {
+    // ... (line 43 omitted)
+      Stream = ServerLoggerStream;
+      // ... (lines 45-47 omitted)
+      Stream = process.env.DETAILED_LOGS ? ConsoleStream : ConsoleFormattedStream;
+  // ... (lines 49-50 omitted)
   return new Stream(options);
 ```

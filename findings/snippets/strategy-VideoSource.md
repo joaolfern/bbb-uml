@@ -4,7 +4,7 @@ Finding: [strategy.md](../strategy.md), row `VideoSource` family (`Presented = n
 
 ### 1. `record-and-playback/core/lib/recordandplayback/generators/events.rb:585`, `:591`
 
-Point of choice: the presentation EDL builder creates a `PresentationVideoSource` and stores it in the EDL entry's `:source` slot.
+Point of choice: the presentation EDL builder `Events.create_presentation_edl` creates a `PresentationVideoSource` and stores it in the EDL entry's `:source` slot (again at `:638`).
 
 ```ruby
       video_source = BigBlueButton::EDL::Video::PresentationVideoSource.new(archive_dir, process_dir)

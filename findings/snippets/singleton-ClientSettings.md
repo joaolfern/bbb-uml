@@ -47,7 +47,7 @@ Client (loader): `Boot` loads the settings at start-up.
 
 ### 5. `akka-bbb-apps/src/main/scala/org/bigbluebutton/core/running/RunningMeeting.scala:37`
 
-Client (reader): each `RunningMeeting` reads the shared settings. The other drawn clients `MeetingActor`, `UsersApp`, `HandlerHelpers`, `PluginModel`, `CreateBreakoutRoomsCmdMsgHdlr` and `SendGroupChatMessageMsgHdlr` call its helpers in the same way.
+Client (reader): each `RunningMeeting` reads the shared settings. The other drawn clients `MeetingActor`, `UsersApp`, `HandlerHelpers`, `PluginModel`, `CreateBreakoutRoomsCmdMsgHdlr` and `SendGroupChatMessageMsgHdlr` call the object's stateless lookup helpers on a map they pass in, without touching the shared state.
 
 ```scala
   private val clientSettingsBeforePluginValidation: Map[String, Object] = ClientSettings.getClientSettingsWithOverride(props.overrideClientSettings, props.meetingProp.intId)

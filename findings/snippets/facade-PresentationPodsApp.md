@@ -30,9 +30,19 @@ object PresentationPodsApp {
   }
 ```
 
-### 4. `akka-bbb-apps/src/main/scala/org/bigbluebutton/core/apps/presentationpod/PresentationPodsApp.scala:19-22`
+### 4. `akka-bbb-apps/src/main/scala/org/bigbluebutton/core/apps/presentationpod/PresentationPodsApp.scala:24-26`
 
-Facade method: `removePresentationPod` updates the `PresentationPodManager` and stores it in `MeetingState2x`.
+Facade method: `getPresentationPod` reads through the `PresentationPodManager`; the most-used delegation (13 calls).
+
+```scala
+  def getPresentationPod(state: MeetingState2x, podId: String): Option[PresentationPod] = {
+    state.presentationPodManager.getPod(podId)
+  }
+```
+
+### 5. `akka-bbb-apps/src/main/scala/org/bigbluebutton/core/apps/presentationpod/PresentationPodsApp.scala:19-22`
+
+Facade method (no caller): `removePresentationPod` updates the `PresentationPodManager` and stores it in `MeetingState2x`.
 
 ```scala
   def removePresentationPod(state: MeetingState2x, podId: String): MeetingState2x = {
@@ -41,9 +51,9 @@ Facade method: `removePresentationPod` updates the `PresentationPodManager` and 
   }
 ```
 
-### 5. `akka-bbb-apps/src/main/scala/org/bigbluebutton/core/apps/presentationpod/PresentationPodsApp.scala:83-85`
+### 6. `akka-bbb-apps/src/main/scala/org/bigbluebutton/core/apps/presentationpod/PresentationPodsApp.scala:83-85`
 
-Facade method: `updatePresentationPod` does the same with `addPod`.
+Facade method (no caller): `updatePresentationPod` does the same with `addPod`.
 
 ```scala
   def updatePresentationPod(state: MeetingState2x, pod: PresentationPod): MeetingState2x = {
@@ -51,7 +61,7 @@ Facade method: `updatePresentationPod` does the same with `addPod`.
     state.update(podManager)
 ```
 
-### 6. `akka-bbb-apps/src/main/scala/org/bigbluebutton/core/apps/presentationpod/SetCurrentPresentationPubMsgHdlr.scala:59-60`
+### 7. `akka-bbb-apps/src/main/scala/org/bigbluebutton/core/apps/presentationpod/SetCurrentPresentationPubMsgHdlr.scala:59-60`
 
 Bypass: a handler repeats `updatePresentationPod` directly on the manager (one of 14 `addPod` bypasses).
 
@@ -60,7 +70,7 @@ Bypass: a handler repeats `updatePresentationPod` directly on the manager (one o
         state.update(pods)
 ```
 
-### 7. `akka-bbb-apps/src/main/scala/org/bigbluebutton/core/models/PresentationPods.scala:7-203`
+### 8. `akka-bbb-apps/src/main/scala/org/bigbluebutton/core/models/PresentationPods.scala:7-203`
 
 Subsystem: `PresentationPodFactory`, `PresentationPod` and `PresentationPodManager`.
 
@@ -72,7 +82,7 @@ case class PresentationPod(id: String, currentPresenter: String,
 case class PresentationPodManager(presentationPods: collection.immutable.Map[String, PresentationPod]) {
 ```
 
-### 8. `akka-bbb-apps/src/main/scala/org/bigbluebutton/core/domain/MeetingState2x.scala:12-22`
+### 9. `akka-bbb-apps/src/main/scala/org/bigbluebutton/core/domain/MeetingState2x.scala:12-22`
 
 Subsystem: `MeetingState2x` holds the pod manager and replaces it on `update`.
 

@@ -172,6 +172,8 @@ package "Logging subsystem" as Subsystem {
   class ServerLoggerStream
   ' evidence: LD/consoleStream.ts:24 class ConsoleFormattedStream (imported as ConsoleStream at LG:8)
   class ConsoleFormattedStream
+  ' evidence: LG:4 import { ConsoleFormattedStream } from '@browser-bunyan/console-formatted-stream'
+  class "ConsoleFormattedStream" as BunyanConsole <<3rd party>>
   ' evidence: LG:3 import { createLogger, Logger, stdSerializers } from 'browser-bunyan'
   class "browser-bunyan\ncreateLogger / Logger" as Bunyan <<3rd party>>
 }
@@ -201,6 +203,8 @@ GenStreams ..> CreateStream
 CreateStream ..> ServerLoggerStream : <<create>>
 ' evidence: LG:48 Stream = ... ConsoleStream ...; LG:51 new Stream(options)
 CreateStream ..> ConsoleFormattedStream : <<create>>
+' evidence: LG:48 Stream = ... : ConsoleFormattedStream (default); LG:51 new Stream(options)
+CreateStream ..> BunyanConsole : <<create>>
 
 ' evidence: bypass: UI/components/common/error-boundary/component.jsx:3 (import), :126 generateLoggerStreams(logConfig) called directly
 ' not drawn (2026-10-20): not a bypass. generateLoggerStreams builds streams from config, which LoggerFactory does not expose; the streams are added through the facade's addStream (UI/components/common/error-boundary/component.jsx:126)

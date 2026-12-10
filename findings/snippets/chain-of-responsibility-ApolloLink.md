@@ -4,7 +4,7 @@ Finding: [chain-of-responsibility.md](../chain-of-responsibility.md), row `Apoll
 
 ### 1. `bigbluebutton-html5/imports/ui/components/connection-manager/component.tsx:360-378`
 
-Client: the `ApolloClient` takes the chain head as its `link` and is provided to every component query and mutation.
+Client: `ConnectionManager` creates the `ApolloClient`, which takes the chain head as its `link` and is provided to every component query and mutation.
 
 ```tsx
         client = new ApolloClient({
@@ -44,7 +44,11 @@ Concrete handler (Apollo `onError` with a project callback): only logs and flags
 
 ```tsx
 const errorLink = onError(({ graphQLErrors, networkError }) => {
-  // ... (lines 73-96 omitted)
+  // ... (lines 73-81 omitted)
+  if (networkError) {
+    // ... (lines 83-84 omitted)
+      connectionStatus.setSubscriptionFailed(true);
+    // ... (lines 86-96 omitted)
 });
 ```
 

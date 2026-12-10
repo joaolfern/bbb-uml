@@ -91,3 +91,22 @@ The skill asks for 3 more rows from the same section after an `evidence-invalid`
 | Remaining 4 | `sortVideoStreams` | Findings | holds | Function-typed comparator family registered by name, chosen per call from configuration and delegated through `Array.sort`; no Context field, so `probable`. Minor: one more call in the video-provider hooks module is not cited. | `bigbluebutton-html5/imports/ui/components/video-provider/stream-sorting.ts:9-12`, `:175-206` |
 
 Follow-up summary: 3 audited: 3 holds, 0 reason-imprecise, 0 verdict-wrong, 0 evidence-invalid. The `evidence-invalid` result of the EDL Procs row is isolated, so no further rows are recommended.
+
+## Snippet audit 2026-12-09
+Plan step 6 of [plans/2026-12-09-system-wide-snippets.md](../plans/2026-12-09-system-wide-snippets.md). Auditor: fresh `general-purpose` agent, model opus (requested), account 2, dispatched from main session claude-opus-5-5, which did not produce the snippets; dispatch and report in `prompts/2026-12-09_23-29_system-wide-snippets-steps-0-5/agents/` (`*-a10984ef4d0321e12*`). The main session reopened `record-and-playback/core/lib/recordandplayback/generators/events.rb:581`, `:591-592`, `:638`, `record-and-playback/core/lib/recordandplayback/edl/media_utils.rb:35`, `:40`, `:146`, `:152`, `:167`, `record-and-playback/core/lib/recordandplayback/edl/audio.rb:445-450`, `bbb-common-web/src/main/java/org/bigbluebutton/web/services/callback/CallbackUrlService.java:189` and `bigbluebutton-html5/imports/ui/services/audio-manager/index.js:416`. Fixes applied 2026-12-10.
+
+Checker: 7 files, 0 errors, 0 warnings.
+
+| Snippet | Tier | Verdict | Reason |
+|---|---|---|---|
+| [strategy-BaseAudioBridge.md](snippets/strategy-BaseAudioBridge.md) | 2 (probable) | holds | Field, getter, delegation, once-only choice verified. Part 2 said "per `switch`" but shows only the first (`bigbluebutton-html5/imports/ui/services/audio-manager/index.js:396`; listen-only `:416`): wording fixed. |
+| [strategy-ObservableStorage.md](snippets/strategy-ObservableStorage.md) | 2 (probable) | holds | Field set in the constructor, delegation, three choosing modules. Optional wording (B2) not applied. |
+| [strategy-RedirectValidator.md](snippets/strategy-RedirectValidator.md) | 2 (probable) | reason-imprecise | Claim holds; parts 2 and 6 did not name 3 clients, 3 concrete validators, nor the "why probable" bypass (`CallbackUrlService.java:189`): descriptions completed. |
+| [strategy-VideoSource.md](snippets/strategy-VideoSource.md) | 2 (probable) | reason-imprecise | Row cited choice `events.rb:592` (`conditions: {`); the line is `:591`, second insertion `:638`. Builder `create_presentation_edl` (`:581`) not named in part 1. Row and part 1 fixed. |
+| [strategy-edl_apply_start_stop_events.md](snippets/strategy-edl_apply_start_stop_events.md) | 2 (probable) | holds | `.call` lines and 8 production callers verified. |
+| [strategy-screenShareBridge.md](snippets/strategy-screenShareBridge.md) | 2 (probable) | holds | Agrees with the triage on the class names. Optional `:249` not added. |
+| [strategy-sortVideoStreams.md](snippets/strategy-sortVideoStreams.md) | 2 (probable) | reason-imprecise | Claim holds; part 6 did not name 3 of the 5 comparators: added. |
+
+Open point (`edl/media_utils.rb:35`): agreed that the confidence stays probable (the second Context also takes the strategy as a parameter, not a field); disagreed with leaving it uncited. Added to the row's Participants and Evidence; triage bullet updated.
+
+Summary: 7 snippets audited: 4 holds, 3 reason-imprecise, 0 evidence-invalid, 0 verdict-wrong. No confidence change.

@@ -25,10 +25,12 @@ const publish = (message: string) => {
 export { publish };
 ```
 
-### 3. `bbb-shared-notes-server/src/redis/sender.ts:1`
+### 3. `bbb-shared-notes-server/src/redis/sender.ts:1`, `:58`
 
-Only direct client: imports `publish` (and forwards to it).
+Only direct client: imports `publish` and calls it after building the message envelope.
 
 ```ts
 import { publish } from './publisher';
+// ... (lines 2-57 omitted)
+  publish(message);
 ```

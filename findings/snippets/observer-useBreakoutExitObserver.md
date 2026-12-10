@@ -30,7 +30,7 @@ Client and registration: the only caller creates the Subject, attaches the concr
 
 ### 3. `hooks.ts:33-41`
 
-Attach and detach: keyed `setCallback`, `addOneTimeCallback` (never called), `removeCallback`.
+Attach and detach: keyed `setCallback`, `addOneTimeCallback` (never called), `removeCallback`; the other detach, `resetCallbacks` (`hooks.ts:29-32`), is never called either.
 
 ```ts
     setCallback: (key: string, callback: Callback) => {

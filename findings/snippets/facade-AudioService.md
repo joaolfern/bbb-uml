@@ -18,9 +18,9 @@ Client: the polling service makes the same call.
   return AudioService.playAlertSound(
 ```
 
-### 3. `bigbluebutton-html5/imports/ui/components/audio/service.js:2-9`
+### 3. `bigbluebutton-html5/imports/ui/components/audio/service.js:2-13`
 
-Facade: the module imports `AudioManager`, session `Storage` and the audio bridge service.
+Facade: the module imports `AudioManager`, session `Storage`, the audio bridge service and the input-stream-live-selector mute toggles.
 
 ```js
 import AudioManager from '/imports/ui/services/audio-manager';
@@ -31,6 +31,10 @@ import {
   getAudioConstraints,
   doGUM,
 } from '/imports/api/audio/client/bridge/service';
+import {
+  toggleMuteMicrophone,
+  toggleMuteMicrophoneSystem,
+} from '/imports/ui/components/audio/audio-graphql/audio-controls/input-stream-live-selector/service';
 ```
 
 ### 4. `bigbluebutton-html5/imports/ui/components/audio/service.js:193-242`

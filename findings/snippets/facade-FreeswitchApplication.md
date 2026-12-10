@@ -53,7 +53,7 @@ Facade: the sender thread routes each command by `instanceof` to `ConnectionMana
 
 ### 5. `akka-bbb-fsesl/src/main/java/org/bigbluebutton/freeswitch/voice/freeswitch/actions/MuteUserCommand.java:21`
 
-Subsystem: one of the 15 public `FreeswitchCommand` subclasses.
+Subsystem: one of the 17 public `FreeswitchCommand` subclasses.
 
 ```java
 public class MuteUserCommand extends FreeswitchCommand {

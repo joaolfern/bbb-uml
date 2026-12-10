@@ -12,9 +12,9 @@ Client: the Netty handler holds the listener as the Target type and forwards eac
         listener.eventReceived( event );
 ```
 
-### 2. `bbb-fsesl-client/src/main/java/org/freeswitch/esl/client/internal/IEslProtocolListener.java:30-36`
+### 2. `bbb-fsesl-client/src/main/java/org/freeswitch/esl/client/internal/IEslProtocolListener.java:30-38`
 
-Target: the internal protocol-listener interface of the forked ESL library.
+Target: the internal protocol-listener interface of the forked ESL library (all 4 operations).
 
 ```java
 public interface IEslProtocolListener
@@ -24,6 +24,8 @@ public interface IEslProtocolListener
     void eventReceived( EslEvent event );
     
     void disconnected();
+
+    void exceptionCaught(ExceptionEvent e);
 ```
 
 ### 3. `bbb-fsesl-client/src/main/java/org/freeswitch/esl/client/inbound/Client.java:418`, `:428`, `:452`

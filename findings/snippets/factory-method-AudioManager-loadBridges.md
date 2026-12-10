@@ -58,7 +58,7 @@ Client (`AudioManager` itself): calls the base API on the product.
 
 ### 6. `api/audio/client/bridge/base.js:9-45`
 
-Product `BaseAudioBridge`: a concrete base class whose operations are stubs.
+Product `BaseAudioBridge`: a concrete base class; its core operations (e.g. `joinAudio`) are stubs, others are shared implementations.
 
 ```js
 export default class BaseAudioBridge {

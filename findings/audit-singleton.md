@@ -148,3 +148,24 @@ Findings rows (`findings/singleton.md`):
 - `Settings`: 46 → 45 clients.
 - `ConnectionStatus`: restrict the `new ConnectionStatus(` grep to `bigbluebutton-html5`.
 - `GrahqlSubscriptionStore`: client `AudioManager` vs drawn `audio-manager` module (align one).
+
+## Snippet audit 2026-12-09
+Plan step 6 of [plans/2026-12-09-system-wide-snippets.md](../plans/2026-12-09-system-wide-snippets.md). Auditor: fresh `general-purpose` agent, model opus (requested; the agent reports claude-opus-5-5), account 2, dispatched from main session claude-opus-5-5, which did not produce the snippets; dispatch and report in `prompts/2026-12-09_23-29_system-wide-snippets-steps-0-5/agents/` (`*-a6b34875e079bd984*`). The main session reopened `bbb-shared-notes-server/src/redis/sender.ts:58`, `bbb-shared-notes-server/src/express/websocket-api.ts:49`, `bbb-shared-notes-server/src/express/rest-api.ts:50`, `bbb-graphql-middleware/config/Config.go:88-112`, `akka-bbb-apps/src/main/scala/org/bigbluebutton/ClientSettings.scala:103`, `:108`, `:111`, `akka-bbb-apps/src/main/scala/org/bigbluebutton/core/apps/voice/VoiceApp.scala:625`, `:829`, and re-counted `BigBlueButton.logger` (33 `.rb` files including the module). Fixes applied 2026-12-10.
+
+Checker: 28 files, 0 errors, 0 warnings.
+
+Verdicts: 22 holds, 6 reason-imprecise, 0 evidence-invalid, 0 verdict-wrong.
+
+| Snippet | Tier | Verdict | Reason |
+|---|---|---|---|
+| [singleton-ClientSettings.md](snippets/singleton-ClientSettings.md) | 1 | reason-imprecise | Part 5 said the other 6 clients use it "the same way" as `RunningMeeting`; they call stateless lookups on a map they pass in (`ClientSettings.scala:111`). Claim stands on `Boot` (write) and `RunningMeeting` (read). Description fixed. |
+| [singleton-VoiceApp.md](snippets/singleton-VoiceApp.md) | 1 | reason-imprecise | Part 4: only 3 of the 6 other clients reach the registries; `muteUserInVoiceConf` (`VoiceApp.scala:829`), `toggleUserAudioInVoiceConf` (`:625`), `removeUserFromVoiceConf` do not. Description fixed. |
+| [singleton-BigBlueButton-logger.md](snippets/singleton-BigBlueButton-logger.md) | 2 (probable) | reason-imprecise | "33 files" counted the module itself: 32 `.rb` clients + 7 extensionless/`.rb.example` scripts. Row fixed. |
+| [singleton-Config-GetConfig.md](snippets/singleton-Config-GetConfig.md) | 2 (probable) | reason-imprecise | "no other instantiation" missed the temporary `var config Config` (`bbb-graphql-middleware/config/Config.go:101`), merged into the instance (`:97`). Row evidence completed. |
+| [singleton-hocuspocus.md](snippets/singleton-hocuspocus.md) | 2 (probable) | reason-imprecise | The triage said the snippet shows the calls `websocket-api.ts:49`, `rest-api.ts:50`; it showed only imports. Calls added to parts 2–3. |
+| [singleton-publisher.md](snippets/singleton-publisher.md) | 2 (probable) | reason-imprecise | `redis/sender` is a real client, not a forwarder: it builds the message and calls `publish` (`sender.ts:58`). Row and part 3 fixed, call added. |
+| the other 22 (ApolloContextHolder, AudioManager, Auth, BigBlueButton-read_props, Boot-eventBus, ColorPicker, ConnectionStatus, DatabaseConnection, GlobalCacheLocks, GrahqlSubscriptionStore, IntlHolder, MeetingStaticDataStore, ModalController, RecordingExportHandler, RecordingImportHandler, Settings, TimerSingleton, config, connection-registry, liveKitRoom, pool-postgresqlDB, redisClient) | 1 and 2 | holds | Single instantiation, access point and clients verified per snippet; details in the agent's report. |
+
+Open point (`hocuspocus`, `publisher`: move to confirmed?): agreed with the producing session, neither moves. `hocuspocus` is an instance of an exported third-party class (`bbb-shared-notes-server/src/hocuspocus/index.ts:1`), so uniqueness is by convention; `publisher` has one client and the same factory builds a second Redis client in another role (`bbb-shared-notes-server/src/redis/subscriber.ts:19`).
+
+No confidence change.

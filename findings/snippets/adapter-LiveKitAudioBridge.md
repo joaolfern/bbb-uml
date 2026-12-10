@@ -59,7 +59,7 @@ Adapter (translation): joining publishes the microphone track through `localPart
 
 ### 5. `bigbluebutton-html5/imports/api/audio/client/bridge/livekit.ts:213-214`
 
-Adapter (translation back): LiveKit room events are reported to the client as the Target's call-state vocabulary.
+Adapter (translation back): when the LiveKit SDK calls settle (e.g. `exitAudio`'s `finally`, `:1488`), the outcome is reported to the client in the Target's call-state vocabulary.
 
 ```ts
   private audioEnded(): void {
