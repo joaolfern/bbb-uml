@@ -71,3 +71,28 @@ Each result was checked in the main session by opening at least one cited locati
 9 audited (8 rows + 1 diagram): 9 holds, 0 reason-imprecise, 0 verdict-wrong, 0 evidence-invalid; 0 grouped rows.
 
 Optional wording fixes for the user (not applied): F3 indicator "pauses music/alarm on ticks" → "when no time is set"; ESL `Client` row "BBB code registers exactly one observer (`ConnectionManager`)" → "(`ESLEventListener`, registered by `ConnectionManager`)"; rejected 32 evidence range `:84-176`.
+
+
+---
+
+# Audit — Observer, diagrams of the confirmed rows (2026-12-09)
+
+Independent audit of the diagram part of the [audit-findings](../.claude/skills/audit-findings/SKILL.md) skill, judged against [detect-observer](../.claude/skills/detect-observer/SKILL.md). Run by session `363268f5-9067-407c-8938-e6cd0c6efc04` (main session claude-opus-5-5, account 1), which did not draw these diagrams (they were drawn in the session of [handoff 2026-12-09_21-39](../plans/handoffs/2026-12-09_21-39_diagram-every-confirmed-finding.md)). One fresh `general-purpose` subagent per diagram (model `opus` requested; recorded as `opus` in `session.md`), given only an instructions file holding the findings row verbatim, the `.puml` path, the detection-skill path and read access to `bbb-source/` (told not to read findings/, the log, prompts/, plans/ or other diagrams). Dispatch prompts: [../prompts/2026-12-09_21-48_diagram-findings-audit-handoff/agents/](../prompts/2026-12-09_21-48_diagram-findings-audit-handoff/agents/) (`01_2026-12-09_21-50-37_dispatch-audit-<diagram>-<agentId>.md`, each with the instructions file inlined); reports: `01_*_report-<agentId>.md` in the same folder. Each result was checked by the main session by opening at least one cited location.
+
+## Date and sampling
+2026-12-09. No random draw: the task covers all 1 diagram(s) added on 2026-12-09 for `confirmed` rows. The rows themselves are not re-audited here (see the earlier sections of this file). Nothing was fixed in this session.
+
+## Citation check
+`python3 scripts/check_citations.py findings/observer.md diagrams/design-patterns/observer-*.puml` → `0 problem(s)`.
+
+## Results
+
+| Row | Class | Section | Result | Explanation | Evidence |
+|---|---|---|---|---|---|
+| `TimerSingleton` | `observer-TimerSingleton.puml` | Diagram | reason-imprecise | `Set<TimerListener>`, subscribe/detach closure, notify after state change, the callback realization and «create» from `useTimer`, and the 4 `useTimer` callers (the user-list container correctly not an observer) verified. `timer : Partial<TimerData>` drops `\| undefined`. Minor: a `' kind:` comment sits between each arrow's evidence comment and the arrow. | `bigbluebutton-html5/imports/ui/core/singletons/timer.ts:7`, `:11`, `:17-34`, `:109-115`; `bigbluebutton-html5/imports/ui/core/hooks/useTimer.ts:33-37` |
+
+## Summary
+1 audited (1 diagram): 0 holds, 1 reason-imprecise, 0 verdict-wrong, 0 evidence-invalid; 0 grouped rows. The Observer verdict holds.
+
+## Proposed fixes (not applied)
+- `observer-TimerSingleton.puml`: `- timer : Partial<TimerData> | undefined`; optionally put each `' evidence:` line directly above its arrow (after the `' kind:` line).

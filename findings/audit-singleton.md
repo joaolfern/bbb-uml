@@ -88,3 +88,59 @@ Each result was checked in the main session by opening at least one cited locati
 22 audited (21 rows + 1 diagram): 22 holds, 0 reason-imprecise, 0 verdict-wrong, 0 evidence-invalid; 1 grouped row
 
 Optional fixes for the user (not applied): add the missing client lines (`GrahqlSubscriptionStore`, `IntlHolder`, `DatabaseConnection` `ActorSystem`); correct the `BigBlueButton.logger` counts; give `singleton-DataStore.puml` return types and `...` parameters per the signature rule.
+
+
+---
+
+# Audit — Singleton, diagrams of the confirmed rows (2026-12-09)
+
+Independent audit of the diagram part of the [audit-findings](../.claude/skills/audit-findings/SKILL.md) skill, judged against [detect-singleton](../.claude/skills/detect-singleton/SKILL.md). Run by session `363268f5-9067-407c-8938-e6cd0c6efc04` (main session claude-opus-5-5, account 1), which did not draw these diagrams (they were drawn in the session of [handoff 2026-12-09_21-39](../plans/handoffs/2026-12-09_21-39_diagram-every-confirmed-finding.md)). One fresh `general-purpose` subagent per diagram (model `opus` requested; recorded as `opus` in `session.md`), given only an instructions file holding the findings row verbatim, the `.puml` path, the detection-skill path and read access to `bbb-source/` (told not to read findings/, the log, prompts/, plans/ or other diagrams). Dispatch prompts: [../prompts/2026-12-09_21-48_diagram-findings-audit-handoff/agents/](../prompts/2026-12-09_21-48_diagram-findings-audit-handoff/agents/) (`01_2026-12-09_21-50-37_dispatch-audit-<diagram>-<agentId>.md`, each with the instructions file inlined); reports: `01_*_report-<agentId>.md` in the same folder. Each result was checked by the main session by opening at least one cited location.
+
+## Date and sampling
+2026-12-09. No random draw: the task covers all 14 diagram(s) added on 2026-12-09 for `confirmed` rows. The rows themselves are not re-audited here (see the earlier sections of this file). Nothing was fixed in this session.
+
+## Citation check
+`python3 scripts/check_citations.py findings/singleton.md diagrams/design-patterns/singleton-*.puml` → `0 problem(s)`.
+
+## Results
+
+| Row | Class | Section | Result | Explanation | Evidence |
+|---|---|---|---|---|---|
+| `DatabaseConnection` | `singleton-DatabaseConnection.puml` | Diagram | evidence-invalid | Object, `db`/`queue`/`isProcessing`, operations and 7 of 8 clients are right. The `BigBlueButtonActor` element cites the companion `object` at `:25`; the caller of `DatabaseConnection.initialize()` (`:76`) is `class BigBlueButtonActor` at `:36`. The omitted line `CaptionTypes` names the wrong object (the client in that file is `CaptionDAO`, `:31`/`:36`). "8 of 52" is right; the row's "51 files" is wrong (52 client files; the object never prefixes itself). | `akka-bbb-apps/src/main/scala/org/bigbluebutton/core/BigBlueButtonActor.scala:25`, `:36`, `:76`; `akka-bbb-apps/src/main/scala/org/bigbluebutton/core/db/CaptionDAO.scala:36` |
+| `ClientSettings` | `singleton-ClientSettings.puml` | Diagram | reason-imprecise | Object, two `var`s, 9 signatures and 8 clients (8 of 20) all verified. The `Clients (8 of 20 shown)` package has no evidence comment; two public operations (`:138`, `:147`) are neither drawn nor listed as omitted; the diagram draws 6 clients the row does not name, and the row's "~25 more files" should be 18. | `akka-bbb-apps/src/main/scala/org/bigbluebutton/ClientSettings.scala:10`, `:11`, `:14`, `:138`, `:147`; `akka-bbb-apps/src/main/scala/org/bigbluebutton/Boot.scala:73` |
+| `ColorPicker` | `singleton-ColorPicker.puml` | Diagram | holds | Object `:3`, state `:6` changed at `:12`/`:17`, both operations and all 4 clients (direct calls) match. Minor: one evidence comment covers the class and its members; `colors` (`:4`) is drawn but not named in the row. | `akka-bbb-apps/src/main/scala/org/bigbluebutton/core/util/ColorPicker.scala:3`, `:6`, `:8`; `akka-bbb-apps/src/main/scala/org/bigbluebutton/core/BigBlueButtonActor.scala:274` |
+| `VoiceApp` | `singleton-VoiceApp.puml` | Diagram | reason-imprecise | Object, registries, 7 operations and 8 of 21 clients all verified. Three drawn clients are not in the row (`MuteUserCmdMsgHdlr`, `UserJoinedVoiceConfEvtMsgHdlr`, `UserLeftVoiceConfEvtMsgHdlr`); "7 of 25 operations" appears only in a comment, not in rendered text. | `akka-bbb-apps/src/main/scala/org/bigbluebutton/core/apps/voice/VoiceApp.scala:22`, `:24-25`; `akka-bbb-apps/src/main/scala/org/bigbluebutton/core/apps/users/MuteUserCmdMsgHdlr.scala:54` |
+| `config` module (shared-notes) | `singleton-config.puml` | Diagram | holds | Unexported `loadConfig` `:30`, `export default loadConfig()` `:42`, all 9 importers drawn with correct read sites. Cosmetic: 3 client labels drop their directory prefix. | `bbb-shared-notes-server/src/config/index.ts:30`, `:42` |
+| `common/singleton.ts` registry | `singleton-connection-registry.puml` | Diagram | reason-imprecise | Members, visibilities and 3 of 3 clients match. The `Clients` package has no evidence comment. Row (not diagram): "module-private bindings" is wrong; both maps are exported (`:13-16`), only `connectionCounter` is private. | `bbb-shared-notes-server/src/common/singleton.ts:4-6`, `:13-17` |
+| `Settings` | `singleton-Settings.puml` | Diagram | reason-imprecise | Lazy holder, accessor, «create» and 8 of 45 clients verified. The constructor is drawn `+ Settings(...)` although the class is not exported, which hides the module-private mechanism. Row: "46 files" includes the defining module; 45 clients. | `bigbluebutton-html5/imports/ui/services/settings/index.js:8`, `:120-128` |
+| `Auth` | `singleton-Auth.puml` | Diagram | holds | Unexported class, single `new Auth()` `:253`, default export `:254`, all drawn members and 8 of 60 clients (diffed against the grep) verified. Minor: "accessors: 5 of 23 shown" counts members, not accessors; partial view not stated in rendered text. | `bigbluebutton-html5/imports/ui/services/auth/index.js:18`, `:253-254` |
+| `AudioManager` | `singleton-AudioManager.puml` | Diagram | reason-imprecise | Class, instance, 8 operations and 8 of 20 clients verified. `transferCall() : Promise` is wrong for the LiveKit bridge, which returns `boolean`; the comment "8 of 71 members" does not match any count of the class (72 without the constructor). | `bigbluebutton-html5/imports/ui/services/audio-manager/index.js:71`, `:729`, `:1632-1633`; `bigbluebutton-html5/imports/api/audio/client/bridge/livekit.ts:1424` |
+| `ConnectionStatus` | `singleton-ConnectionStatus.puml` | Diagram | reason-imprecise | Class, 3 attributes, 6 operations and 8 of 29 clients verified. The comment says "6 of 43 operations"; the class has 38 public methods. Row: `grep "new ConnectionStatus("` also matches a Playwright test class of the same name. | `bigbluebutton-html5/imports/ui/core/graphql/singletons/connectionStatus.ts:29`, `:320-322` |
+| `GrahqlSubscriptionStore` | `singleton-GrahqlSubscriptionStore.puml` | Diagram | reason-imprecise | Class, instance and 3 clients verified. `Clients` package has no evidence comment; attribute and `makeSubscription` drop their type arguments (`ReactiveVar<SubscriptionStructure>`, generic `<T>`); client drawn as module `audio-manager` while the row names `AudioManager`. | `bigbluebutton-html5/imports/ui/core/singletons/subscriptionStore.ts:28`, `:30`, `:32`, `:119` |
+| `MeetingStaticDataStore` | `singleton-MeetingStaticDataStore.puml` | Diagram | reason-imprecise | Class, 4 operations, instance and all 7 clients verified. `data : MeetingStaticData` drops `\| null`, on which `hasData()` depends. | `bigbluebutton-html5/imports/ui/core/singletons/meetingStaticData.ts:4`, `:26`, `:37` |
+| `ApolloContextHolder` | `singleton-ApolloContextHolder.puml` | Diagram | reason-imprecise | Class, 6 operations, instance and 5 clients verified. `client` and `link` drop `\| null` (both start null; getters throw while null). | `bigbluebutton-html5/imports/ui/core/graphql/apolloContextHolder/apolloContextHolder.ts:5`, `:7`, `:42` |
+| `IntlHolder` | `singleton-IntlHolder.puml` | Diagram | reason-imprecise | Class, instance and 3 clients verified. `intl : IntlShape` and `getIntl() : IntlShape` drop `\| null`. | `bigbluebutton-html5/imports/ui/core/singletons/intlHolder.ts:4`, `:10-11`, `:15` |
+
+## Summary
+14 audited (14 diagrams): 3 holds, 10 reason-imprecise, 0 verdict-wrong, 1 evidence-invalid; 0 grouped rows. Every Singleton verdict holds.
+
+The skill asks for 3 more audits from the same section after an `evidence-invalid`; the Diagram section has no unaudited confirmed diagram left (`singleton-DataStore.puml` was audited 2026-10-20 and 2026-12-07), so none is possible.
+
+## Proposed fixes (not applied)
+Diagrams:
+- `singleton-DatabaseConnection.puml`: cite `BigBlueButtonActor.scala:36` (class) for the `BigBlueButtonActor` element; `' omitted: CaptionTypes` → `CaptionDAO`.
+- `singleton-ClientSettings.puml`, `singleton-connection-registry.puml`, `singleton-GrahqlSubscriptionStore.puml`: add an evidence comment above the `Clients` package (or drop the package). ClientSettings: draw or `' omitted:` the two operations at `:138`, `:147`.
+- `singleton-Settings.puml`: constructor `- Settings(...)` (module-private).
+- Nullable types: `MeetingStaticDataStore.data`, `ApolloContextHolder.client`/`link`, `IntlHolder.intl`/`getIntl()` → add `| null`.
+- `singleton-GrahqlSubscriptionStore.puml`: `Record<string, ReactiveVar<SubscriptionStructure>>`, `makeSubscription<T>(...) : ReactiveVar<SubscriptionStructure<T>>`.
+- `singleton-AudioManager.puml`: `transferCall(...) : Promise | boolean` (or drop it); fix the "8 of 71" count.
+- `singleton-ConnectionStatus.puml`: "6 of 43" → "6 of 38".
+- Partial member lists (`VoiceApp`, `Auth`, `AudioManager`, `ConnectionStatus`): state "N of M shown" in rendered text, as CLAUDE.md asks of partial views (now only in comments).
+Findings rows (`findings/singleton.md`):
+- `DatabaseConnection`: "52 files incl. itself / 51 clients" → 52 client files.
+- `ClientSettings`: "~25 more files" → 18; name the drawn clients.
+- `VoiceApp`: add the 3 drawn clients and the call lines of `VoiceConfRunningEvtMsgHdlr`, `HandlerHelpers`, `MeetingActor`.
+- `common/singleton.ts`: the maps are exported bindings; only `connectionCounter` is module-private.
+- `Settings`: 46 → 45 clients.
+- `ConnectionStatus`: restrict the `new ConnectionStatus(` grep to `bigbluebutton-html5`.
+- `GrahqlSubscriptionStore`: client `AudioManager` vs drawn `audio-manager` module (align one).

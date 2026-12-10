@@ -72,3 +72,29 @@ Each result was checked in the main session by opening at least one cited locati
 9 audited (8 rows + 1 diagram): 9 holds, 0 reason-imprecise, 0 verdict-wrong, 0 evidence-invalid; 1 grouped row.
 
 Optional wording fix for the user (not applied): in the presented row, describe the `new <Product>(` grep as "excluding the same-name classes in `org.bigbluebutton.api.messaging.messages`".
+
+
+---
+
+# Audit — Factory Method, diagrams of the confirmed rows (2026-12-09)
+
+Independent audit of the diagram part of the [audit-findings](../.claude/skills/audit-findings/SKILL.md) skill, judged against [detect-factory-method](../.claude/skills/detect-factory-method/SKILL.md). Run by session `363268f5-9067-407c-8938-e6cd0c6efc04` (main session claude-opus-5-5, account 1), which did not draw these diagrams (they were drawn in the session of [handoff 2026-12-09_21-39](../plans/handoffs/2026-12-09_21-39_diagram-every-confirmed-finding.md)). One fresh `general-purpose` subagent per diagram (model `opus` requested; recorded as `opus` in `session.md`), given only an instructions file holding the findings row verbatim, the `.puml` path, the detection-skill path and read access to `bbb-source/` (told not to read findings/, the log, prompts/, plans/ or other diagrams). Dispatch prompts: [../prompts/2026-12-09_21-48_diagram-findings-audit-handoff/agents/](../prompts/2026-12-09_21-48_diagram-findings-audit-handoff/agents/) (`01_2026-12-09_21-50-37_dispatch-audit-<diagram>-<agentId>.md`, each with the instructions file inlined); reports: `01_*_report-<agentId>.md` in the same folder. Each result was checked by the main session by opening at least one cited location.
+
+## Date and sampling
+2026-12-09. No random draw: the task covers all 2 diagram(s) added on 2026-12-09 for `confirmed` rows. The rows themselves are not re-audited here (see the earlier sections of this file). Nothing was fixed in this session.
+
+## Citation check
+`python3 scripts/check_citations.py findings/factory-method.md diagrams/design-patterns/factory-method-*.puml` → `0 problem(s)`.
+
+## Results
+
+| Row | Class | Section | Result | Explanation | Evidence |
+|---|---|---|---|---|---|
+| `AbstractOutboundPipelineFactory` | `factory-method-AbstractOutboundPipelineFactory.puml` | Diagram | holds | Abstract creator with `getPipeline` and `# {abstract} makeHandler() : AbstractOutboundClientHandler`, concrete creator returning `new SimpleHangupOutboundHandler()`, product hierarchy and Creator→Product dependency all match; `SocketClient` correctly omitted as forwarder, test omitted. | `bbb-fsesl-client/src/main/java/org/freeswitch/esl/client/outbound/AbstractOutboundPipelineFactory.java:31`, `:45`, `:50`; `bbb-fsesl-client/src/main/java/org/freeswitch/esl/client/outbound/example/SimpleHangupPipelineFactory.java:30-32` |
+| `createGeoObject` | `factory-method-createGeoObject.puml` | Diagram | reason-imprecise | Creator, 17 «create» arrows, 17 generalizations and client `overlayGeo` verified. `Geo` is drawn with `+ draw() : Promise<G>`, but `Geo` does not declare `draw`; it is inherited from `Shape` (`Shape.js:579`). | `bbb-export-annotations/shapes/geoFactory.js:27-63`; `bbb-export-annotations/shapes/Geo.js:9`; `bbb-export-annotations/shapes/Shape.js:579`; `bbb-export-annotations/workers/process.js:72-75` |
+
+## Summary
+2 audited (2 diagrams): 1 holds, 1 reason-imprecise, 0 verdict-wrong, 0 evidence-invalid; 0 grouped rows. Both Factory Method verdicts hold.
+
+## Proposed fixes (not applied)
+- `factory-method-createGeoObject.puml`: remove `draw()` from `Geo` (it is shown on `Shape` and inherited).

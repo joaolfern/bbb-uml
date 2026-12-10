@@ -91,3 +91,36 @@ Auditor verification (opened in the main session after each subagent returned): 
 No rejected candidate has handler objects of one type linked so that each can stop or pass on the request: every rejection verdict holds.
 
 **Recommendation (per the skill):** R2 and R3 are `evidence-invalid` (line offsets only), so audit 3 more rows from the Rejected Candidates section. Fixes for the user (not applied): in the `BigBlueButtonActor` row change "lookup `:162`" to `:164`; in the `MeetingActor` row change `:861` to `:860`. Optional diagram fixes for `chain-of-responsibility-BaseWorker.puml`: `+ schedule_next_step()`; cite the Resque call convention or drop the `Resque ..> BaseWorker` evidence claim; drop `keep_meeting_events(...)` or the omitted-worker mismatch; `...` for rap-starter parameters; attach or remove the trailing evidence comments.
+
+
+---
+
+# Audit — Chain of Responsibility, diagrams of the confirmed rows (2026-12-09)
+
+Independent audit of the diagram part of the [audit-findings](../.claude/skills/audit-findings/SKILL.md) skill, judged against [detect-chain-of-responsibility](../.claude/skills/detect-chain-of-responsibility/SKILL.md). Run by session `363268f5-9067-407c-8938-e6cd0c6efc04` (main session claude-opus-5-5, account 1), which did not draw these diagrams (they were drawn in the session of [handoff 2026-12-09_21-39](../plans/handoffs/2026-12-09_21-39_diagram-every-confirmed-finding.md)). One fresh `general-purpose` subagent per diagram (model `opus` requested; recorded as `opus` in `session.md`), given only an instructions file holding the findings row verbatim, the `.puml` path, the detection-skill path and read access to `bbb-source/` (told not to read findings/, the log, prompts/, plans/ or other diagrams). Dispatch prompts: [../prompts/2026-12-09_21-48_diagram-findings-audit-handoff/agents/](../prompts/2026-12-09_21-48_diagram-findings-audit-handoff/agents/) (`01_2026-12-09_21-50-37_dispatch-audit-<diagram>-<agentId>.md`, each with the instructions file inlined); reports: `01_*_report-<agentId>.md` in the same folder. Each result was checked by the main session by opening at least one cited location.
+
+## Date and sampling
+2026-12-09. No random draw: the task covers all 3 diagram(s) added on 2026-12-09 for `confirmed` rows. The rows themselves are not re-audited here (see the earlier sections of this file). Nothing was fixed in this session.
+
+## Citation check
+`python3 scripts/check_citations.py findings/chain-of-responsibility.md diagrams/design-patterns/chain-of-responsibility-*.puml` → `0 problem(s)`.
+
+## Results
+
+| Row | Class | Section | Result | Explanation | Evidence |
+|---|---|---|---|---|---|
+| `InboundPipelineFactory` (Netty ESL) | `chain-of-responsibility-InboundPipelineFactory.puml` | Diagram | evidence-invalid | Order decoder → executor → client handler, pass-on via `ChannelEventRunnable.sendUpstream` and terminal handler verified; framework-imposed label right. Two citations are one line off: `new InboundClientHandler(...)` is at `Client.java:116` (cited `:117`) and `setPipelineFactory(new InboundPipelineFactory(handler))` at `:117` (cited `:118`). Also: `EslFrameDecoder` and `AbstractEslClientHandler` realize `ChannelUpstreamHandler` only through Netty superclasses; the factory's `handler` field (`:36`, appended `:53`) is not drawn; the outbound participants in the row are neither drawn nor `' omitted:`. | `bbb-fsesl-client/src/main/java/org/freeswitch/esl/client/inbound/Client.java:116-117`; `bbb-fsesl-client/src/main/java/org/freeswitch/esl/client/transport/message/EslFrameDecoder.java:49`; `bbb-fsesl-client/src/main/java/org/freeswitch/esl/client/inbound/InboundPipelineFactory.java:36`, `:53` |
+| `ApolloLink` chain (html5) | `chain-of-responsibility-ApolloLink.puml` | Diagram | reason-imprecise | All `CM:` citations right; chain with escape (`:64`), pass-on (`:69`), assembly (`:348`) and client (`:360-361`) verified. `request(...) : Observable` hides the `null` escape; `ApolloLink <\|-- GraphQLWsLink` has no checkable citation (the library is not in `bbb-source/`); the `successor` association is drawn as if a field, where Apollo passes `forward` per call. | `bigbluebutton-html5/imports/ui/components/connection-manager/component.tsx:53`, `:64`, `:69`, `:345`, `:348` |
+| `ExpressApp` (shared-notes) | `chain-of-responsibility-ExpressApp.puml` | Diagram | reason-imprecise | Limiter escape, `app.use` order, `next()` and 403 escape, terminal routes and client verified. `RequestHandler → RequestHandler : successor` is drawn as an association, but `next` is a per-call parameter and the ordered list is held by the app; `interface RequestHandler` cites a use site (`rest-api.ts:13-14`), not its declaration (`@types/express`); `express.static` (`:74`) and `app.ws` (`:102`) are not listed as omitted. | `bbb-shared-notes-server/src/express/index.ts:80-86`, `:95`, `:98`, `:105-106`; `bbb-shared-notes-server/src/express/rest-api.ts:13-14` |
+
+## Summary
+3 audited (3 diagrams): 0 holds, 2 reason-imprecise, 0 verdict-wrong, 1 evidence-invalid; 0 grouped rows. All three framework-imposed verdicts hold.
+
+The skill asks for 3 more audits from the same section after an `evidence-invalid`; no unaudited confirmed diagram is left (`chain-of-responsibility-BaseWorker.puml` was audited 2026-10-19 and 2026-12-07), so none is possible.
+
+Cross-cutting (ApolloLink, ExpressApp): both draw the framework's `next`/`forward` parameter as a `0..1 successor` self-association. Whether a per-call successor should be drawn as an association or as a dependency on the parameter type is a modelling choice for the user; the same convention should apply to both diagrams.
+
+## Proposed fixes (not applied)
+- `chain-of-responsibility-InboundPipelineFactory.puml`: `Client.java:117`→`:116`, `:118`→`:117`; draw `ReplayingDecoder` / `SimpleChannelUpstreamHandler` (or say "indirect" in the evidence); add `InboundPipelineFactory --> AbstractEslClientHandler` (`:36`, `:53`); add `' omitted:` lines for `AbstractOutboundClientHandler`, `SimpleHangupPipelineFactory`/`SimpleHangupOutboundHandler`, `SocketClient`; drop "diagrammed as a Factory Method" from the omitted comment.
+- `chain-of-responsibility-ApolloLink.puml`: `request(...) : Observable<FetchResult> | null`; mark the `GraphQLWsLink` inheritance evidence as external (Apollo Client 3) or cite its use in `ApolloLink.from` (`:348`); reword or remodel the `successor` link.
+- `chain-of-responsibility-ExpressApp.puml`: replace the `successor` self-association by `Application o--> "*" RequestHandler {ordered}` (`:80-83`, `:105-106`) or by the `NextFunction` parameter; cite `RequestHandler` as declared in `@types/express` (`bbb-shared-notes-server/package.json:40`); add `' omitted:` for `express.static` and `app.ws`.

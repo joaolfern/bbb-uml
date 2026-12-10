@@ -94,3 +94,38 @@ Auditor verification (opened in the main session after each subagent returned): 
 **23 audited (22 rows + 1 diagram): 17 holds, 6 reason-imprecise, 0 verdict-wrong, 0 evidence-invalid; 2 grouped rows**
 
 Every confirmed row has a cited client that uses the adapter through the Target type (F1–F7). No row is `verdict-wrong` or `evidence-invalid`, so no follow-up sample is required. Wording fixes for the user (not applied): rows F2 and F4 "15" → "14" operations; F5 drop or reword the "room events turned back into callback statuses" clause; R38 narrow "every method passes through" to the four pass-through methods; R60 drop the `RedisPublisher`/`MessageSender` parenthetical. Diagram (optional): add return types with spaced colons, decide whether `Boot` must now be drawn as a client of the adaptee, and draw `LookupClassification`.
+
+
+---
+
+# Audit — Adapter, diagrams of the confirmed rows (2026-12-09)
+
+Independent audit of the diagram part of the [audit-findings](../.claude/skills/audit-findings/SKILL.md) skill, judged against [detect-adapter](../.claude/skills/detect-adapter/SKILL.md). Run by session `363268f5-9067-407c-8938-e6cd0c6efc04` (main session claude-opus-5-5, account 1), which did not draw these diagrams (they were drawn in the session of [handoff 2026-12-09_21-39](../plans/handoffs/2026-12-09_21-39_diagram-every-confirmed-finding.md)). One fresh `general-purpose` subagent per diagram (model `opus` requested; recorded as `opus` in `session.md`), given only an instructions file holding the findings row verbatim, the `.puml` path, the detection-skill path and read access to `bbb-source/` (told not to read findings/, the log, prompts/, plans/ or other diagrams). Dispatch prompts: [../prompts/2026-12-09_21-48_diagram-findings-audit-handoff/agents/](../prompts/2026-12-09_21-48_diagram-findings-audit-handoff/agents/) (`01_2026-12-09_21-50-37_dispatch-audit-<diagram>-<agentId>.md`, each with the instructions file inlined); reports: `01_*_report-<agentId>.md` in the same folder. Each result was checked by the main session by opening at least one cited location.
+
+## Date and sampling
+2026-12-09. No random draw: the task covers all 6 diagram(s) added on 2026-12-09 for `confirmed` rows. The rows themselves are not re-audited here (see the earlier sections of this file). Nothing was fixed in this session.
+
+## Citation check
+`python3 scripts/check_citations.py findings/adapter.md diagrams/design-patterns/adapter-*.puml` → `0 problem(s)`.
+
+## Results
+
+| Row | Class | Section | Result | Explanation | Evidence |
+|---|---|---|---|---|---|
+| `FreeswitchConferenceEventListener` | `adapter-FreeswitchConferenceEventListener.puml` | Diagram | holds | Target, adapter, adaptee field, translation and all 5 Target clients (ESLEventListener + 4 commands) verified; `ConnectionManager` correctly omitted as forwarder, `Boot` as creator. Row: Adaptee has 14 operations, not 15 (the diagram's "5 of 14" is right). | `akka-bbb-fsesl/src/main/java/org/bigbluebutton/freeswitch/voice/FreeswitchConferenceEventListener.java:30`, `:39`, `:57-85`; `akka-bbb-fsesl/src/main/java/org/bigbluebutton/freeswitch/voice/IVoiceConferenceService.java:9-78` |
+| `ESLEventListener` | `adapter-ESLEventListener.puml` | Diagram | holds | Target `IEslEventListener` (5 of 12), realization, adaptee field and translation to `handleConferenceEvent` verified; `Client` is the only Target client. Advisory: "5 of 12" only in a comment. | `bbb-fsesl-client/src/main/java/org/freeswitch/esl/client/inbound/Client.java:58`, `:510`; `akka-bbb-fsesl/src/main/java/org/bigbluebutton/freeswitch/voice/freeswitch/ESLEventListener.java:19`, `:33`, `:157-160` |
+| `VoiceConferenceService` | `adapter-VoiceConferenceService.puml` | Diagram | holds | Realization, `sender` adaptee, translation to `publish(channel, json)` and Target client verified. Row: "2 of the 15 Target operations" → 14. "3 of 14 shown" only in a comment. | `akka-bbb-fsesl/src/main/scala/org/bigbluebutton/freeswitch/VoiceConferenceService.scala:12-14`, `:67-75` |
+| `LiveKitAudioBridge` | `adapter-LiveKitAudioBridge.puml` | Diagram | reason-imprecise | Inheritance, `Room` field, translation and client via `bridge` verified. `BaseAudioBridge` drawn `abstract` but is a plain exported class with logging stubs; partial operation lists not marked; the `livekit-client` package cites `LK:24`, which imports the local `services/livekit` module (the `bigbluebutton-html5/package.json:98` citation is right); `AudioManager` association cites only `listenOnlyBridge` (`bigbluebutton-html5/imports/ui/services/audio-manager/index.js:441`), not `fullAudioBridge` (`:436`). | `bigbluebutton-html5/imports/api/audio/client/bridge/base.js:9`; `bigbluebutton-html5/imports/api/audio/client/bridge/livekit.ts:24`, `:53`, `:60`, `:1460-1461`; `bigbluebutton-html5/imports/ui/services/audio-manager/index.js:436`, `:441` |
+| `InMemoryStorage` | `adapter-InMemoryStorage.puml` | Diagram | reason-imprecise | Realization, `Map` field, «create» and client `ObservableStorage` verified. The `JavaScript built-ins` package has no evidence comment; `getItem`/`key` drop `\| null` (in both `Storage` and `InMemoryStorage`) and `Map.get` drops `\| undefined`, which is exactly the conversion the adapter performs. | `bigbluebutton-html5/imports/ui/services/storage/in-memory.ts:3-4`, `:18-19`, `:22` |
+| `SFUAudioBridge` | `adapter-SFUAudioBridge.puml` | Diagram | reason-imprecise | Extends, `AudioBroker` field, translations and client calls verified. The comment at puml line 21 is false: `BaseAudioBridge` itself declares `setInputStream` (`base.js:51`) and `AudioManager` never calls it; `sendDtmf` in the base has no parameters; `AudioBroker.setLocalStream` and `SFUAudioBridge.setInputStream` return a Promise, not `void`; second `new AudioBroker(` at `bigbluebutton-html5/imports/api/audio/client/bridge/sfu-audio-bridge.js:517` not cited; `H5` abbreviation unused. | `bigbluebutton-html5/imports/api/audio/client/bridge/base.js:51`, `:58`; `bigbluebutton-html5/imports/api/audio/client/bridge/sfu-audio-bridge.js:134-137`, `:517`; `bigbluebutton-html5/imports/ui/services/bbb-webrtc-sfu/audio-broker.js:78` |
+
+## Summary
+6 audited (6 diagrams): 3 holds, 3 reason-imprecise, 0 verdict-wrong, 0 evidence-invalid; 0 grouped rows. Every Adapter verdict holds.
+
+## Proposed fixes (not applied)
+Diagrams:
+- `adapter-LiveKitAudioBridge.puml`: `BaseAudioBridge` not `abstract`; package `livekit-client` cite `LK:1-14` (or `services/livekit/index.ts:1-7`) instead of `LK:24`; association `AudioManager → BaseAudioBridge` cite `bigbluebutton-html5/imports/ui/services/audio-manager/index.js:436`, `:441` (and `:402`, `:422`); mark partial operation lists.
+- `adapter-InMemoryStorage.puml`: evidence comment above the `JavaScript built-ins` package; `getItem`/`key` `: string | null`; `Map.get` `: string | undefined`.
+- `adapter-SFUAudioBridge.puml`: add `+ setInputStream(...) : void` to `BaseAudioBridge` (`base.js:51`) and replace the line-21 comment; `sendDtmf() : void`; `setLocalStream(...) : Promise`, `SFUAudioBridge.setInputStream(...) : Promise`; cite `bigbluebutton-html5/imports/api/audio/client/bridge/sfu-audio-bridge.js:517` on «create»; remove unused `H5`.
+- `adapter-FreeswitchConferenceEventListener.puml`, `adapter-ESLEventListener.puml`, `adapter-VoiceConferenceService.puml`: state "N of M shown" in rendered text (now only in comments).
+Findings rows (`findings/adapter.md`): `FreeswitchConferenceEventListener` and `VoiceConferenceService` rows: "15 operations" → 14 (already proposed by the 2026-12-07 audit, still open).
