@@ -97,4 +97,6 @@ Independent audit of the diagram part of the [audit-findings](../.claude/skills/
 ## Proposed fixes (applied 2026-12-09)
 **Applied:** all proposed fixes applied 2026-12-09 (account 1, session `ea26533b`, claude-opus-5-5): `- timer : Partial<TimerData> | undefined`; each arrow's `' evidence:` line now sits directly above it (after its `' kind:` line).
 
+**Verified 2026-12-09** (account 1, session `58ff6264`, fresh `general-purpose` subagent on opus): both claims are in the diff and match the code (`bigbluebutton-html5/imports/ui/core/singletons/timer.ts:7`); 11 correct, 0 evidence-invalid, 1 imprecise, not fixed: the unchanged client name `TimerPanelContaier` is misspelled in the rendered diagram. Nothing fixed.
+
 - `observer-TimerSingleton.puml`: `- timer : Partial<TimerData> | undefined`; optionally put each `' evidence:` line directly above its arrow (after the `' kind:` line).

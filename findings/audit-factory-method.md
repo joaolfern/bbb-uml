@@ -99,4 +99,6 @@ Independent audit of the diagram part of the [audit-findings](../.claude/skills/
 ## Proposed fixes (applied 2026-12-09)
 **Applied:** proposed fix applied 2026-12-09 (account 1, session `ea26533b`, claude-opus-5-5): `draw()` removed from `Geo` (inherited from `Shape`).
 
+**Verified 2026-12-09** (account 1, session `58ff6264`, fresh `general-purpose` subagent on opus): the fix matches the code; `Geo` declares no `draw` (`bbb-export-annotations/shapes/Geo.js:9`), it is inherited from `bbb-export-annotations/shapes/Shape.js:579`. 4 correct, 0 evidence-invalid, 0 imprecise. Nothing fixed.
+
 - `factory-method-createGeoObject.puml`: remove `draw()` from `Geo` (it is shown on `Shape` and inherited).
