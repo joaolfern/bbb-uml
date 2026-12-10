@@ -47,7 +47,7 @@ Started 2026-12-09, account 2, main session claude-opus-5-5. Plan: [plans/2026-1
 | 3. Verify the 80 new snippets (0 checker errors; 23 tier-1 files completed with missing participant names by the producing agents), triage discrepancies (6 row citations and 1 diagram comment corrected, rest recorded in each findings file's "Snippet triage (2026-12-09)"; no confidence changed) | [x] | claude-opus-5-5 (main) |
 | 4. Wire up: 80 rows link their snippet, 33 `viewer.json` `snippet` fields, viewer rebuilt, `check_citations.py` 0 problems on the 8 patterns | [x] | claude-opus-5-5 (main) |
 | 5. Commit (`docs[snippets]`, `build[viewer]`) | [x] | claude-opus-5-5 (main) |
-| 6. Independent audit, one fresh Opus agent per pattern | [ ] | — |
+| 6. Independent audit, one fresh Opus agent per pattern (fresh session; start from [handoff 2026-12-09_23-30](plans/handoffs/2026-12-09_23-30_system-wide-snippets-steps-0-5.md), written at the user's request) | [ ] | — |
 | 7. Close: Patterns Summary "snippets: n/n" | [ ] | — |
 
 ### Milestones — Architecture style (both scopes)

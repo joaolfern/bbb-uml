@@ -1,0 +1,35 @@
+# Handoff, 2026-12-09 23:30: system-wide snippets, steps 0–5 done; step 6 (audit) next
+
+Written by the main session on claude-opus-5-5, account 2, branch `refactor`, session `0ddf2766-43d2-4e26-9faf-04833107220b`. Session handoffs were retired earlier today; this one was written at the user's explicit request. Previous handoff: [2026-12-09_22-20_verify-applied-fixes-complete.md](2026-12-09_22-20_verify-applied-fixes-complete.md). Plan and checklist: [plans/2026-12-09-system-wide-snippets.md](../2026-12-09-system-wide-snippets.md); log milestones: "Milestones — System-wide snippets" in `REVERSE_ENGINEERING_LOG.md`.
+
+## Where things stand
+- Steps 0–5 done and committed: `100d220e53` (`docs[snippets]: snippets for every finding row`) and `f979261cab` (`build[viewer]: viewer bundle`). Steps 6 and 7 open. This session produced the snippets, so it did not audit them (user decision: run step 6 in a fresh session).
+- **80 new snippets** in `findings/snippets/` (plan said 79; Adapter has 7 tier-2 rows, the anonymous `RedisPubSubListener` was missed in the count):
+  - tier 1, file = diagram id, header "(finding)": Singleton 14, Facade 7, Adapter 6, CoR 3, Factory Method 2, Observer 1 = 33;
+  - tier 2, file `<pattern>-<CentralClass>.md`, header "(finding, probable|hypothesis)": Singleton 14, Facade 11, Strategy 7, Adapter 7, Observer 3, CoR 2, Factory Method 2, State 1 = 47.
+  - Every row's Diagram cell links its snippet (`· snippet: [...]`); 33 `snippet` fields in `diagrams/viewer.json`.
+- Produced by 8 background `general-purpose` agents, model opus (actual claude-opus-5-5 for all 8, `pickedEffortModel`), account 2. Dispatches, 6 follow-up fix dispatches and reports: `prompts/2026-12-09_23-08_system-wide-snippets-plan-execution/agents/`. Agent IDs (for reference only; the audit must use fresh agents): singleton `ad999cfbd63d644b4`, facade `a28fc0bfc847a9344`, adapter `a3127cd42e47a4859`, CoR `aafa21a42a350b265`, factory-method `a73b5fc78a57af392`, observer `ac5d328641088d3a0`, strategy `a5b4ea0761fae87d7`, state `a9ff4fac4681fa954`.
+- New checker `scripts/check_snippets.py` (step 1): verbatim line-by-line comparison against `bbb-source/` at the pinned commit; multi-range and multi-file headings (`path:a-b`, `:c-d`, `Other.java:e`), header "Paths are relative to `dir/`", gap markers `... (lines X-Y omitted...)`. Current result: 90 files, 0 errors, 4 warnings (pre-existing long parts in `adapter-OutMessageGatewayImp`, `chain-of-responsibility-BaseWorker`, `facade-BbbWebApiGWApp`, `state-rejected-AudioManager`; recorded, not fixed). It found and this session fixed 2 wrong gap markers in `composite-rejected-Frame` and `strategy-RecordingService`.
+- Verification done in step 3 (main session, not an audit): script check that every participant drawn in each tier-1 `.puml` is named in its snippet (23 files were completed by the producing agents in description lines only); tier-2 coverage from the agents' reports plus spot reads.
+- Discrepancies triaged into a **"Snippet triage (2026-12-09)"** subsection (just above Rejected Candidates) of each of the 8 findings files. Applied: 6 row citation fixes (Strategy `edl_apply_start_stop_events` `:823/:835/:842`; Facade `AudioEvents` `:28`, `xmlToRecording` `:84`; Singleton `Config` 8 packages; Adapter `kurento.js:407`, `FSESLRedisSubscriberActor.scala:59`) and the `' omitted: app.ws` reason in `chain-of-responsibility-ExpressApp.puml` (SVG re-rendered). **No confidence changed; no row moved.**
+- Checks at commit: `check_citations.py` 0 problems on the 8 patterns; `lint_puml.py` 0 on the changed diagram; `npm run check` passes (1 earlier warning: `scripts/jvm_root_deps.py` is not in `bbb-source/`); bundle 2957 KB (was ~1.9 MB); excerpt cache 773 KB of the 800 KB limit.
+
+## Points the audit should weigh (left open on purpose)
+- **State, tldraw tool state chart (hypothesis):** no code enters `delete-selected-items` (its toolbar `onSelect` deletes shapes directly, `whiteboard/component.jsx:265-277`), so `DeleteSelectedItemsTool`'s transition may be dormant.
+- **CoR, tiptap `extensions` (hypothesis):** `filterTransaction` may be a veto chain in which every filter runs (library knowledge, not citable); `:49-71` is the factory, the instance is `:254-255`; `fixCursorAtOriginExtension` has no cited evidence; a citable client exists (`:507-509`).
+- **Facade `PresentationPodsApp` (probable):** three facade operations have no caller (`updatePresentationPod :83`, `removePresentationPod :19`, `getNumberOfPresentationPods :51`); treated as sharpening the bypass reason.
+- Tier-2 rows that might move with a citable client the snippet now shows (none proposed): Singleton `hocuspocus` and `publisher` (real calls added), Strategy `edl_apply_start_stop_events` (second Context `edl/media_utils.rb:35`).
+- Snippets use some lines that neither the row nor the `.puml` cites, inside the same declaration (allowed by the plan); the agents listed them in their reports.
+
+## How it ran (lessons)
+- `make viewer-excerpts` refuses when an SVG is stale; run `make render` at the root, then revert every re-rendered SVG whose `.puml` did not change (they shift by 1 px on this machine).
+- The Stop hook renamed the session folder mid-session (`_untitled` → titled); links written early must be updated.
+- Parallel agents share the scratchpad; one agent's `gen.py` overwrote another's. Tell agents to use a subfolder named after their pattern.
+- The tier-1 participant check is a shell one-off (parse class/interface/component names from the `.puml`, grep in the snippet); worth folding into `check_snippets.py` if snippets change again.
+
+## Next session prompt (fresh session, step 6 then 7)
+```
+This is account <n>. Latest handoff: plans/handoffs/2026-12-09_23-30_system-wide-snippets-steps-0-5.md. First run git fetch and git log HEAD..origin/refactor; if refactor moved, pull before working.
+
+Run step 6 of plans/2026-12-09-system-wide-snippets.md: one fresh Opus agent per pattern with new snippets (Singleton, Facade, Strategy, Adapter, Observer, CoR, Factory Method, State). Each agent reads its pattern's new snippets (headers "(finding)" / "(finding, ...)"), the rows, the diagrams and the "Snippet triage (2026-12-09)" subsection, runs python3 scripts/check_snippets.py on its files, and returns per snippet holds / reason-imprecise / evidence-invalid / verdict-wrong, checking verbatim, part ↔ participant, and whether the code read as a whole still supports the row's claim and confidence; it also rules on the open points listed in the handoff. Use scratchpad subfolders per agent. Record each result as a section "Snippet audit 2026-12-xx" in findings/audit-<pattern>.md naming the model; propose any confidence change or row move to me before applying it; apply the other fixes (row and diagram in the same step), re-run check_snippets.py, check_citations.py, lint_puml.py, and rebuild the viewer (make render first only if a .puml changed; revert unrelated SVGs). Then step 7 (tick the log milestones, "snippets: n/n" in each touched Patterns Summary line) and commit.
+```
